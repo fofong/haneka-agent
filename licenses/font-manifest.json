@@ -1,0 +1,123 @@
+{
+  "$comment": "Machine-readable inventory of every font file hasu tracks or ships. Enforced by scripts/check-frontend-licenses.py. status: cleared | needs-license | needs-evidence.",
+  "scan_roots": [
+    "web/public",
+    "apps/desktop/src/fonts"
+  ],
+  "fonts": [
+    {
+      "path": "web/public/fonts-terminal/JetBrainsMono-Regular.woff2",
+      "family": "JetBrains Mono",
+      "foundry": "JetBrains",
+      "license": "OFL-1.1",
+      "status": "cleared",
+      "evidence": [
+        "web/public/fonts-terminal/JetBrainsMono-OFL.txt"
+      ],
+      "note": "OFL 1.1; unmodified redistribution.",
+      "used_by": [
+        "web/src/index.css"
+      ]
+    },
+    {
+      "path": "apps/desktop/src/fonts/JetBrainsMono-Regular.woff2",
+      "family": "JetBrains Mono",
+      "foundry": "JetBrains",
+      "license": "OFL-1.1",
+      "status": "cleared",
+      "evidence": [
+        "apps/desktop/src/fonts/OFL.txt"
+      ],
+      "note": "OFL 1.1; unmodified redistribution.",
+      "used_by": [
+        "apps/desktop/src/styles.css"
+      ]
+    },
+    {
+      "path": "web/public/fonts-terminal/JetBrainsMono-Bold.woff2",
+      "family": "JetBrains Mono",
+      "foundry": "JetBrains",
+      "license": "OFL-1.1",
+      "status": "cleared",
+      "evidence": [
+        "web/public/fonts-terminal/JetBrainsMono-OFL.txt"
+      ],
+      "note": "OFL 1.1; unmodified redistribution.",
+      "used_by": [
+        "web/src/index.css"
+      ]
+    },
+    {
+      "path": "apps/desktop/src/fonts/JetBrainsMono-Bold.woff2",
+      "family": "JetBrains Mono",
+      "foundry": "JetBrains",
+      "license": "OFL-1.1",
+      "status": "cleared",
+      "evidence": [
+        "apps/desktop/src/fonts/OFL.txt"
+      ],
+      "note": "OFL 1.1; unmodified redistribution.",
+      "used_by": [
+        "apps/desktop/src/styles.css"
+      ]
+    },
+    {
+      "path": "web/public/fonts-terminal/JetBrainsMono-Italic.woff2",
+      "family": "JetBrains Mono",
+      "foundry": "JetBrains",
+      "license": "OFL-1.1",
+      "status": "cleared",
+      "evidence": [
+        "web/public/fonts-terminal/JetBrainsMono-OFL.txt"
+      ],
+      "note": "OFL 1.1; unmodified redistribution.",
+      "used_by": [
+        "web/src/index.css"
+      ]
+    },
+    {
+      "path": "apps/desktop/src/fonts/JetBrainsMono-Italic.woff2",
+      "family": "JetBrains Mono",
+      "foundry": "JetBrains",
+      "license": "OFL-1.1",
+      "status": "cleared",
+      "evidence": [
+        "apps/desktop/src/fonts/OFL.txt"
+      ],
+      "note": "OFL 1.1; unmodified redistribution.",
+      "used_by": [
+        "apps/desktop/src/styles.css"
+      ]
+    },
+    {
+      "path": "apps/desktop/src/fonts/stardos-stencil-latin-700-normal.woff2",
+      "family": "Stardos Stencil",
+      "foundry": "Vernon Adams",
+      "license": "OFL-1.1",
+      "status": "cleared",
+      "evidence": [
+        "apps/desktop/public/licenses/StardosStencil-OFL.txt"
+      ],
+      "note": "Unmodified Latin bold WOFF2 and OFL from Fontsource 5.3.0.",
+      "used_by": [
+        "apps/desktop/src/styles.css",
+        "apps/desktop/src/lib/boot-failure.ts"
+      ]
+    },
+    {
+      "path": "web/public/fonts/six-caps-latin-400-normal.woff2",
+      "family": "Six Caps",
+      "foundry": "Vernon Adams",
+      "license": "OFL-1.1",
+      "status": "cleared",
+      "evidence": [
+        "web/public/fonts/SixCaps-OFL.txt"
+      ],
+      "note": "Unmodified Latin regular WOFF2 and OFL from Fontsource 5.3.0.",
+      "used_by": [
+        "web/src/index.css",
+        "hermes_cli/dashboard_auth/login_page.py"
+      ]
+    }
+  ]
+}

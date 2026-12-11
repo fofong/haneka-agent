@@ -111,7 +111,7 @@ describe("AuthWidget integration (real getAuthMe)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/auth/me");
-    expect((init!.headers as Headers).get("X-Hasu-Session-Token")).toBe(
+    expect((init!.headers as Headers).get("X-Haneka-Session-Token")).toBe(
       "loopback-token",
     );
   });

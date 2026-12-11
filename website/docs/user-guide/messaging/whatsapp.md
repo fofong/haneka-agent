@@ -1,12 +1,12 @@
 ---
 sidebar_position: 5
 title: "WhatsApp"
-description: "Set up Hasu agent as a WhatsApp bot via the built-in Baileys bridge"
+description: "Set up Haneka Agent as a WhatsApp bot via the built-in Baileys bridge"
 ---
 
 # WhatsApp Setup
 
-Hasu connects to WhatsApp through a built-in bridge based on **Baileys**. This works by emulating a WhatsApp Web session — **not** through the official WhatsApp Business API. No Meta developer account or Business verification is required.
+Haneka Agent connects to WhatsApp through a built-in bridge based on **Baileys**. This works by emulating a WhatsApp Web session — **not** through the official WhatsApp Business API. No Meta developer account or Business verification is required.
 
 > Run `hermes gateway setup` and pick **WhatsApp** for a guided walk-through.
 
@@ -27,8 +27,10 @@ WhatsApp does **not** officially support third-party bots outside the Business A
 
 :::warning WhatsApp Web Protocol Updates
 WhatsApp periodically updates their Web protocol, which can temporarily break compatibility
-with third-party bridges. When this happens, Hasu will update the bridge dependency. If the
-bot stops working after a WhatsApp update, pull the latest Hasu version and re-pair.
+with third-party bridges. When this happens, Haneka Agent will update the bridge dependency. If the
+bot stops working after a WhatsApp update, pull the latest Haneka Agent version first. A 405 reconnect
+loop means WhatsApp refused the WhatsApp Web build, not that the account logged out: see
+[WhatsApp Web version](#whatsapp-web-version) before re-pairing.
 :::
 
 ## Multiple profiles
@@ -77,14 +79,14 @@ running too, and WhatsApp fails with the retryable
 delivery check the same field and send nothing through another profile's bridge
 or through one whose `/health` fails. If you
 override `session_path`, keep it distinct per profile, or the profiles share one
-WhatsApp login. Bridges started by an older Hasu report no session directory
+WhatsApp login. Bridges started by an older Haneka Agent report no session directory
 and are restarted once, as after a bridge update.
 
 A bridge left running by a crashed gateway is adopted only when it was started
 with the settings this gateway would start one with: DM and group policy,
 allowlists, mode, reply prefix, read receipts and the other bridge settings,
 plus the bridge's `package.json`. Otherwise it is restarted, without
-re-pairing. A bridge with no such record (one started by an older Hasu) is
+re-pairing. A bridge with no such record (one started by an older Haneka Agent) is
 restarted once.
 
 ### Bridge API authentication
@@ -161,7 +163,7 @@ on your machine. Setup opens WhatsApp Web in a temporary browser window to
 complete its passkey request. Approve the request using your account's passkey.
 If setup displays a confirmation code, compare it with your phone and confirm
 only if the codes match. The browser closes when the request completes or is
-cancelled. Hasu enables WhatsApp only after pairing succeeds.
+cancelled. Haneka Agent enables WhatsApp only after pairing succeeds.
 
 The temporary window does not inherit your regular Chrome or Edge profile or
 its signed-in password manager. Your passkey must be available through the
@@ -198,7 +200,7 @@ After getting the number:
 
 ---
 
-## Step 3: Configure Hasu
+## Step 3: Configure Haneka Agent
 
 Add the following to your `~/.hermes/.env` file:
 
@@ -268,7 +270,7 @@ The Baileys bridge saves its session under `~/.hermes/platforms/whatsapp/session
 - **Sessions survive restarts** — you don't need to re-scan the QR code every time
 - The session data includes encryption keys and device credentials
 - **Do not share or commit this session directory** — it grants full access to the WhatsApp account
-- Hasu keeps the directory owner-only (`0700`) and has the bridge write its key files and `bridge.log` (which carries the QR pairing payloads) as `0600`. Managed (NixOS/systemd) installs and containers keep the modes their service umask or mount sets, so restrict those yourself
+- Haneka Agent keeps the directory owner-only (`0700`) and has the bridge write its key files and `bridge.log` (which carries the QR pairing payloads) as `0600`. Managed (NixOS/systemd) installs and containers keep the modes their service umask or mount sets, so restrict those yourself
 
 ---
 
@@ -287,13 +289,58 @@ with reconnection logic.
 
 ---
 
+## WhatsApp Web version
+
+The bridge connects as a WhatsApp Web client and has to present a WhatsApp Web build that WhatsApp
+still accepts. By default it looks the build up on every connect: it asks both Baileys' published
+version and web.whatsapp.com and uses the newer one. When neither answers, it reuses the newest
+build it already saw in this run, and before any answer it falls back to the build bundled with
+Baileys, which WhatsApp is the most likely to refuse.
+
+When WhatsApp refuses the build, the connection closes with **405**. A 405 is not a logout, and
+Haneka Agent never deletes the session for it:
+
+- **Gateway:** `bridge.log` names the build and where it came from on every connect and every 405
+  (`WhatsApp refused WhatsApp Web 2.3000.1023456789 (automatic lookup) (405, 3 in a row)`); the
+  source also says when the build is the last lookup answer or Baileys' bundled build because no
+  version source answered.
+  Consecutive 405s back off from 3 seconds up to 5 minutes between attempts, each one looking the
+  build up again, so the bridge recovers by itself once a source reports the new build. The
+  bridge's `/health` reports `waVersion`, `waVersionSource` and `versionRefusals`.
+- **Pairing** (`hermes whatsapp`, dashboard): stops at once with WhatsApp's close code and the build
+  it tried, instead of waiting for a QR that never comes.
+
+If automatic resolution keeps getting 405, update Haneka Agent first (`hermes update`). As an emergency
+control you can pin the build in the profile's `config.yaml`:
+
+```yaml
+# ~/.hermes/config.yaml (or ~/.hermes/profiles/<name>/config.yaml)
+whatsapp:
+  web_version: "2.3000.1023456789"   # three dot-separated numbers; "" or absent = automatic
+```
+
+- The pin wins over automatic resolution and skips the lookups, so it also works while every
+  version host is unreachable. It is read wherever config.yaml can hold a WhatsApp setting
+  (`whatsapp:`, `platforms.whatsapp`, `gateway.platforms.whatsapp`, each with or without
+  `extra:`), with the gateway's precedence: a value under `platforms.whatsapp.extra` wins.
+  Pairing and the gateway always read the same value.
+- It belongs to that profile only: other profiles keep their own value or automatic resolution.
+- A malformed value stops the WhatsApp connection (gateway status `whatsapp_web_version_invalid`)
+  or pairing with an error naming the expected format. Nothing connects with a guessed build.
+- Changes reach the gateway bridge on the next gateway restart (`hermes gateway restart`) and
+  pairing on the next `hermes whatsapp` or dashboard pairing run.
+- A pin goes stale the next time WhatsApp raises its minimum build. Remove it once automatic
+  resolution connects again.
+
+---
+
 ## Voice Messages
 
-Hasu supports voice on WhatsApp:
+Haneka Agent supports voice on WhatsApp:
 
 - **Incoming:** Voice messages (`.ogg` opus) are automatically transcribed using the configured STT provider: local `faster-whisper`, Groq Whisper (`GROQ_API_KEY`), or OpenAI Whisper (`VOICE_TOOLS_OPENAI_KEY`)
 - **Outgoing:** TTS responses are sent as MP3 audio file attachments
-- Agent responses are prefixed with "☤ **Hasu agent**" by default. You can customize or disable this in `config.yaml`:
+- Agent responses are prefixed with "☤ **Haneka Agent**" by default. You can customize or disable this in `config.yaml`:
 
 ```yaml
 # ~/.hermes/config.yaml
@@ -303,9 +350,9 @@ whatsapp:
   send_read_receipts: false                 # Mark accepted inbound messages as read (blue ticks)
 ```
 
-When `send_read_receipts` is `true`, the adapter marks policy-accepted inbound messages as read after DM/group/mention filtering passes. Rejected messages (e.g., from non-allowlisted senders) are not marked read. Disabled by default for privacy. Changing this setting, like any other bridge setting (DM and group policy, allowlists, mention settings, mode, `reply_prefix`, debug, owner-message forwarding, message length, chunk delay, send timeout, the media cache directories) or the bridge's `package.json`, restarts the bridge subprocess on the next connection, without re-pairing.
+When `send_read_receipts` is `true`, the adapter marks policy-accepted inbound messages as read after DM/group/mention filtering passes. Rejected messages (e.g., from non-allowlisted senders) are not marked read. Disabled by default for privacy. Changing this setting, like any other bridge setting (DM and group policy, allowlists, mention settings, mode, `reply_prefix`, `web_version`, debug, owner-message forwarding, message length, chunk delay, send timeout, the media cache directories) or the bridge's `package.json`, restarts the bridge subprocess on the next connection, without re-pairing.
 
-Delivery and read status of the messages Hasu sends is logged to `gateway.log`, one line per status change (`server_ack`, `delivered`, `read`, `played`, or `error` with WhatsApp's error code). In groups, each recipient's receipt is its own line with `recipient=`. Messages typed by a person on the linked phone are not logged.
+Delivery and read status of the messages Haneka Agent sends is logged to `gateway.log`, one line per status change (`server_ack`, `delivered`, `read`, `played`, or `error` with WhatsApp's error code). In groups, each recipient's receipt is its own line with `recipient=`. Messages typed by a person on the linked phone are not logged.
 
 ```
 [WhatsApp] WhatsApp delivery status: message=3EB0A1 chat=15551234567@s.whatsapp.net status=read at=1760000000
@@ -418,11 +465,13 @@ platforms:
 | Problem | Solution |
 |---------|----------|
 | **QR code not scanning** | Ensure terminal is wide enough (60+ columns). Try a different terminal. Make sure you're scanning from the correct WhatsApp account (bot number, not personal). |
+| **Pairing stops with "WhatsApp closed the connection before linking (405 …)"** | WhatsApp refused the connection before showing a QR (405 usually means it rejected this WhatsApp Web build). Run `hermes whatsapp` again; if it repeats, run `hermes update` and retry, or pin a current build with [`whatsapp.web_version`](#whatsapp-web-version). |
+| **`bridge.log` repeats "WhatsApp refused WhatsApp Web … (405 …)"** | The session is fine; do not re-pair. Run `hermes update`, or pin a current build with [`whatsapp.web_version`](#whatsapp-web-version) and restart the gateway. |
 | **QR code expires** | QR codes refresh every ~20 seconds. If it times out, restart `hermes whatsapp`. |
 | **Session not persisting** | Check that `~/.hermes/platforms/whatsapp/session` exists and is writable. If containerized, mount it as a persistent volume. |
 | **Logged out unexpectedly** | WhatsApp unlinks devices after long inactivity. Keep the phone on and connected to the network, then re-pair with `hermes whatsapp` if needed. |
-| **Bridge crashes or reconnect loops** | Restart the gateway, update Hasu, and re-pair if the session was invalidated by a WhatsApp protocol change. |
-| **Bot stops working after WhatsApp update** | Update Hasu to get the latest bridge version, then re-pair. |
+| **Bridge crashes or reconnect loops** | Restart the gateway and update Haneka Agent. For a 405 loop see [WhatsApp Web version](#whatsapp-web-version); re-pair only if the log says the session logged out. |
+| **Bot stops working after WhatsApp update** | Update Haneka Agent to get the latest bridge version. Re-pair only if the log says the session logged out. |
 | **macOS: "Node.js not installed" but node works in terminal** | launchd services don't inherit your shell PATH. Run `hermes gateway install` to re-snapshot your current PATH into the plist, then `hermes gateway start`. See the [Gateway Service docs](./index.md#macos-launchd) for details. |
 | **Messages not being received** | Verify `WHATSAPP_ALLOWED_USERS` includes the sender's number (with country code, no `+` or spaces), or set it to `*` to allow everyone. Set `WHATSAPP_DEBUG=true` in `.env` and restart the gateway to see raw message events in `bridge.log`. |
 | **Bot replies to strangers with a pairing code** | Set `whatsapp.unauthorized_dm_behavior: ignore` in `~/.hermes/config.yaml` if you want unauthorized DMs to be silently ignored instead. |

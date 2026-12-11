@@ -1,7 +1,7 @@
 name: tokstat
 repo: https://github.com/heerey525/tokstat
 sha: 5c11db13bd8ddba5fb958f07bce564efd947ce71
-description: "Live token usage in the Hasu Desktop status bar: cumulative total, a real-time this-turn counter, last-turn delta, context occupancy, and prompt-cache hit rate. Event-driven (no polling, no RPC); English and Chinese, follows the app locale."
+description: "Live token usage in the Haneka Desktop status bar: cumulative total, a real-time this-turn counter, last-turn delta, context occupancy, and prompt-cache hit rate. Event-driven (no polling, no RPC); English and Chinese, follows the app locale."
 maintainer: heerey525
 tier: community
 category: desktop

@@ -228,7 +228,7 @@ def _ws_auth_reason(ws: WebSocket, *, allow_internal: bool = False,
     must not grant access.
 
     Either mode: a local Desktop (no static token) presents the private one-use
-    ``X-Hasu-Gateway-Ticket`` grant its REST calls use (``authenticate_native_ws``).
+    ``X-Haneka-Gateway-Ticket`` grant its REST calls use (``authenticate_native_ws``).
     A socket that sends that header is judged by it alone: on a core socket
     (``/api/ws``, ``/api/pty``, the audio streams) the grant is refused
     (``native_invalid``) even when a valid ``token`` query credential rides along.
@@ -522,7 +522,7 @@ def _resolve_chat_argv(
     argv, cwd = _make_tui_argv(PROJECT_ROOT / "ui-tui", tui_dev=False)
     # Secrets kept — the spawned agent needs provider creds.  An explicit profile
     # scope overrides HERMES_HOME before config is bridged into the env.
-    from tools.environments.local import build_subprocess_env
+    from terminal_backends.local import build_subprocess_env
     env = build_subprocess_env(scrub_secrets=False, inherit_profile_home=True)
     if profile_dir is not None:
         env["HERMES_HOME"] = str(profile_dir)
@@ -557,12 +557,12 @@ def _resolve_chat_argv(
     env["HERMES_TUI_DASHBOARD"] = "1"
 
     if resume:
-        _resume_db = _open_session_db_for_profile(
-            requested if profile_dir is not None else None, read_only=True)
+        resume_profile = requested if profile_dir is not None else None
+        store = _open_session_db_for_profile(resume_profile, read_only=True)
         try:
-            latest_resume, _latest_path = _session_latest_descendant(resume, _resume_db)
+            latest_resume, _latest_path = _session_latest_descendant(resume, store)
         finally:
-            _resume_db.close()
+            store.close()
         if latest_resume:
             resume = latest_resume
         env["HERMES_TUI_RESUME"] = resume

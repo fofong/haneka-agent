@@ -1,6 +1,6 @@
 # 轨迹格式
 
-Hasu agent 以 ShareGPT 兼容的 JSONL 格式保存对话轨迹，用于训练数据、调试产物和强化学习数据集。
+Haneka Agent 以 ShareGPT 兼容的 JSONL 格式保存对话轨迹，用于训练数据、调试产物和强化学习数据集。
 
 源文件：`agent/trajectory.py`、`run_agent.py`（搜索 `_save_trajectory`）、`batch_runner.py`
 
@@ -60,7 +60,7 @@ Hasu agent 以 ShareGPT 兼容的 JSONL 格式保存对话轨迹，用于训练�
 ```
 
 `tool_stats` 和 `tool_error_counts` 字典已规范化，包含所有可能的工具
-（来自 `model_tools.TOOL_TO_TOOLSET_MAP`），缺省值为零，
+（来自 `tools.schemas.get_all_tool_names()`），缺省值为零，
 确保各条目的 schema 一致，便于 HuggingFace 数据集加载。
 
 
@@ -155,7 +155,7 @@ API 格式的工具调用（含 `tool_call_id`、函数名、JSON 字符串形�
 
 ### 系统消息
 
-系统消息在保存时生成（不取自对话内容），遵循 Hasu 函数调用 prompt 模板，包含：
+系统消息在保存时生成（不取自对话内容），遵循 Haneka 函数调用 prompt 模板，包含：
 
 - 说明函数调用协议的前言
 - 包含 JSON 工具定义的 `<tools>` XML 块

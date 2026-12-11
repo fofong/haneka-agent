@@ -104,7 +104,7 @@ def _cli_worktree(project, tmp_path, monkeypatch):
 
 
 def _subagent_worktree(project, tmp_path, monkeypatch):
-    from tools.subagent_worktree import finalize_subagent_worktree
+    from agent.subagents.worktree import finalize_subagent_worktree
     wt = _linked_worktree(project, tmp_path)
     info = {"path": str(wt), "branch": "wt/t1", "repo_root": str(project),
             "base_commit": _git("rev-parse", "HEAD", cwd=project)}
@@ -175,7 +175,7 @@ def test_workspace_removal_releases_only_its_language_servers(entry, mock_pyrigh
 
 
 def test_reaper_shuts_down_client_whose_root_was_deleted(mock_pyright, tmp_path):
-    """A root deleted outside Hasu is reaped on the next sweep even though the client is not idle."""
+    """A root deleted outside Haneka is reaped on the next sweep even though the client is not idle."""
     repo = _make_repo(tmp_path, "repo")
     svc = _service()
     try:

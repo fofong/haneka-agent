@@ -83,7 +83,7 @@ test('explicit homes and userData retain precedence, and suffixed Windows homes 
   )
 })
 
-test('HaSu owns a private runtime root and ignores the ambient Haneka home', (): void => {
+test('Haneka owns a private runtime root and ignores the ambient Haneka home', (): void => {
   const env: NodeJS.ProcessEnv = { HERMES_HOME: '/home/test/.hermes' }
   const identity = { hasu: true, appNamePascal: 'HanekaAgent' }
 
@@ -194,6 +194,6 @@ test('other desktop products keep the standard Haneka root resolution', (): void
 test('Haneka uses its canonical home and honors only its own override', () => {
   const identity = { hasu: true, appNamePascal: 'HanekaAgent', userDataDirectoryName: 'HanekaAgent' }
   const options = { home: '/Users/test', appData: '/Users/test/Library/Application Support', identity, platform: 'darwin' as const }
-  assert.equal(resolveProductHermesHome({ ...options, env: { HASU_HOME: '/retired/hasu-home' } }), '/Users/test/Library/Application Support/HanekaAgent/haneka-home')
+  assert.equal(resolveProductHermesHome({ ...options, env: { HANEKA_HOME: '/retired/hasu-home' } }), '/Users/test/Library/Application Support/HanekaAgent/haneka-home')
   assert.equal(resolveProductHermesHome({ ...options, env: { HANEKA_HOME: '/Users/test/haneka-home' } }), '/Users/test/haneka-home')
 })

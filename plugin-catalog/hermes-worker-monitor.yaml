@@ -10,7 +10,7 @@
 # provider quota item and everything that supported it (the credential-pool
 # fan-out, the DEEPSEEK_API_KEY lookup in the environment and in .env files, the
 # DeepSeek balance call, the Anthropic OAuth refresh path that can rewrite
-# auth.json, and the clone of a private Hasu fetcher). There is therefore no
+# auth.json, and the clone of a private Haneka fetcher). There is therefore no
 # network egress and no credential is read. Left: one route, GET /summary, which
 # opens HERMES_HOME/kanban.db, and each profile's state.db for worker activity,
 # read-only, with a fallback to the root HERMES_HOME/state.db for a
@@ -24,7 +24,7 @@ name: hermes-worker-monitor
 repo: https://github.com/djmango/hermes-worker-monitor
 sha: "6edb2d6e55133f57a3a7768ca4897c84e8adc00b"   # tag v0.2.0-fork
 version: "0.2.0"
-description: "Kanban board groups and worker health in the Hasu Desktop footer: blocked cards first and red, live running state as a coloured dot, hover for the breakdown, one click to open the board. Worker-only fork of hermes-monitor. No credentials are read and there is no network egress; it opens kanban.db and each profile's state.db read-only and returns counts only. Zero model tokens."
+description: "Kanban board groups and worker health in the Haneka Desktop footer: blocked cards first and red, live running state as a coloured dot, hover for the breakdown, one click to open the board. Worker-only fork of hermes-monitor. No credentials are read and there is no network egress; it opens kanban.db and each profile's state.db read-only and returns counts only. Zero model tokens."
 maintainer: djmango
 tier: community
 category: desktop

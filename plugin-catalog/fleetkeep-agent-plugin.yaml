@@ -3,7 +3,7 @@ title: Fleetkeep import review
 repo: https://github.com/jlucwright/fleetkeep-agent-plugin
 sha: 67c7334d21895cf38586d110d3dcc3c4e6cedeb9
 version: "1.0.0"
-description: "Review a supplied vehicle CSV for missing and ambiguous Fleetkeep import values. Agent Plugins v1 package with one local skill; it does not connect to Fleetkeep or change an account. Disclosure: the skill reads only material the user supplies to Hasu; no plugin code, install scripts, network calls, credentials, background processes or telemetry. Material supplied to Hasu remains subject to the user's Hasu and model-service settings."
+description: "Review a supplied vehicle CSV for missing and ambiguous Fleetkeep import values. Agent Plugins v1 package with one local skill; it does not connect to Fleetkeep or change an account. Disclosure: the skill reads only material the user supplies to Haneka; no plugin code, install scripts, network calls, credentials, background processes or telemetry. Material supplied to Haneka remains subject to the user's Haneka and model-service settings."
 maintainer: Studea Limited
 tier: community
 category: tools

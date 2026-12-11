@@ -10,7 +10,7 @@ description: >-
   address (localhost, 127.0.0.1, ::1) the user registered explicitly, and only
   with GET or HEAD; write methods are validated offline and never dispatched.
   Reads the OpenAPI document at the exact path named in a tool call, and writes
-  only to the Hasu plugin database (service registrations, immutable contract
+  only to the Haneka plugin database (service registrations, immutable contract
   baselines, redacted evidence receipts). No telemetry, no third-party calls, no
   shell commands, no background processes, no stored credentials; secret-bearing
   headers are rejected from tool arguments. Baseline promotion requires human

@@ -283,7 +283,7 @@ def test_sign_out_on_a_gateway_not_serving_the_webapp_says_no_browser_was_connec
 
 
 def test_sign_out_on_a_gateway_that_does_not_report_what_it_closed_asks_for_a_restart(world, capsys):
-    # A gateway started before this Hasu signs out loopback tabs only.
+    # A gateway started before this Haneka signs out loopback tabs only.
     world["answers"]["webapp-sign-out"]["result"] = {"signed_out": True}
     assert launcher.cmd_webapp(_args(sign_out=True)) == 0
     out = capsys.readouterr().out
@@ -396,7 +396,10 @@ def test_a_hermes_home_at_a_deleted_profile_is_refused_like_its_profile_flag(wor
     _use_home(world, gone)
     assert launcher.cmd_webapp(_args(**action)) == 1
     refused = capsys.readouterr()
-    assert "Error: Profile 'gone' does not exist. Create it with: hermes profile create gone" in refused.err
+    # A tombstoned home that still holds its files is a delete that did not finish (#141466).
+    expected = (f"Error: Deletion of profile 'gone' did not finish: {gone}" if deleted == "tombstoned"
+                else "Error: Profile 'gone' does not exist. Create it with: hermes profile create gone")
+    assert expected in refused.err
     assert "Signed out" not in refused.out
     assert (world["calls"]["control"], world["calls"]["ensure"], world["calls"]["build"]) == ([], [], 0)
     assert (world["root"] / TOKEN_PATH).read_text().strip() == before

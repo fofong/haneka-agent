@@ -404,8 +404,8 @@ def loop_agent():
     so we can stage a stub + continuation pair on .chat.completions.create."""
     from run_agent import AIAgent
     with (
-        patch("model_tools.get_tool_definitions", return_value=[]),
-        patch("model_tools.check_toolset_requirements", return_value={}),
+        patch("tools.schemas.get_tool_definitions", return_value=[]),
+        patch("tools.schemas.check_toolset_requirements", return_value={}),
         patch("agent.process_bootstrap.OpenAI"),
     ):
         a = AIAgent(
@@ -713,8 +713,8 @@ class TestBuildAssistantMessageEmptyContentPad:
     def _agent_for_builder(self):
         from run_agent import AIAgent
         with (
-            patch("model_tools.get_tool_definitions", return_value=[]),
-            patch("model_tools.check_toolset_requirements", return_value={}),
+            patch("tools.schemas.get_tool_definitions", return_value=[]),
+            patch("tools.schemas.check_toolset_requirements", return_value={}),
             patch("agent.process_bootstrap.OpenAI"),
         ):
             a = AIAgent(
@@ -948,7 +948,7 @@ class TestPortalLastOneWithoutDone:
 class TestStreamIncludeUsageFinalChunk:
     """OpenAI / vLLM streaming with stream_options={'include_usage': True} emits
     a final usage-only chunk with empty choices (choices=[]) and no finish_reason.
-    Hasu must recognize that the presence of usage proves the stream completed
+    Haneka must recognize that the presence of usage proves the stream completed
     cleanly and must NOT misclassify it as a mid-stream network drop (#91373).
     """
 

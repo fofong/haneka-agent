@@ -2,7 +2,7 @@
 
 cua-driver's cursor overlay rendering loop can consume CPU indefinitely when
 idle (#28152, #47032), and on Linux/X11 its fullscreen always-on-top overlay
-window can wedge the desktop when a session ends uncleanly. Hasu passes
+window can wedge the desktop when a session ends uncleanly. Haneka passes
 ``--no-overlay`` to suppress it when the ``computer_use.no_overlay`` config is
 enabled (or auto-detected on macOS, headless Linux / WSL2, and Linux X11).
 
@@ -250,7 +250,9 @@ class TestEmbeddedDaemonOverlayFlag:
             cua_backend.subprocess, "run", return_value=status,
         ), patch.object(cua_backend_daemon.threading, "Thread"), patch(
             "hermes_cli.process_identity._update_supervised_pgids",  # a MagicMock pid never reaches the supervisor
-        ), patch("hermes_cli.process_identity.register_child"):
+        ), patch("hermes_cli.process_identity.register_child"), patch(
+            "hermes_cli.process_identity._bind_owned_child",  # Windows: a MagicMock has no handle to bind
+        ):
             daemon.start()
 
         command = popen.call_args.args[0]

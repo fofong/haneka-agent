@@ -31,7 +31,7 @@ STARTED_BEFORE_ON = f"The gateway started before the Webapp was turned on. Resta
 # A gateway answers a verb it does not know this way; the Webapp's are registered before its control
 # socket answers, so the gateway running predates them (an upgrade it has not restarted onto).
 OLDER_GATEWAY = ("The running gateway is older than the Webapp and does not know its commands. Restart it "
-                 f"onto this version of Hasu: {RESTART_COMMAND}")
+                 f"onto this version of Haneka: {RESTART_COMMAND}")
 # Browsers keep secure-context APIs (crypto.subtle, mediaDevices, navigator.clipboard, Notification) from a
 # plain-HTTP origin that is not loopback.
 PLAIN_HTTP_NOTE = ("This address is plain HTTP, so the browser turns off what needs a secure connection: the bot "
@@ -62,7 +62,7 @@ def _deleted_profile_refusal(home: Path) -> str | None:
     profile = named_profile_home(home)
     if profile is None or named_profile_is_live(profile):
         return None
-    return str(_missing_profile_error(profile.name))
+    return str(_missing_profile_error(profile.name, profile))
 
 
 def _build(args):
@@ -106,8 +106,8 @@ def _open(url: str) -> bool:
 # else, so the referrer and any script stay out of it.
 _LAUNCH_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer">'
                 '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'">'
-                '<meta http-equiv="refresh" content="0;url={url}"><title>Opening Hasu</title>'
-                '<p><a href="{url}">Open Hasu Webapp</a></p>\n')
+                '<meta http-equiv="refresh" content="0;url={url}"><title>Opening Haneka</title>'
+                '<p><a href="{url}">Open Haneka Webapp</a></p>\n')
 
 
 def _open_privately(target: Path, url: str) -> bool:
@@ -234,11 +234,21 @@ def _status(target: Path) -> int:
         return 1
     status = response["result"]
     if status["state"] == "serving":
-        print(f"Serving at {status['url']}")
-        from gateway.webapp_listener import webapp_settings
+        from gateway.webapp_listener import bind_origin, webapp_settings
         settings = webapp_settings(target)
-        if note := _plain_http_note(_browser_address(target, settings, status["url"])):
+        # A gateway bound to one specific address names it (it also listens on loopback, the url, for
+        # this machine's own clients); the config on disk may name another until the next restart.
+        live = status.get("address")
+        if live:
+            print(f"Serving at {live} (this machine's own clients use {status['url']})")
+        else:
+            print(f"Serving at {status['url']}")
+        if note := _plain_http_note(settings.public_url or live or _browser_address(target, settings, status["url"])):
             print(note)
+        configured = bind_origin(settings.host, urlsplit(status["url"]).port) if settings.enabled else None
+        if settings.enabled and configured != live:
+            print(f"{target / 'config.yaml'} now sets webapp.host: {settings.host}: the gateway serves it after a "
+                  f"restart ({RESTART_COMMAND}).")
         if not settings.enabled:
             print(f"{target / 'config.yaml'} no longer turns the Webapp on: it stops at the next gateway restart "
                   f"({RESTART_COMMAND}).")
@@ -281,7 +291,7 @@ def _signed_out_summary(result: dict) -> str:
         return ("The gateway is not serving the Webapp, so no browser is connected to it. Replaced its stored "
                 "browser credential: every browser must sign in again once it serves the Webapp.")
     if "connections_closed" not in result:
-        # A gateway started before this Hasu: it replaced the credential and closed the sockets that
+        # A gateway started before this Haneka: it replaced the credential and closed the sockets that
         # credential opened, but logins behind the sign-in gate outlive it.
         return (f"Replaced the Webapp's browser credential. Restart the gateway ({RESTART_COMMAND}) to sign "
                 "out browsers that signed in with a password or an account too.")
@@ -390,6 +400,8 @@ def cmd_webapp(args) -> int:
     link = response["result"]
     if note := _plain_http_note(link["url"]):
         print(note)
+    if link.get("note"):  # a specific-address Webapp whose Nous sign-in is registered for another address
+        print(link["note"])
     if link.get("sign_in"):
         # The Webapp is behind the dashboard's sign-in: the page asks for it, so its address is no secret.
         if not args.no_open and _open(link["url"]):

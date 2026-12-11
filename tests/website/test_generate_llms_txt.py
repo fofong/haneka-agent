@@ -1,6 +1,6 @@
-"""`llms.txt` is how an LLM learns what Hasu can do.
+"""`llms.txt` is how an LLM learns what Haneka can do.
 
-It is the index every model reads when pointed at our docs — including Hasu
+It is the index every model reads when pointed at our docs — including Haneka
 itself, whose `hermes-agent` skill routes unknown-feature questions there.
 `website/` is never packaged, so there is no shipped copy to fall back on.
 

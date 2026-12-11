@@ -36,7 +36,7 @@ _disk_checked = False
 
 
 class _CacheState:
-    """Efforts cache + once-only flags for one Hasu home (same names as the module slots)."""
+    """Efforts cache + once-only flags for one Haneka home (same names as the module slots)."""
 
     __slots__ = ("_disk_checked", "_efforts_cache", "_warm_started")
 
@@ -149,7 +149,8 @@ def _save_disk(efforts_by_id: dict[str, list[str]]) -> None:
     if path is None:
         return
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
+        from hermes_constants import mkdir_under_hermes_home
+        mkdir_under_hermes_home(path.parent)  # a dead profile home: skipped, not recreated
         tmp = path.with_suffix(".tmp")  # write-then-rename keeps readers from seeing a torn file
         tmp.write_text(json.dumps({"ts": time.time(), "efforts": efforts_by_id}), encoding="utf-8")
         tmp.replace(path)

@@ -1,4 +1,4 @@
-"""Hasu update pipeline: dispatchers (``_cmd_update_impl``/``_cmd_update_check``) + git plumbing.
+"""Haneka update pipeline: dispatchers (``_cmd_update_impl``/``_cmd_update_check``) + git plumbing.
 
 Each concern lives in ``update_cmd_<concern>.py`` and is re-imported here so
 ``hermes_cli.update_cmd.<name>`` keeps resolving (and stays monkeypatchable). Imports are one-way:
@@ -727,7 +727,8 @@ def _resume_paused_gateways_at_exit(token: dict | None, request: dict | None) ->
     """The command's last resume of gateways it paused; a failure is reported, never raised.
 
     Raising here would replace the run's own exit (a committed update's 0, or the original
-    failure) with the restart's error. Skipped when the post-commit attempt already ran.
+    failure, e.g. the fetch that stopped it) with the restart's error. Skipped when the
+    post-commit attempt already ran.
     """
     if not token or not token.get("resume_needed") or (request or {}).get("windows_resume_settled"):
         return
@@ -735,6 +736,9 @@ def _resume_paused_gateways_at_exit(token: dict | None, request: dict | None) ->
         _m()._resume_windows_gateways_after_update(token)
     except Exception as exc:  # health: allow BLE001 -- a restart failure is owed, not the update's status
         from hermes_cli.update_receipt import owe_followup
+
+        print(f"  ⚠ The gateway(s) paused for this update did not come back: {exc}")
+        print("    Start them again with: hermes gateway restart")
 
         owe_followup(request["receipt"]["update_id"] if request else None, "windows_resume",
                      f"Windows gateway recovery failed: {exc}")
@@ -1032,7 +1036,23 @@ def _move_checkout_to(git_cmd, branch, merge_ref, target_sha, pre_pull_sha) -> N
     if ancestry.returncode == 1:
         _reconcile_diverged_checkout(git_cmd, branch, pre_pull_sha, target_ref=target_sha)
         return
-    print("✗ Fast-forward failed; refusing to reset because history divergence was not proven.")
+    # A stash can exit 0 and leave a tracked path modified. That is not
+    # divergence: HEAD is an ancestor, so park the leftover and retry once.
+    parked = "untouched"
+    if ancestry.returncode == 0:
+        from hermes_cli.update_cmd_stash import _park_tracked_leftover_for_ff
+
+        parked = _park_tracked_leftover_for_ff(git_cmd, target_sha)
+        if parked == "retry":
+            merge_result = _git_run(git_cmd, ["merge", "--ff-only", target_sha])
+            if merge_result.returncode == 0:
+                return
+    if parked == "untouched":
+        print("✗ Fast-forward failed; refusing to reset because history divergence was not proven.")
+    elif parked == "retry":
+        print("✗ Fast-forward failed again after the tracked leftover was parked.")
+    else:
+        print("✗ Fast-forward failed; a tracked leftover is still dirty after it was stashed.")
     detail = (merge_result.stderr or merge_result.stdout or "").strip()
     if detail:
         print(f"  {detail}")
@@ -1043,7 +1063,10 @@ def _move_checkout_to(git_cmd, branch, merge_ref, target_sha, pre_pull_sha) -> N
         ancestry_detail = (ancestry.stderr or ancestry.stdout or "").strip()
         if ancestry_detail:
             print(f"  {ancestry_detail}")
-    print("  Resolve the Git error and re-run `hermes update`; no reset was attempted.")
+    if parked == "untouched":
+        print("  Resolve the Git error and re-run `hermes update`; no reset was attempted.")
+    else:
+        print("  Resolve the Git error and re-run `hermes update`.")
     from hermes_cli.update_receipt import git_output_stop_class
 
     # The shared classifier: an index.lock that EXISTS is another git's; "Permission denied" on it is not.
@@ -1234,7 +1257,7 @@ def _refuse_before_commit_point(git_cmd, target_ref, _windows_gateway_resume) ->
         return
     print(reason)
     print("  No update was applied; your install is unchanged.")
-    _m()._resume_windows_gateways_after_update(_windows_gateway_resume)
+    _resume_paused_gateways_at_exit(_windows_gateway_resume, None)
     sys.exit(1)
 
 
@@ -1319,8 +1342,8 @@ def _apply_parked_branch_guard(
             git_cmd, _m().PROJECT_ROOT, current_branch, branch, switch_block_reason)
         print()
         print(f"⚠ Update finished — code update SKIPPED{_branch_head_suffix(git_cmd, _m().PROJECT_ROOT)}")
-        _m()._resume_windows_gateways_after_update(_windows_gateway_resume)
         _record_stop("parked_branch_blocked")
+        _resume_paused_gateways_at_exit(_windows_gateway_resume, None)
         sys.exit(1)
     if not switch_block_reason.startswith("unmerged:"):
         print(f"  ⚠ Checkout was parked on '{current_branch}' (fully merged) — switching back to {branch}...")
@@ -1528,7 +1551,7 @@ def _begin_update_receipt_and_plan(args):
 
     # Plan phase: snapshot runtimes/supervisors/version (read-only; probe failure records
     # nothing). Re-read AFTER the restart phase to reconcile — the plan is the worklist.
-    # Plan phase (#91277 Phase 2): snapshot the pre-update fleet — every running Hasu runtime, its
+    # Plan phase (#91277 Phase 2): snapshot the pre-update fleet — every running Haneka runtime, its
     # supervisor, and its running code version — into the receipt, so a post-mortem can compare what the
     # update SAW against what it did. ``_pre_update_plan`` is read again AFTER the restart phase to
     # reconcile every planned runtime against the phase's bookkeeping (restart via declared mechanism — the
@@ -1629,8 +1652,8 @@ def _verify_head_after_pull(
             "  Reattach to the branch and retry: "
             f"git -C {_m().PROJECT_ROOT} checkout {branch} && hermes update")
         _commit.disarm_commit_obligations()  # nothing moved: no tail is owed (refused if HEAD did)
-        _m()._resume_windows_gateways_after_update(_windows_gateway_resume)
         _record_stop("detached_head")
+        _resume_paused_gateways_at_exit(_windows_gateway_resume, None)
         sys.exit(1)
 
     # HEAD must be on the target or "Code updated!" is a lie; an IN-PLACE update is the one
@@ -1644,8 +1667,8 @@ def _verify_head_after_pull(
         print(
             "  Switch to the target branch and retry: "
             f"git -C {_m().PROJECT_ROOT} checkout {branch} && hermes update")
-        _m()._resume_windows_gateways_after_update(_windows_gateway_resume)
         _record_stop("unexpected_branch")
+        _resume_paused_gateways_at_exit(_windows_gateway_resume, None)
         sys.exit(1)
     return post_pull_sha
 
@@ -1676,7 +1699,7 @@ def _handle_update_called_process_error(
             print(f"✗ {stage} (the code update itself succeeded).")
             _print_called_process_error_tail(e)
             print()
-            print("  Hasu may not start until the dependencies are installed. Fix the error above")
+            print("  Haneka may not start until the dependencies are installed. Fix the error above")
             print("  (usually network or disk space), then run `hermes update` again.")
             if _m()._is_windows():
                 print("  If `hermes update` itself will not start, retry through the venv interpreter:")
@@ -1746,8 +1769,8 @@ def _apply_pulled_update(
         pinned = completion_request.get("expected_sha")
         if pinned is not None and observed != pinned:
             print("✗ Checkout no longer matches the selected channel commit. No completion was applied.")
-            _m()._resume_windows_gateways_after_update(_windows_gateway_resume)
             _record_stop("head_moved")
+            _resume_paused_gateways_at_exit(_windows_gateway_resume, completion_request)
             sys.exit(1)
         completion_request["expected_sha"] = pinned or observed
     _complete_source_update(completion_request)
@@ -1807,7 +1830,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
     opts = _resolve_update_options(args, gateway_mode)
     gw_input_fn, assume_yes = opts.gw_input_fn, opts.assume_yes
 
-    print("☤ Updating Hasu agent...")
+    print("☤ Updating Haneka Agent...")
     print()
 
     _pre_update_plan = _begin_update_receipt_and_plan(args)
@@ -1826,7 +1849,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
         import atexit as _atexit
         _atexit.register(_m()._resume_windows_gateways_after_update, _windows_gateway_resume)
     desktop_dir = _m().PROJECT_ROOT / "apps" / "desktop"
-    # An installed Hermes.app only this update refreshes counts even with no release/ build
+    # An installed Haneka Agent.app only this update refreshes counts even with no release/ build
     # beside it: without one it was never rebuilt, so it never got newer (#52339).
     had_desktop_app_before_update = (
         _m()._desktop_packaged_executable(desktop_dir) is not None
@@ -1842,7 +1865,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
     completion_request["branch"] = branch
     target_ref, release_sha, target_is_head, target_repository = _check.select_apply_target(
         args, branch, completion_request, git_cmd=None if use_zip_update else git_cmd,
-        stop=lambda: _m()._resume_windows_gateways_after_update(_windows_gateway_resume))
+        stop=lambda: _resume_paused_gateways_at_exit(_windows_gateway_resume, completion_request))
     branch = completion_request["branch"]
 
     if use_zip_update:
@@ -1898,9 +1921,9 @@ def _cmd_update_impl(args, gateway_mode: bool):
                 print("✗ git still crashed after marking this checkout's packs. See 'Fetch fails with"
                       " should_include_obj' in https://hermes-agent.nousresearch.com/docs/getting-started/updating")
             _print_fetch_failure(fetch_result.stderr, git_cmd=git_cmd, root=_m().PROJECT_ROOT)
-            _m()._resume_windows_gateways_after_update(_windows_gateway_resume)
             _record_stop("git_timeout" if fetch_result.returncode == 124 else "disk_full"
                          if "No space left on device" in (fetch_result.stderr or "") else "fetch_failed")
+            _resume_paused_gateways_at_exit(_windows_gateway_resume, completion_request)
             sys.exit(1)
 
         _check.fetch_release_tag(git_cmd, _m().PROJECT_ROOT, completion_request)

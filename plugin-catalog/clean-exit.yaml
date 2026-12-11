@@ -3,7 +3,7 @@ title: Clean Exit
 repo: https://github.com/ladyFaye1998/hermes-clean-exit
 sha: 1df8501113e5a195fef3794e660ac3839900987f
 description: >-
-  Review the new files one Hasu run wrote to a local project folder. Keep the
+  Review the new files one Haneka run wrote to a local project folder. Keep the
   deliverable, move selected working files into a project archive, and restore
   any archived file to its original path from the same workspace. Clean Exit
   observes successful native write_file calls after the user starts tracking and
@@ -19,7 +19,7 @@ platforms: [windows]
 screenshots:
   - https://raw.githubusercontent.com/ladyFaye1998/hermes-clean-exit/1df8501113e5a195fef3794e660ac3839900987f/docs/restore.png
 known_issues:
-  - Requires Hasu Desktop with a local Windows profile.
+  - Requires Haneka Desktop with a local Windows profile.
   - Tracks new files written through native write_file with absolute paths. Shell-created files are outside this scope.
   - Archives selected files individually. Review the resulting file list if a batch is interrupted.
 capabilities:

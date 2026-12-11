@@ -9,7 +9,7 @@ def build_connectors_parser(subparsers) -> None:
 
     parser = subparsers.add_parser(
         "connectors", help="Manage hosted app connectors and their accounts",
-        description="List, connect, rename and remove the app accounts Hasu uses through Nous Portal.")
+        description="List, connect, rename and remove the app accounts Haneka uses through Nous Portal.")
     actions = parser.add_subparsers(dest="connectors_action")
 
     actions.add_parser("list", aliases=["ls"], help="Show every connector and whether it is connected")

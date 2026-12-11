@@ -101,7 +101,7 @@ POST_MOVE_MODULES = (
     "hermes_cli.update_cmd_fleet_unit_budget",
     "hermes_cli.update_serve_obligations",
     "pm.lock",
-    "tools.environments.local",
+    "terminal_backends.local",
 )
 
 
@@ -506,7 +506,7 @@ def _run_python(argv: list[str], *, stdin: str = "", timeout: float = 60) -> str
 
 def _admitted_python(spec: str) -> str | None:
     """An installed ``python3.N`` the target's ``requires-python`` admits (newest first), or None
-    when this machine has none. No uv tier: Hasu never resolves the user's uv
+    when this machine has none. No uv tier: Haneka never resolves the user's uv
     (tests/test_managed_runtime_resolution.py), and a missing interpreter only means this one judges."""
     from hermes_platform.resolver import locate_command
 

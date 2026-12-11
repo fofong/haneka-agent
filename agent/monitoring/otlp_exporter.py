@@ -35,7 +35,10 @@ _SDK_MODULES: dict[str, tuple[str, ...]] = {
     "opentelemetry.exporter.otlp.proto.http.trace_exporter": ("OTLPSpanExporter",),
     "opentelemetry.exporter.otlp.proto.http._log_exporter": ("OTLPLogExporter",),
     "opentelemetry.exporter.otlp.proto.http.metric_exporter": ("OTLPMetricExporter",),
-    "opentelemetry.trace": ("SpanKind", "INVALID_SPAN_ID", "INVALID_TRACE_ID", "TraceFlags"),
+    "opentelemetry.trace": (
+        "SpanKind", "INVALID_SPAN_ID", "INVALID_TRACE_ID", "TraceFlags",
+        "SpanContext", "NonRecordingSpan", "set_span_in_context", "Status", "StatusCode",
+    ),
     "opentelemetry.metrics": ("Observation",),
     "opentelemetry._logs": ("LogRecord",),
     "opentelemetry._logs.severity": ("SeverityNumber",),
@@ -205,11 +208,55 @@ def export_batch(provider, batch: list[dict[str, Any]]) -> int:
     n = 0
     for ev in batch:
         try:
-            tracer.start_span(f"hermes.{ev.get('event', 'event')}", attributes=_span_attrs(ev)).end()
+            if ev.get("event") == "trace_span":
+                _export_trace_span(tracer, ev)
+            else:
+                tracer.start_span(f"hermes.{ev.get('event', 'event')}", attributes=_span_attrs(ev)).end()
             n += 1
         except Exception:
             logger.debug("OTLP span map failed", exc_info=True)
     return n
+
+
+_TRACE_SDK_NAMES = ("SpanContext", "NonRecordingSpan", "set_span_in_context", "Status", "StatusCode", "TraceFlags")
+_TRACE_SDK: Optional[dict[str, Any]] = None
+_MAX_TRACE_ATTR_CHARS = 120
+
+
+def _trace_sdk() -> dict[str, Any]:
+    """OTel symbols for parent-linked span reconstruction (imported once, no lazy install here:
+    the streamer that reaches this path already required the SDK)."""
+    global _TRACE_SDK
+    if _TRACE_SDK is None:
+        _TRACE_SDK = _require_sdk(_TRACE_SDK_NAMES, auto_install=False)
+    return _TRACE_SDK
+
+
+def _export_trace_span(tracer, ev: dict[str, Any]) -> None:
+    """Rebuild one finished span from a tracing record: ids are OTel-shaped hex, so the parent
+    linkage is restored by handing the collector a NonRecordingSpan parent context."""
+    sdk = _trace_sdk()
+    trace_id = int(ev["trace_id"], 16)
+    context = None
+    parent = ev.get("parent_span_id") or ""
+    if parent:
+        # trace_flags must carry SAMPLED: the default ParentBased sampler drops children whose
+        # reconstructed remote parent looks "not sampled".
+        remote = sdk["NonRecordingSpan"](sdk["SpanContext"](
+            trace_id=trace_id, span_id=int(parent, 16), is_remote=True,
+            trace_flags=sdk["TraceFlags"](sdk["TraceFlags"].SAMPLED)))
+        context = sdk["set_span_in_context"](remote)
+    attrs: dict[str, Any] = {"hermes.trace_id": ev["trace_id"], "hermes.span_id": ev["span_id"]}
+    for key, value in (ev.get("attrs") or {}).items():
+        attrs[f"hermes.{key}"] = redact_bounded(value) if isinstance(value, str) else value
+    if ev.get("error_type"):
+        attrs["hermes.error_type"] = str(ev["error_type"])[:_MAX_TRACE_ATTR_CHARS]
+    start_ns = int(ev["start_ns"])
+    span = tracer.start_span(
+        f"hermes.{ev.get('name', 'span')}", context=context, start_time=start_ns, attributes=attrs)
+    if ev.get("status") == "error":
+        span.set_status(sdk["Status"](sdk["StatusCode"].ERROR, str(ev.get("error_type") or "")))
+    span.end(end_time=start_ns + int(float(ev["duration_ms"]) * 1e6))
 
 
 # ── continuous streaming subscribers ─────────────────────────────────────────

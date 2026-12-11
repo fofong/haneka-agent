@@ -15,15 +15,15 @@ Haneka no cambia el comportamiento del núcleo upstream y solo añade capacidade
 | Retención de replays     | `agent/replay_cleanup.py` + config                  | Retención opcional del archivo de replays; hook de limpieza post-compaction de ejemplo en [`docs/hooks/`](docs/hooks/README.md); las sesiones terminadas quedan fijadas y el historial archivado nunca se borra |
 | Observabilidad del libro | `hermes_cli/web_routers/effect_ledger.py` + desktop | Endpoint de estadísticas de solo lectura y tarjeta de escritorio de solo lectura                                                                                                                                |
 
-Todo lo demás es Hermes upstream, sin cambios: el bucle de aprendizaje (habilidades creadas desde la experiencia y mejoradas durante el uso, búsqueda FTS5 de sesiones), memoria persistente y modelado del usuario, la pasarela de mensajería (Telegram, Discord, Slack, WhatsApp, Signal, Email) junto con la TUI completa, el planificador cron integrado, subagentes aislados y scripts de herramientas por RPC, y enrutamiento de modelos sin ataduras.
+Todo lo demás es Haneka Agent upstream, sin cambios: el bucle de aprendizaje (habilidades creadas desde la experiencia y mejoradas durante el uso, búsqueda FTS5 de sesiones), memoria persistente y modelado del usuario, la pasarela de mensajería (Telegram, Discord, Slack, WhatsApp, Signal, Email) junto con la TUI completa, el planificador cron integrado, subagentes aislados y scripts de herramientas por RPC, y enrutamiento de modelos sin ataduras.
 
 ## Instalación
 
-Haneka se instala desde este repositorio. (El one-liner de upstream instala Hermes upstream, no Haneka.)
+Haneka se instala desde este repositorio. (El one-liner de upstream instala Haneka Agent upstream, no Haneka.)
 
 ```bash
 # clona este repositorio y luego:
-git checkout v0.23.1+hasu.1   # primera versión de Haneka, basada en upstream v0.23.1
+git checkout v0.4.2   # primera versión de Haneka publicada como tag v0.4.N
 uv sync --group dev           # requiere uv; Python 3.11–3.14
 ```
 
@@ -41,11 +41,11 @@ hermes doctor       # Diagnostica cualquier problema
 
 ## Versiones y sincronización con upstream
 
-Haneka conserva el mecanismo de versionado por git tags de upstream en lugar de inventar uno propio. Las versiones de Haneka se etiquetan `v0.23.1+hasu.N` sobre upstream `v0.23.1` (commit `d1b46d718f`). El diff completo contra upstream por lotes, los comandos de construcción/pruebas y los fallos de pruebas preexistentes (no introducidos por hasu) están documentados en [HASU.md](HASU.md).
+Haneka conserva el mecanismo de versionado por git tags de upstream en lugar de inventar uno propio. Las versiones de Haneka se etiquetan `v0.4.N` (cortadas desde la rama de instantánea `desktop`). El diff completo contra upstream por lotes, los comandos de construcción/pruebas y los fallos de pruebas preexistentes (no introducidos por Haneka) están documentados en [HANEKA.md](HANEKA.md).
 
 ## Documentación
 
-- [HASU.md](HASU.md) — qué añade Haneka, el diff por lotes contra upstream, versionado, estado de pruebas
+- [HANEKA.md](HANEKA.md) — qué añade Haneka, el diff por lotes contra upstream, versionado, estado de pruebas
 - [docs/hooks/](docs/hooks/README.md) — hooks de shell de ejemplo incluidos en la distribución
 - [CONTRIBUTING.md](CONTRIBUTING.md) — guía de desarrollo y contribución (guía de upstream; aplica al núcleo compartido)
 - [SECURITY.md](SECURITY.md) — modelo de confianza y reporte de vulnerabilidades
@@ -65,7 +65,7 @@ hermes import-agent claude-code                 # o codex / cursor
 
 ## Contribuir
 
-Las contribuciones son bienvenidas — consulta [CONTRIBUTING.md](CONTRIBUTING.md) para la configuración de desarrollo, el estilo de código y el proceso de PR. Las notas de diseño específicas de Haneka están en [HASU.md](HASU.md).
+Las contribuciones son bienvenidas — consulta [CONTRIBUTING.md](CONTRIBUTING.md) para la configuración de desarrollo, el estilo de código y el proceso de PR. Las notas de diseño específicas de Haneka están en [HANEKA.md](HANEKA.md).
 
 ## Licencia
 

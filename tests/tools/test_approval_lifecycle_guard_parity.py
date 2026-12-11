@@ -1,6 +1,6 @@
 """Parity between the approval layer and the in-gateway lifecycle hard block (launchctl verbs)."""
 
-from tools.approval import detect_dangerous_command
+from approval.gate import detect_dangerous_command
 
 
 # launchd verbs that stop, unload or deregister a running gateway. `disable`
@@ -61,7 +61,7 @@ class TestLifecycleGuardLaunchctlParity:
 
     def test_unrelated_labels_are_not_blocked(self):
         """The label anchor must still scope this to the gateway — unrelated
-        services, including other Hasu ones, stay runnable."""
+        services, including other Haneka ones, stay runnable."""
         from cron.lifecycle_guard import contains_gateway_lifecycle_command
 
         for cmd in (

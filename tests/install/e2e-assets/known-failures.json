@@ -29,8 +29,8 @@
     "cases": [["desktop-installer@latest", "hermes-desktop-app-update"], ["desktop-installer@latest", "open-app-update"]],
     "errors": ["^E2E ASSERTION FAILED: app-driven update exited 1; transcript above$"],
     "log": "bootstrap",
-    "signatures": ["bootstrap\\.log: ✗ Another Hasu update is already running \\(PID [0-9]+, started [^\\r\\n]* stage=update", "hermes_bootstrap_lib::update: update stage stage=update state=Failed [^\\r\\n]*Hasu is still running\\. Close all Hasu windows and try the update again\\."],
-    "explanation": "The published June Hermes-Setup.dmg updater writes the update marker with its own PID, then runs the v2026.7.30 checkout's hermes update. That release recognises its orchestrator only through HERMES_UPDATE_HANDOFF_PID, which the June binary predates, so the pre-pull CLI refuses with Another Hasu update is already running. The update target cannot change that loaded code; hermes update from a terminal or re-running the installer recovers.",
+    "signatures": ["bootstrap\\.log: ✗ Another Haneka update is already running \\(PID [0-9]+, started [^\\r\\n]* stage=update", "hermes_bootstrap_lib::update: update stage stage=update state=Failed [^\\r\\n]*Haneka is still running\\. Close all Haneka windows and try the update again\\."],
+    "explanation": "The published June Hermes-Setup.dmg updater writes the update marker with its own PID, then runs the v2026.7.30 checkout's hermes update. That release recognises its orchestrator only through HERMES_UPDATE_HANDOFF_PID, which the June binary predates, so the pre-pull CLI refuses with Another Haneka update is already running. The update target cannot change that loaded code; hermes update from a terminal or re-running the installer recovers.",
     "evidence": "https://github.com/NousResearch/hermes-agent/actions/runs/41435547785/job/125244635706"
   }
 ]

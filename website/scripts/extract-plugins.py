@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract plugin-catalog entries into website/static/api/plugins.json.
 
-Feeds the Plugin Catalog page at /docs/plugins (website/src/pages/plugins/).
+Feeds /docs/api/plugins.json, which the Haneka Agent Marketplace, Desktop and the CLI read.
 
 Data source: ``plugin-catalog/*.yaml`` at the repo root — one YAML file per
 catalog entry (see plugin-catalog/README.md for the entry schema), plus
@@ -18,7 +18,7 @@ Outputs (both under website/static/api/, CDN-served at /docs/api/):
 - ``plugins.json``        — list of catalog entries for the page (camelCase)
 - ``plugins-meta.json``   — counts by tier + generatedAt + removedCount
 - ``plugin-catalog.json`` — ``{"entries": [raw YAML mappings], "removed": [...]}`` in the loader's own
-  schema; installed Hermes clients fetch this for live catalog refresh
+  schema; installed Haneka Agent clients fetch this for live catalog refresh
   (``hermes_cli.plugin_catalog.LIVE_CATALOG_URL``) so new entries and removals reach them without
   updating. Emitting it here means the docs deploy IS the publish step — no second pipeline.
 """
@@ -88,7 +88,7 @@ def _cosmetic(value, accept, file_name: str, entry: str, key: str) -> str:
 
 
 def maintainer_slug(maintainer: str) -> str:
-    """URL segment for the author page (/docs/plugins/by/<slug>); shared by every entry of one maintainer."""
+    """URL segment for the Marketplace author page (/marketplace/by/<slug>); shared by every entry of one maintainer."""
     return _SLUG_RE.sub("-", maintainer.strip().lower()).strip("-") or "unknown"
 
 

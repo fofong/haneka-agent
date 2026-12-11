@@ -1,6 +1,6 @@
 # Trajectory Format
 
-Hasu agent saves conversation trajectories in ShareGPT-compatible JSONL format
+Haneka Agent saves conversation trajectories in ShareGPT-compatible JSONL format
 for use as training data, debugging artifacts, and reinforcement learning datasets.
 
 Source files: `agent/trajectory.py`, `agent/session_persistence.py` (search for `_save_trajectory`), `batch_runner.py`
@@ -61,7 +61,7 @@ Each line in the file is a self-contained JSON object. There are two variants:
 ```
 
 The `tool_stats` and `tool_error_counts` dictionaries are normalized to include
-ALL possible tools (from `model_tools.TOOL_TO_TOOLSET_MAP`) with zero defaults,
+ALL possible tools (from `tools.schemas.get_all_tool_names()`) with zero defaults,
 ensuring consistent schema across entries for HuggingFace dataset loading.
 
 
@@ -165,7 +165,7 @@ turn with XML-wrapped JSON responses:
 ### System Message
 
 The system message is generated at save time (not taken from the conversation).
-It follows the Hasu function-calling prompt template with:
+It follows the Haneka function-calling prompt template with:
 
 - Preamble explaining the function-calling protocol
 - `<tools>` XML block containing the JSON tool definitions

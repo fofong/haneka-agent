@@ -27,7 +27,7 @@ from hermes_cli._startup_fast import project_root_str
 
 def _prepend_tool_paths(env: dict[str, str]) -> dict[str, str]:
     """Prepend managed bin (managed-first policy for the Browser Use CLI), venv bin and
-    ~/.local/bin to PATH so slash_worker children resolve Hasu-managed CLIs under the Desktop's minimal PATH.
+    ~/.local/bin to PATH so slash_worker children resolve Haneka-managed CLIs under the Desktop's minimal PATH.
     The PM store dirs go in front of all of them: a user's node/uv in ~/.local/bin never wins."""
     managed_bin = ""
     with contextlib.suppress(Exception):
@@ -61,11 +61,11 @@ class _SlashWorker:
             + (["--base-url", base_url] if base_url else [])
         self._closed = False
         from hermes_cli._subprocess_compat import windows_hide_flags
-        # slash_worker runs the Hasu agent → needs provider credentials. Tier-1 secrets
+        # slash_worker runs the Haneka Agent → needs provider credentials. Tier-1 secrets
         # (gateway/GitHub/infra) are still stripped (#29157). Global-remote / multi-profile sessions: the
         # worker must resolve config/skills/state against the session's profile home, not the gateway's
         # launch HERMES_HOME (#40677).
-        from tools.environments.local import served_profile_child_env
+        from terminal_backends.local import served_profile_child_env
         from agent.secret_scope import is_multiplex_active
 
         # The worker runs the agent → needs provider credentials; tier-1 secrets (gateway/GitHub/
@@ -83,13 +83,13 @@ class _SlashWorker:
             part for part in (module_root, env.get("PYTHONPATH", "")) if part
         )
         # spawn_owned: the worker leads its own process group (otherwise it inherits the gateway's
-        # pgid and mcp_tool's orphan sweep, racing the spawn, killpg()s the TUI parent itself), and
+        # pgid and tools.mcp's orphan sweep, racing the spawn, killpg()s the TUI parent itself), and
         # that group dies with this process however it dies: SIGKILL/OOM of the gateway used to leave
         # a quick command's shell, and anything else the worker started in its group, running forever.
         # errors="replace": bytes invalid in the system locale (GBK Windows) must not raise
         # UnicodeDecodeError in the drain threads.
-        # Prepend the Hasu venv bin dir and the user-local bin dir to PATH so slash_worker child processes
-        # can resolve Hasu-managed CLIs (browser-use, uvx) even when the parent gateway was launched with
+        # Prepend the Haneka venv bin dir and the user-local bin dir to PATH so slash_worker child processes
+        # can resolve Haneka-managed CLIs (browser-use, uvx) even when the parent gateway was launched with
         # a minimal PATH (e.g. by the Desktop/Dashboard app). See #83845.
         self.proc = spawn_owned(
             argv, purpose="slash-worker", stdin=subprocess.PIPE, stdout=subprocess.PIPE,

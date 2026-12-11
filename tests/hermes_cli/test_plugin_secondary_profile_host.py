@@ -369,7 +369,7 @@ def test_disabled_launch_override_does_not_hide_the_bundled_copy_from_a_secondar
 @pytest.mark.parametrize("selector", [False, True], ids=["ticket", "selector"])
 def test_bundled_plugin_the_launch_profile_disabled_still_serves_a_secondary_profile(
         daemon, tmp_path, monkeypatch, selector):
-    """Bundled plugins are Hasu code and stay in-process; the secondary profile's own lists decide,
+    """Bundled plugins are Haneka code and stay in-process; the secondary profile's own lists decide,
     also for the first request that mounts the router, whether its grant or ``?profile=`` names it."""
     _bundled(tmp_path, monkeypatch, "bundled-probe")
     _plugins(daemon.launch, disabled=["bundled-probe"])
@@ -493,7 +493,6 @@ async def hang():
 def test_hung_hosted_request_answers_504_and_the_host_serves_the_next(daemon, monkeypatch):
     from hermes_cli import web_server_plugin_profiles
     monkeypatch.setattr(PluginHost, "asgi_request", _REAL_ASGI_REQUEST)
-    monkeypatch.setattr(web_server_plugin_profiles, "HOSTED_REQUEST_TIMEOUT_SECS", 1.0, raising=False)
     _beta_plugin(daemon)
     (daemon.beta / "plugins" / NAME / "dashboard" / "plugin_api.py").write_text(_HANG_API)
     selected = {"params": {"profile": "beta"}, "headers": daemon.owner}
@@ -502,11 +501,13 @@ def test_hung_hosted_request_answers_504_and_the_host_serves_the_next(daemon, mo
     async def scenario():
         async with _asgi_client() as client:
             try:
-                before = await client.get(whoami, **selected)
-                try:
-                    hung = await asyncio.wait_for(client.get(hang, **selected), 20)
-                except TimeoutError:
-                    hung = None
+                before = await client.get(whoami, **selected)  # starts the host: the real deadline
+                with monkeypatch.context() as short:  # only the hung request gets the 1 s one
+                    short.setattr(web_server_plugin_profiles, "HOSTED_REQUEST_TIMEOUT_SECS", 1.0)
+                    try:
+                        hung = await asyncio.wait_for(client.get(hang, **selected), 20)
+                    except TimeoutError:
+                        hung = None
                 after = await client.get(whoami, **selected)
             finally:
                 _shutdown_hosts()  # also frees a request still parked on the host

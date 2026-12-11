@@ -8,7 +8,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 # Sessions
 
-Hasu agent automatically saves every conversation as a session. Sessions enable conversation resume, cross-session search, and full conversation history management.
+Haneka Agent automatically saves every conversation as a session. Sessions enable conversation resume, cross-session search, and full conversation history management.
 
 ## How Sessions Work
 
@@ -64,10 +64,10 @@ automatically replayed, and may need resolution before queued followers proceed.
 
 ### What Counts Toward Context
 
-Hasu stores session history so it can resume conversations, but it does not
+Haneka stores session history so it can resume conversations, but it does not
 keep re-sending every byte it has ever handled. On each turn, the model sees
 the selected system prompt, the current conversation window, and any content
-Hasu explicitly injects for that turn.
+Haneka explicitly injects for that turn.
 
 Media attachments are handled as turn-scoped inputs:
 
@@ -80,8 +80,8 @@ Media attachments are handled as turn-scoped inputs:
   the raw image, audio, or binary file bytes are not repeatedly copied into
   future prompts.
 
-For example, if a user sends an image and asks Hasu to make a meme from it,
-Hasu may inspect that image once with vision and run an image-processing
+For example, if a user sends an image and asks Haneka to make a meme from it,
+Haneka may inspect that image once with vision and run an image-processing
 script. Future turns do not automatically carry the original JPEG in context.
 They carry only whatever was written into the conversation, such as the user's
 request, a short image description, a local cache path, or the final assistant
@@ -100,12 +100,12 @@ storage. If `state.db` has simply grown large, start with the non-destructive
 option first: `hermes sessions optimize` merges FTS5 index segments and
 VACUUMs the database without touching any session data. With the gateway running, `prune`
 asks the gateway to delete the sessions it selected. `optimize`, and `prune` with no gateway
-running, refuse while another Hasu process (Desktop, dashboard, cron) holds `state.db`. Stop
+running, refuse while another Haneka process (Desktop, dashboard, cron) holds `state.db`. Stop
 it first, or pass `--force`; see [Session storage recovery](session-storage-recovery.md).
 Compression reduces the active context; it is not a privacy delete.
 Pass a name to `/new` (e.g. `/new payments-refactor`) to set the new session's
 initial title up front — useful for finding it later with `/resume <name>` or
-in the `/sessions` picker.
+in the bare `/resume` list.
 :::
 
 ### Session Sources
@@ -115,7 +115,7 @@ Each session is tagged with its source platform:
 | Source | Description |
 |--------|-------------|
 | `cli` | Interactive CLI (`hermes` or `hermes chat`) |
-| `oneshot` | Finite non-interactive runs: `hermes chat --oneshot -q`, `-Q`, `hermes -z`, and `-q` on non-TTY stdio. Hidden from the TUI, Desktop and dashboard session pickers (like `kanban` and `tool`), even when launched from inside a TUI or Desktop session — the run inherits that transport's environment but is not that conversation. Still counts as CLI history: `hermes -c` / `--resume latest` continue the last one-shot, and `hermes sessions list` shows it. An explicit `--source <tag>` always wins (`hermes chat -q --source tui` is stored as `tui`). |
+| `oneshot` | Finite non-interactive runs: `hermes chat --oneshot -q`, `-Q`, `hermes -z`, and `-q` on non-TTY stdio. Hidden from the TUI, Desktop and dashboard session pickers (like `kanban` and `tool`), even when launched from inside a TUI or Desktop session — the run inherits that transport's environment but is not that conversation. Still counts as CLI history: `hermes -c` / `--resume latest` continue the last one-shot, and `hermes sessions list --all` (or `--source oneshot`) shows it. An explicit `--source <tag>` always wins (`hermes chat -q --source tui` is stored as `tui`). |
 | `telegram` | Telegram messenger |
 | `discord` | Discord server/DM |
 | `slack` | Slack workspace |
@@ -130,7 +130,7 @@ Each session is tagged with its source platform:
 | `wecom` | WeCom (WeChat Work) |
 | `weixin` | Weixin (personal WeChat) |
 | `bluebubbles` | Apple iMessage via BlueBubbles macOS server |
-| `qqbot` | QQ Bot (Tencent QQ) via Official API v2 |
+| `qqbot` | QQ Bot (Tencent QQ) via Official API v2 (official plugin) |
 | `homeassistant` | Home Assistant events (plugin) |
 | `webhook` | Incoming webhooks |
 | `api-server` | API server requests |
@@ -162,7 +162,7 @@ This looks up the most recent `cli` session from the SQLite database and loads i
 
 #### Per-Terminal Continue
 
-A bare `-c` is terminal-aware: each CLI session drops a small breadcrumb file under `~/.hermes/terminal-sessions/` keyed by the terminal it runs in (tty device, tmux pane, kitty window, wezterm pane, Zellij pane, Windows Terminal session, ...). When you run `hermes -c` again in the *same* terminal, Hasu resumes that terminal's own session — so two panes side by side each continue their own conversation instead of both grabbing the globally most-recent one. If there's no breadcrumb for the terminal (first use, deleted session, or a stale breadcrumb older than 30 days), `-c` falls back to the most-recent-session behavior. `-c "name"` and `--resume` are unaffected. Disable with `session.terminal_continue: false` in `config.yaml`.
+A bare `-c` is terminal-aware: each CLI session drops a small breadcrumb file under `~/.hermes/terminal-sessions/` keyed by the terminal it runs in (tty device, tmux pane, kitty window, wezterm pane, Zellij pane, Windows Terminal session, ...). When you run `hermes -c` again in the *same* terminal, Haneka resumes that terminal's own session — so two panes side by side each continue their own conversation instead of both grabbing the globally most-recent one. If there's no breadcrumb for the terminal (first use, deleted session, or a stale breadcrumb older than 30 days), `-c` falls back to the most-recent-session behavior. `-c "name"` and `--resume` are unaffected. Disable with `session.terminal_continue: false` in `config.yaml`.
 
 ### Resume by Name
 
@@ -237,9 +237,9 @@ hermes sessions list --workspace ~/code/hermes-agent
 
 ### Conversation Recap on Resume
 
-When you resume a session, Hasu displays a compact recap of the previous conversation in a styled panel before the input prompt:
+When you resume a session, Haneka displays a compact recap of the previous conversation in a styled panel before the input prompt:
 
-<img className="docs-terminal-figure" src={useBaseUrl('/img/docs/session-recap.svg')} alt="Stylized preview of the Previous Conversation recap panel shown when resuming a Hasu session." />
+<img className="docs-terminal-figure" src={useBaseUrl('/img/docs/session-recap.svg')} alt="Stylized preview of the Previous Conversation recap panel shown when resuming a Haneka session." />
 <p className="docs-figure-caption">Resume mode shows a compact recap panel with recent user and assistant turns before returning you to the live prompt.</p>
 
 The recap:
@@ -260,6 +260,10 @@ display:
 :::tip
 Session IDs follow the format `YYYYMMDD_HHMMSS_<hex>` — CLI/TUI sessions use a 6-char hex suffix (e.g. `20250305_091523_a1b2c3`), gateway sessions use an 8-char suffix (e.g. `20250305_091523_a1b2c3d4`). You can resume by ID (full or unique prefix) or by title — both work with `-c` and `-r`.
 :::
+
+## One Session on Several Surfaces
+
+The gateway owns a session, so the same conversation can be open in a classic `hermes` terminal, the TUI and Desktop at once, and a turn sent from any of them joins one history. A classic terminal shows the turns another surface sends while it is open: under a dim `── continued on Desktop ──` line (the surface the sender's app announced; `── continued elsewhere ──` when it named none) it prints that turn's prompt, its tool calls and its reply, whether the terminal sits at its prompt or is waiting for its own message to run after that turn. Turns the gateway runs for an automation (a background-process result, for example) keep their own notice line instead. A turn that was already running when the terminal attached is not shown as it finishes; resuming the session again shows it in the recap.
 
 ## Cross-Platform Handoff
 
@@ -307,7 +311,7 @@ Give sessions human-readable titles so you can find and resume them easily.
 
 ### Auto-Generated Titles
 
-Hasu automatically generates a short descriptive title (3–7 words) for each session after the first exchange. This runs in a background thread using a fast auxiliary model, so it adds no latency. You'll see auto-generated titles when browsing sessions with `hermes sessions list` or `hermes sessions browse`.
+Haneka automatically generates a short descriptive title (3–7 words) for each session after the first exchange. This runs in a background thread using a fast auxiliary model, so it adds no latency. You'll see auto-generated titles when browsing sessions with `hermes sessions list` or `hermes sessions browse`.
 
 Auto-titling only fires once per session and is skipped if you've already set a title manually.
 
@@ -336,7 +340,7 @@ hermes sessions rename 20250305_091523_a1b2c3d4 "refactoring auth module"
 
 ### Auto-Lineage on Compression
 
-When a session's context is compressed (manually via `/compress` or automatically), Hasu creates a new continuation session. If the original had a title, the new session automatically gets a numbered title:
+When a session's context is compressed (manually via `/compress` or automatically), Haneka creates a new continuation session. If the original had a title, the new session automatically gets a numbered title:
 
 ```
 "my project" → "my project #2" → "my project #3"
@@ -353,11 +357,14 @@ The `/title` command works in all gateway platforms (Telegram, Discord, Slack, W
 
 ## Session Management Commands
 
-Hasu provides a full set of session management commands via `hermes sessions`:
+Haneka provides a full set of session management commands via `hermes sessions`:
 
 ### List Sessions
 
 ```bash
+# Pick a recent conversation with the arrow keys and resume it (prints the list when not on a terminal)
+hermes sessions
+
 # List recent sessions (default: last 20)
 hermes sessions list
 
@@ -366,7 +373,12 @@ hermes sessions list --source telegram
 
 # Show more sessions
 hermes sessions list --limit 50
+
+# Show every source (cron, webhook, push, kanban, tool, one-shot) and sessions with no messages
+hermes sessions list --all
 ```
+
+The list holds the conversations you resume: one row per thread, ranked by its last message. A thread that was compressed shows once, under the id of its live continuation (the one `hermes --resume` continues) and the title of the most recent part of the thread that has one. Subagent runs never appear here. Cron, webhook, push, kanban, tool and one-shot runs and empty sessions stay out unless you pass `--all` (or name a `--source`).
 
 When more sessions exist than `--limit` allows, the listing ends with a `… more not shown (use --limit N to see more)` footer, so a capped page is never mistaken for the full list.
 
@@ -428,7 +440,7 @@ Exported files contain one JSON object per line with full session metadata and e
 
 Filtered exports include matching pinned and archived sessions. Pinning protects a session from pruning, rather than excluding it from a backup. If an explicit `--session-id` cannot be resolved, export exits with a non-zero status and creates no output file.
 
-Each record also carries a `timings` block derived from the message timestamps, so a reader of an export attached to a bug report can tell a single long model gap from many small tool round-trips without reconstructing it by hand. It holds only ids, roles, counts and durations — `wall_clock_ms`, `largest_gap_ms`, `role_counts`, `tool_calls_emitted` and per-message `intervals` — never prompt text, tool arguments or results, so it survives `--redact` unchanged. Hasu does not persist a model/tool stopwatch, so `complete` is always `false`; when a session has no timestamped messages, `available` is `false` and `unavailable_reason` says why. The block is rebuilt on every export and ignored (and not counted toward size limits) on import.
+Each record also carries a `timings` block derived from the message timestamps, so a reader of an export attached to a bug report can tell a single long model gap from many small tool round-trips without reconstructing it by hand. It holds only ids, roles, counts and durations — `wall_clock_ms`, `largest_gap_ms`, `role_counts`, `tool_calls_emitted` and per-message `intervals` — never prompt text, tool arguments or results, so it survives `--redact` unchanged. Haneka does not persist a model/tool stopwatch, so `complete` is always `false`; when a session has no timestamped messages, `available` is `false` and `unavailable_reason` says why. The block is rebuilt on every export and ignored (and not counted toward size limits) on import.
 
 #### HTML
 
@@ -666,7 +678,7 @@ sessions it skipped as still open; add `--include-open` to archive them too
 (`prune` never deletes open sessions):
 
 ```bash
-hermes sessions archive --title "Review Hasu" --include-open --yes
+hermes sessions archive --title "Review Haneka" --include-open --yes
 ```
 
 At least one filter is required — a bare `hermes sessions archive` refuses to
@@ -723,7 +735,7 @@ hermes sessions refresh-prompts --session SESSION_ID
 ```
 
 The command records a refresh request in the profile's `state.db` and prints
-how many sessions hold a stored prompt. On each session's next turn, Hasu
+how many sessions hold a stored prompt. On each session's next turn, Haneka
 rebuilds the system prompt from the current sources and then sends the
 message. The conversation history, the session id and the session's tool list
 stay as they were. The rebuilt prompt is saved, so every later turn reuses it
@@ -861,9 +873,10 @@ What it finds and does:
 | `profile_name` disagrees with the row's own session key | relabel from the key |
 | rows sitting in another profile's store | move (with all messages) to the owning profile's store |
 | `parent_session_id` pointing at another profile's row | sever the link; the row's own identity is kept |
-| routing rows outside the default store (under multiplexing) | move to the default store; an existing row there wins |
+| routing rows outside the default store (under multiplexing) | move to the default store; an existing row there wins. Un-scoped local/API routes stay in their own profile's store |
 | routing rows / `sessions.json` entries for a profile that no longer exists | delete |
 | Telegram topic bindings and voice-mode entries missing their bot's profile | relabel from the sessions that hold the chat |
+| local/API receipts still on `agent:main:…` after an older `--legacy-main rekey` moved their row | rewrite the receipt and routing rows to the row's namespace |
 
 Two cases are reported but never repaired without being told what they are:
 rows keyed to a profile that does not exist (create the profile, or
@@ -872,7 +885,10 @@ a named profile's store. The latter are either the history of a gateway that
 used to run standalone for that profile (`--legacy-main rekey` gives them the
 profile's namespace) or default-profile chats that leaked in under a scoped
 write (`--legacy-main move` sends them to the default store) — the rows
-themselves cannot tell the two apart.
+themselves cannot tell the two apart. `--legacy-main rekey` rewrites the row,
+its local/API receipts and its routing rows together, so Desktop can resume
+the chat afterwards. A profile that still runs its own gateway
+(`gateway.standalone: true`) is skipped: its `agent:main:…` rows are its own.
 
 `--apply` refuses while a gateway owns any of the stores (it holds the routing
 index in memory and would write it back), and is safe to re-run: a second run
@@ -881,10 +897,10 @@ finds nothing.
 
 ### Convert the Store Between WAL and DELETE Journal Mode
 
-`database.journal_mode: delete` only applies to databases Hasu creates. An
+`database.journal_mode: delete` only applies to databases Haneka creates. An
 existing `state.db` that is already in WAL mode is **never** live-downgraded at
 open — other gateway, dashboard or cron processes may hold uncheckpointed WAL
-commits, and a downgrade underneath them destroys those commits — so Hasu
+commits, and a downgrade underneath them destroys those commits — so Haneka
 keeps WAL and logs one `ERROR` per process telling you the configured `delete`
 did not apply. The self-service conversion is:
 
@@ -892,7 +908,7 @@ did not apply. The self-service conversion is:
 # stop every process using the profile's store first (gateway, dashboard, CLIs, cron)
 hermes sessions set-journal-mode delete     # WAL -> rollback journal
 hermes sessions set-journal-mode wal        # back to WAL
-hermes sessions set-journal-mode delete --db ~/.hermes/kanban.db   # another Hasu store
+hermes sessions set-journal-mode delete --db ~/.hermes/kanban.db   # another Haneka store
 ```
 
 The command refuses — naming each PID and command — while any process still
@@ -904,7 +920,7 @@ because the next open re-applies the configured mode. The holder scan is local
 (open-file tables on Linux/macOS, the Restart Manager on Windows), so it
 cannot see a process in another container or VM sharing the volume. If the
 scan itself fails the command refuses because it cannot prove the store is
-quiet; `--force` waives only that case after you have stopped every Hasu
+quiet; `--force` waives only that case after you have stopped every Haneka
 process yourself — a process the scan does find is always refused. Enabling
 WAL is also refused when the store sits on a cross-VM filesystem (virtiofs/9p),
 where WAL shared memory corrupts silently.
@@ -912,8 +928,8 @@ where WAL shared memory corrupts silently.
 
 ## Importing Sessions from Claude Code and Codex CLI
 
-Started a conversation in another agent CLI? You can pull it into Hasu and
-continue it here. Hasu reads Claude Code's session logs
+Started a conversation in another agent CLI? You can pull it into Haneka and
+continue it here. Haneka reads Claude Code's session logs
 (`~/.claude/projects/`, or `$CLAUDE_CONFIG_DIR/projects/` when Claude Code's
 config dir is relocated) and Codex CLI's rollouts (`~/.codex/sessions/`, or
 `$CODEX_HOME/sessions/`) — the foreign files are only read, never modified.
@@ -931,16 +947,16 @@ hermes --resume @claude
 hermes --resume @codex
 ```
 
-`hermes sessions import` creates a new Hasu session titled
+`hermes sessions import` creates a new Haneka session titled
 `Imported from Claude Code: <first user message>` (or Codex CLI) and prints
 the id plus a ready-to-paste `hermes --resume <id>` command.
 `--resume @claude` / `--resume @codex` show the same picker and drop you
 straight into the imported conversation.
 
-**Hasu Desktop** has the same importer in the command palette (**Import
+**Haneka Desktop** has the same importer in the command palette (**Import
 session**). It lists the logs on the machine the
 connected backend runs on — not the computer running the app — shows a
-read-only preview, and **Continue in Hasu** copies the conversation into the
+read-only preview, and **Continue in Haneka** copies the conversation into the
 selected profile. Browsing never writes to your session store, importing never
 touches the source file, and importing the same log twice opens the existing
 copy instead of making another.
@@ -1026,7 +1042,7 @@ The keyword mode supports standard FTS5 query syntax:
 
 ### Who can search what
 
-`session_search` reads the whole session store of the profile it runs in: every chat, from every platform and every user in that profile's allowlist. On a shared or family bot, anyone allowed to talk to it can ask the agent to find and read anyone else's conversations with it. Hasu does not separate users inside one profile (see `SECURITY.md` §2.6), and profiles on one host are not isolated from each other either: the default profile reads every profile's sessions (below), and an agent with terminal or code-execution tools can read any profile's files. Give each person who needs private history their own instance, under a separate OS user or container (`SECURITY.md` §2.2).
+`session_search` reads the whole session store of the profile it runs in: every chat, from every platform and every user in that profile's allowlist. On a shared or family bot, anyone allowed to talk to it can ask the agent to find and read anyone else's conversations with it. Haneka does not separate users inside one profile (see `SECURITY.md` §2.6), and profiles on one host are not isolated from each other either: the default profile reads every profile's sessions (below), and an agent with terminal or code-execution tools can read any profile's files. Give each person who needs private history their own instance, under a separate OS user or container (`SECURITY.md` §2.2).
 
 `profile=` (and an `@session:<profile>/<id>` link) reads another profile's store. When one process serves several profiles (a multiplexed gateway, a dashboard or `hermes serve` backend on a host with more than one profile), only the **default** profile may do that, except in your own Desktop, TUI, CLI and editor (ACP) sessions; a call from any other profile that names a different profile is refused with an error. A process running a single profile on its own keeps cross-profile reads.
 
@@ -1053,13 +1069,13 @@ On messaging platforms, sessions are keyed by a deterministic session key built 
 | Group thread/topic | `agent:main:<platform>:group:<chat_id>:<thread_id>` | Shared session for all thread participants (default). Per-user with `thread_sessions_per_user: true`. |
 | Channel | `agent:main:<platform>:channel:<chat_id>:<user_id>` | Per-user inside the channel when the platform exposes a user ID |
 
-When Hasu cannot get a participant identifier for a shared chat, it falls back to one shared session for that room.
+When Haneka cannot get a participant identifier for a shared chat, it falls back to one shared session for that room.
 
 ### Shared vs Isolated Group Sessions
 
-By default, Hasu uses `group_sessions_per_user: true` in `config.yaml`. That means:
+By default, Haneka uses `group_sessions_per_user: true` in `config.yaml`. That means:
 
-- Alice and Bob can both talk to Hasu in the same Discord channel without sharing transcript history
+- Alice and Bob can both talk to Haneka in the same Discord channel without sharing transcript history
 - one user's long tool-heavy task does not pollute another user's context window
 - a running turn is keyed to the sender that started it, but `/stop` still reaches it — see below
 
@@ -1153,7 +1169,7 @@ holds across gateway crashes, restarts, and updates:
 | SQLite database | `~/.hermes/state.db` | All session metadata + messages with FTS5 |
 | Gateway messages    | `~/.hermes/state.db`   | SQLite — canonical store for all session messages |
 | Gateway routing index | `gateway_routing` table in `~/.hermes/state.db` | Maps session keys to active session IDs (origin metadata, expiry flags) |
-| Legacy routing mirror | `~/.hermes/sessions/sessions.json` | Backward-compat mirror of the routing index, written when `gateway.write_sessions_json: true` (the default) |
+| Legacy routing mirror | `~/.hermes/sessions/sessions.json` | Backward-compat mirror of the routing index, written when `gateway.write_sessions_json: true` (the default). Refreshed on full-index saves; per-turn bookkeeping (activity time, active-turn markers, working directory, silence decisions, Slack thread watermarks) is normally saved as a single `state.db` row and reaches the mirror only with a later successful full save |
 
 The SQLite database uses WAL mode for concurrent readers and a single writer, which suits the gateway's multi-platform architecture well.
 
@@ -1177,10 +1193,15 @@ If CLI sessions genuinely don't appear in `hermes sessions list`, the cause is
 persistence failed for that run.
 :::
 
+Routing entries idle longer than `gateway.session_store_max_age_days`
+(default `90`, `0` disables) are dropped once an hour; the transcripts stay in
+`state.db`. Headless cron and local runs each add one, so a busy install can
+lower it (for example `3`) to keep the index small.
+
 :::note Legacy JSONL transcripts
 Sessions created before state.db became canonical may have leftover
 `*.jsonl` files in `~/.hermes/sessions/`. They are no longer written or
-read by Hermes. Safe to delete after verifying the corresponding session
+read by Haneka Agent. Safe to delete after verifying the corresponding session
 exists in state.db.
 :::
 
@@ -1199,10 +1220,10 @@ Key tables in `state.db`:
 - Gateway conversations persist across inactivity; use `/new` or `/reset` for an explicit boundary
 - Before reset, the agent saves memories and skills from the expiring session
 - Auto-pruning (**off by default**; opt in): when `sessions.auto_prune` is `true`, ended sessions inactive for `sessions.retention_days` (default 90) are pruned at CLI/gateway/cron startup
-- **Low-disk prompt.** While your `config.yaml` has no `sessions.auto_prune` key, Hasu checks the disk holding `state.db` at session start (two filesystem calls, no measurable cost). When that disk is low (under 2 GB free, or under 10% free with less than 20 GB left) it asks once: the classic CLI asks at startup (the first low-disk launch only measures, in the background, and the question appears from the next launch on, so startup never waits on the database), the TUI and Desktop show a notice, and a gateway posts the question to its home channel. The prompt estimates how much history a prune would delete (weighted by stored bytes, so many small old messages don't overstate it) and says plainly when pruning will *not* fix the disk (no session older than `retention_days`, or the history is a small share of the full disk). Deleted history frees space inside `state.db`; the automatic `VACUUM` below rarely triggers after a single prune, so run `hermes sessions optimize` to give the space back to the disk. Answer with `/autoprune on`, `/autoprune off` (keep everything; never asked again) or `/autoprune later` (reminded in a week); `/autoprune` alone shows the current state
+- **Low-disk prompt.** While your `config.yaml` has no `sessions.auto_prune` key, Haneka checks the disk holding `state.db` at session start (two filesystem calls, no measurable cost). When that disk is low (under 2 GB free, or under 10% free with less than 20 GB left) it asks once: the classic CLI asks at startup (the first low-disk launch only measures, in the background, and the question appears from the next launch on, so startup never waits on the database), the TUI and Desktop show a notice, and a gateway posts the question to its home channel. The prompt estimates how much history a prune would delete (weighted by stored bytes, so many small old messages don't overstate it) and says plainly when pruning will *not* fix the disk (no session older than `retention_days`, or the history is a small share of the full disk). Deleted history frees space inside `state.db`; the automatic `VACUUM` below rarely triggers after a single prune, so run `hermes sessions optimize` to give the space back to the disk. Answer with `/autoprune on`, `/autoprune off` (keep everything; never asked again) or `/autoprune later` (reminded in a week); `/autoprune` alone shows the current state
 - `sessions.retention_days` must be a whole number of days `>= 0`. A negative value (or a missing one) is rejected: startup maintenance logs a warning naming the allowed range and skips the sweep instead of treating the future cutoff as "everything" — `sessions.auto_prune: false` is the switch that disables pruning
 - After a prune that actually removed rows, `state.db` is `VACUUM`ed to reclaim disk space only when **both** gates pass: at least `sessions.min_vacuum_interval_days` (default 30) have elapsed since the last successful `VACUUM`, **and** more than 25% of the file's pages are reclaimable (`PRAGMA freelist_count / page_count`). A dense database never pays for a full rewrite to reclaim a few MB (SQLite does not shrink the file on plain DELETE)
-- Pruning runs at most once per `sessions.min_interval_hours` (default 24); the last-run timestamp is tracked inside `state.db` itself so it's shared across every Hasu process in the same `HERMES_HOME`
+- Pruning runs at most once per `sessions.min_interval_hours` (default 24); the last-run timestamp is tracked inside `state.db` itself so it's shared across every Haneka process in the same `HERMES_HOME`
 
 Without pruning, `state.db` grows without bound — multi-GB files within weeks were reported on gateway + cron installs. To bound it, turn it on in `~/.hermes/config.yaml` (or answer `/autoprune on`):
 
@@ -1239,7 +1260,12 @@ session stays resumable — and the row is aged from its close, so it is only
 deleted by a *later* pass after a further full retention window. Messaging
 platform sessions (Telegram, Discord, …), TUI/desktop sessions, pinned
 sessions, and sessions with a live turn or compression in progress are
-never closed by this sweep.
+never closed by this sweep. One exception deletes rather than closes: an
+open row of a fire-driven source (`cron`, `kanban`, `subagent`, `tool`,
+`recovered`) that is untitled, holds no messages, and has been idle for at
+least 24 hours holds nothing to resume, so startup maintenance deletes it
+outright (never a `cli`, `api_server` or `acp` row, which may be a live
+process's own session between turns).
 
 **Local sessions nobody closed.** A CLI, TUI or Desktop session whose last
 viewer disappeared without closing it (a killed terminal, a dropped connection,
@@ -1305,5 +1331,5 @@ hermes sessions prune --older-than 30 --yes
 ```
 
 :::tip
-Auto-prune is **off by default**, and Hasu asks you once when the disk holding `state.db` runs low (see [Automatic Cleanup](#automatic-cleanup) above). When on, ended sessions inactive for `sessions.retention_days` (default 90) are removed at startup and active sessions are never touched. Session history powers `session_search` recall across past conversations, so the choice is yours: `/autoprune on|off`, or `sessions.auto_prune` in `config.yaml`. With auto-prune off, `hermes sessions prune` remains available for one-off cleanup (observed failure mode without any pruning: a 384 MB `state.db` with ~1000 sessions slowing down FTS5 inserts and `/resume` listing).
+Auto-prune is **off by default**, and Haneka asks you once when the disk holding `state.db` runs low (see [Automatic Cleanup](#automatic-cleanup) above). When on, ended sessions inactive for `sessions.retention_days` (default 90) are removed at startup and active sessions are never touched. Session history powers `session_search` recall across past conversations, so the choice is yours: `/autoprune on|off`, or `sessions.auto_prune` in `config.yaml`. With auto-prune off, `hermes sessions prune` remains available for one-off cleanup (observed failure mode without any pruning: a 384 MB `state.db` with ~1000 sessions slowing down FTS5 inserts and `/resume` listing).
 :::

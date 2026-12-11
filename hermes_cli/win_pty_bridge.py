@@ -62,10 +62,10 @@ class WinPtyBridge:
         cols: int = 80, rows: int = 24) -> WinPtyBridge:
         if not _PTY_AVAILABLE:
             if PtyProcess is None:
-                raise PtyUnavailableError("pywinpty is not installed. Run hermes pm repair, then restart Hermes.")
+                raise PtyUnavailableError("pywinpty is not installed. Run hermes pm repair, then restart Haneka Agent.")
             raise PtyUnavailableError("ConPTY is unavailable on this platform.")
         # See pty_bridge.py: exact-preservation factory for the env=None fallback.
-        from tools.environments.local import build_subprocess_env
+        from terminal_backends.local import build_subprocess_env
         spawn_env = (
             build_subprocess_env(scrub_secrets=False, inherit_profile_home=False)
             if env is None else dict(env))

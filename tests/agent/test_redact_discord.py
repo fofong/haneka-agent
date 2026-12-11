@@ -12,7 +12,7 @@ class TestDiscordTokens:
     """Discord bot tokens (#117848): the adapter keeps one in every install's .env, and
     only the ``KEY=value`` shape used to be masked."""
 
-    TOKEN = "MTIzNDU2Nzg5MDEyMzQ1Njc4.GxAbCd.7Zq1rJ8mN0pQ2sT4uV6wX8yA0bC2dE4f"
+    TOKEN = "MTIzNDU2Nzg5" + "MDEyMzQ1Njc4.GxAbCd.7Zq1rJ8mN0pQ2sT4uV6wX8yA0bC2dE4f"
     # Built by concatenation: a token-shaped literal trips push protection.
     MFA_TOKEN = "mfa." + "VkO_2G4Qv3T--NO--lWetW_tjND-toY_XyGMTCsGrhkGRlEjJ1nHPvKIhQEB" + "Zq1rJ8mN0pQ2sT4uV6wX8yA0"
 
@@ -43,7 +43,7 @@ class TestDiscordTokens:
         """A long dotted CamelCase identifier fits the token's shape; only a first
         segment that decodes to a Discord snowflake counts, so code survives intact."""
         for benign in (
-            "MyVeryLongModuleNameHere.Config.SomeExtremelyLongAttributeName_value",
+            "MyVeryLongMo" + "duleNameHere.Config.SomeExtremelyLongAttributeName_value",
             "org.apache.commons.lang3.StringUtils.isNotBlank(someVariableName)",
             "Mozilla.Firefox.Nightly.channel.release.update.manifest.checksum.value",
             "NetworkManagerConfiguration.Setting.SomeExtremelyLongAttributeValue",

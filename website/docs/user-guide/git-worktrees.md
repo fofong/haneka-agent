@@ -2,23 +2,23 @@
 sidebar_position: 3
 sidebar_label: "Git Worktrees"
 title: "Git Worktrees"
-description: "Run multiple Hasu agents safely on the same repository using git worktrees and isolated checkouts"
+description: "Run multiple Haneka Agents safely on the same repository using git worktrees and isolated checkouts"
 ---
 
 # Git Worktrees
 
-Hasu agent is often used on large, long‑lived repositories. When you want to:
+Haneka Agent is often used on large, long‑lived repositories. When you want to:
 
 - Run **multiple agents in parallel** on the same project, or
 - Keep experimental refactors isolated from your main branch,
 
 Git **worktrees** are the safest way to give each agent its own checkout without duplicating the entire repository.
 
-This page shows how to combine worktrees with Hasu so each session has a clean, isolated working directory.
+This page shows how to combine worktrees with Haneka so each session has a clean, isolated working directory.
 
-## Why Use Worktrees with Hasu?
+## Why Use Worktrees with Haneka?
 
-Hasu treats the **current working directory** as the project root:
+Haneka treats the **current working directory** as the project root:
 
 - CLI: the directory where you run `hermes` or `hermes chat`
 - Messaging gateways: the directory set by `terminal.cwd` in `~/.hermes/config.yaml`
@@ -46,7 +46,7 @@ interactive CLI session, run
 /worktree new my-experiment
 ```
 
-Hasu creates `.worktrees/my-experiment/` inside the repo (branch
+Haneka creates `.worktrees/my-experiment/` inside the repo (branch
 `hermes/my-experiment`, based on the freshly-fetched remote tip unless
 `worktree_sync: false`), and retargets the session's terminal and file tools
 into it — no restart needed. Omit the name to get a random `hermes-<id>`
@@ -72,16 +72,16 @@ This creates:
 - A new directory: `../repo-feature`
 - A new branch: `feature/hermes-experiment` checked out in that directory
 
-Now you can `cd` into the new worktree and run Hasu there:
+Now you can `cd` into the new worktree and run Haneka there:
 
 ```bash
 cd ../repo-feature
 
-# Start Hasu in the worktree
+# Start Haneka in the worktree
 hermes
 ```
 
-Hasu will:
+Haneka will:
 
 - See `../repo-feature` as the project root.
 - Use that directory for context files, code edits, and tools.
@@ -110,7 +110,7 @@ cd ../repo-experiment-b
 hermes
 ```
 
-Each Hasu process:
+Each Haneka process:
 
 - Works on its own branch (`feature/hermes-a` vs `feature/hermes-b`).
 - Writes checkpoints under a different shadow repo hash (derived from the worktree path).
@@ -142,11 +142,11 @@ Notes:
 
 - `git worktree remove` will refuse to remove a worktree with uncommitted changes unless you force it.
 - Removing a worktree does **not** automatically delete the branch; you can delete or keep the branch using normal `git branch` commands.
-- Hasu checkpoint data under `~/.hermes/checkpoints/` is not automatically pruned when you remove a worktree, but it is usually very small.
+- Haneka checkpoint data under `~/.hermes/checkpoints/` is not automatically pruned when you remove a worktree, but it is usually very small.
 
 ## Best Practices
 
-- **One worktree per Hasu experiment**
+- **One worktree per Haneka experiment**
   - Create a dedicated branch/worktree for each substantial change.
   - This keeps diffs focused and PRs small and reviewable.
 - **Name branches after the experiment**
@@ -154,25 +154,25 @@ Notes:
 - **Commit frequently**
   - Use git commits for high‑level milestones.
   - Use [checkpoints and /rollback](./checkpoints-and-rollback.md) as a safety net for tool‑driven edits in between.
-- **Avoid running Hasu from the bare repo root when using worktrees**
+- **Avoid running Haneka from the bare repo root when using worktrees**
   - Prefer the worktree directories instead, so each agent has a clear scope.
 
 ## Using `hermes -w` (Automatic Worktree Mode)
 
-Hasu has a built‑in `-w` flag that **automatically creates a disposable git worktree** with its own branch. You don't need to set up worktrees manually — just `cd` into your repo and run:
+Haneka has a built‑in `-w` flag that **automatically creates a disposable git worktree** with its own branch. You don't need to set up worktrees manually — just `cd` into your repo and run:
 
 ```bash
 cd /path/to/your/repo
 hermes -w
 ```
 
-Hasu will:
+Haneka will:
 
 - Create a temporary worktree under `.worktrees/` inside your repo.
 - Check out an isolated branch (e.g. `hermes/hermes-<hash>`).
 - Run the full CLI session inside that worktree.
 
-Hasu checks the worktree out without running the repository's own git configuration: its hooks, `core.fsmonitor` and clean/smudge filters are off for that checkout, as they are for the worktrees Hasu creates for kanban tasks and subagents. A repository that stores files through Git LFS gets pointer files there; run `git lfs pull` inside the worktree if the session needs their contents.
+Haneka checks the worktree out without running the repository's own git configuration: its hooks, `core.fsmonitor` and clean/smudge filters are off for that checkout, as they are for the worktrees Haneka creates for kanban tasks and subagents. A repository that stores files through Git LFS gets pointer files there; run `git lfs pull` inside the worktree if the session needs their contents.
 
 This is the easiest way to get worktree isolation. You can also combine it with a single query:
 
@@ -185,12 +185,12 @@ For parallel agents, open multiple terminals and run `hermes -w` in each — eve
 ### Leaving a session with unfinished work
 
 When an interactive `hermes -w` session (classic CLI or `--tui`) exits and its
-worktree has uncommitted changes or unpushed commits, Hasu asks:
+worktree has uncommitted changes or unpushed commits, Haneka asks:
 
 - **Keep the worktree** (default, also what Enter/Esc picks) — nothing changes.
 - **Archive and remove it** — the full working state is archived (see below)
   and the tree is removed before the session finishes exiting, so a large tree
-  is never cut short; Hasu prints the `hermes worktree restore` command. If
+  is never cut short; Haneka prints the `hermes worktree restore` command. If
   the archive fails, the tree is kept.
 - **Remove it and discard the changes** — only when you pick it explicitly.
 
@@ -200,10 +200,10 @@ later. A clean tree whose commits are pushed is removed without asking.
 
 ## Stale worktree sweep and restore
 
-Every repository Hasu creates a worktree in (`hermes -w`, `/worktree new`,
+Every repository Haneka creates a worktree in (`hermes -w`, `/worktree new`,
 subagent worktree isolation, the desktop app's git pane) is recorded in
 `<HERMES_HOME>/worktree_repos.json` for the active profile. At `hermes -w`
-startup and every 6 hours from the cron ticker, Hasu sweeps each of those
+startup and every 6 hours from the cron ticker, Haneka sweeps each of those
 repositories' `.worktrees/`:
 
 | Tree | Decision |
@@ -273,7 +273,7 @@ or edits is archived and removed with its branch kept for the parent to merge.
 
 ## Putting It All Together
 
-- Use **git worktrees** to give each Hasu session its own clean checkout.
+- Use **git worktrees** to give each Haneka session its own clean checkout.
 - Use **branches** to capture the high‑level history of your experiments.
 - Use **checkpoints + `/rollback`** to recover from mistakes inside each worktree.
 

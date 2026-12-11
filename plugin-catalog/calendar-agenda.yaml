@@ -1,4 +1,4 @@
-# Catalog entry for the Hasu agent Plugin Hackathon.
+# Catalog entry for the Haneka Agent Plugin Hackathon.
 # At submission time this file is added to the NousResearch/hermes-agent
 # repository as `plugin-catalog/calendar-agenda.yaml` via pull request.
 # Schema: plugin-catalog/README.md in NousResearch/hermes-agent
@@ -6,7 +6,7 @@
 #
 # Attribution: author/maintainer is the owner himself, GitHub `sanpeita`;
 # the plugin is published as `sanpeita/hermes-calendar-agenda`.
-# 2026-11-11: re-pinned to 0.1.1 — Google sign-in now goes through Hasu'
+# 2026-11-11: re-pinned to 0.1.1 — Google sign-in now goes through Haneka'
 # `oauth:` route (hermes auth add calendar-agenda:google) instead of the
 # google-workspace skill's token file.
 

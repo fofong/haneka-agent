@@ -1,8 +1,8 @@
-"""``auth.adopt_external_logins: false`` keeps Hasu off the Claude Code login (#113023).
+"""``auth.adopt_external_logins: false`` keeps Haneka off the Claude Code login (#113023).
 
-Claude Code's OAuth refresh token is single-use: once Hasu borrows and refreshes it, Hasu and
+Claude Code's OAuth refresh token is single-use: once Haneka borrows and refreshes it, Haneka and
 Claude Code hold one token family and whichever refreshes first logs the other out. With the opt-out
-set, Hasu must neither read nor refresh ``~/.claude/.credentials.json``, must drop the pool row an
+set, Haneka must neither read nor refresh ``~/.claude/.credentials.json``, must drop the pool row an
 earlier adopting process persisted, and must say so in ``hermes auth list``.
 """
 from __future__ import annotations

@@ -26,8 +26,9 @@ const SYSTEM_SANS =
 const SYSTEM_MONO =
   'ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace';
 
+/** Mona Sans is loaded by index.html; the system stack is its fallback. */
 const DEFAULT_TYPOGRAPHY: ThemeTypography = {
-  fontSans: SYSTEM_SANS,
+  fontSans: `"Mona Sans", ${SYSTEM_SANS}`,
   fontMono: SYSTEM_MONO,
   baseSize: "15px",
   lineHeight: "1.55",
@@ -67,8 +68,8 @@ export function webPresetFromShared(
 
 export const defaultTheme: DashboardTheme = {
   name: "default",
-  label: "Hasu Teal",
-  description: "Classic dark teal — the canonical Hasu look",
+  label: "Haneka Teal",
+  description: "Classic dark teal — the canonical Haneka look",
   palette: {
     background: { hex: "#041c1c", alpha: 1 },
     midground: { hex: "#ffe6cb", alpha: 1 },
@@ -229,8 +230,8 @@ export const nousBlueTheme: DashboardTheme = {
  */
 export const defaultLargeTheme: DashboardTheme = {
   name: "default-large",
-  label: "Hasu Teal (Large)",
-  description: "Hasu Teal with bigger fonts and roomier spacing",
+  label: "Haneka Teal (Large)",
+  description: "Haneka Teal with bigger fonts and roomier spacing",
   palette: defaultTheme.palette,
   typography: {
     ...DEFAULT_TYPOGRAPHY,

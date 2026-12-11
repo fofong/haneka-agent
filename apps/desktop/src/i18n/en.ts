@@ -1,7 +1,9 @@
-// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, Large/Free tags, the limit card), one key per string
+// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { FIELD_DESCRIPTIONS, FIELD_LABELS } from '@/app/settings/constants'
 
 import { enAppTour } from './en_app_tour'
+import { enApproval } from './en_approval'
+import { enBackupTransfer } from './en_backup_transfer'
 import { enBilling } from './en_billing'
 import { enBoot } from './en_boot'
 import { enCatalog } from './en_catalog'
@@ -16,6 +18,7 @@ import { enErrorLayers } from './en_error_layers'
 import { enExternalOpenFailed } from './en_external_open'
 import { enFirstRun } from './en_first_run'
 import { enGatewayHost } from './en_gateway_host'
+import { enInbox } from './en_inbox'
 import { enLocalModels } from './en_local_models'
 import { enMemoryLayers } from './en_memory_layers'
 import { enModelMenu } from './en_model_menu'
@@ -28,16 +31,21 @@ import { enPluginUpdate } from './en_plugin_update'
 import { enPluginUpdateAll } from './en_plugin_update_all'
 import { enPreviewWeb } from './en_preview_web'
 import { enProjects } from './en_projects'
+import { enSandbox } from './en_sandbox'
 import { enSharedMetrics } from './en_shared_metrics'
 import { enThemePicker } from './en_theme_picker'
 import { enUninstallSection } from './en_uninstall_section'
 import { enUpdateChannel } from './en_update_channel'
+import { simplifiedAgentsCopy } from './simplified-agents'
 import type { Translations } from './types'
 
 export const en: Translations = {
+  simplifiedAgents: simplifiedAgentsCopy['en'],
   externalOpenFailed: enExternalOpenFailed,
   sharedMetrics: enSharedMetrics,
+  sandbox: enSandbox,
   appTour: enAppTour,
+  inbox: enInbox,
   firstRun: enFirstRun,
   // English editorial copy stays in the shipped JSONL; other locales override it.
   intro: { stock: {}, custom: () => [] },
@@ -193,7 +201,6 @@ export const en: Translations = {
       turnOffLocal: 'Turn off the local server',
       providedByPlugin: (plugin: string) => `Provided by plugin ${plugin}`,
       openPlugins: 'Open the Plugins tab',
-      // Verbatim, by decision of the design of record.
       nousLine: 'Nous apps follow your account, not the profile.',
       rulesReadOnly: 'Rules cannot be changed right now.',
       rulesAppOff: (name: string) => `Turn ${name} on to change its tools.`,
@@ -414,8 +421,7 @@ export const en: Translations = {
     updateReadyTitle: 'Update ready',
     updateReadyMessage: count => `${count} new change${count === 1 ? '' : 's'} available.`,
     updateReadyMessageUnknown: 'A new update is available.',
-    updateReadyMessageAppInstaller:
-      'A new version of Haneka Agent is ready. Update now and Windows will finish it for you.',
+    updateReadyMessageAppInstaller: 'A new version of Haneka Agent is ready. Update now and Windows will finish it for you.',
     seeWhatsNew: "See what's new",
     mcp: {
       needsAuthTitle: 'MCP server needs re-authentication',
@@ -484,6 +490,14 @@ export const en: Translations = {
       approvalTitleNamed: session => `Approval needed — ${session}`,
       approveAction: 'Approve',
       rejectAction: 'Reject',
+      accessTitle: 'Folder access needed',
+      accessTitleNamed: session => `Folder access needed — ${session}`,
+      accessReadBody: folder => `Read only: ${folder}`,
+      accessReadWriteBody: folder => `Read and write: ${folder}`,
+      networkTitle: 'Website access needed',
+      networkTitleNamed: session => `Website access needed — ${session}`,
+      allowAction: 'Allow',
+      denyAction: 'Deny',
       inputTitle: 'Input needed',
       inputTitleNamed: session => `Input needed — ${session}`,
       inputBody: 'Haneka Agent is waiting for your response.',
@@ -519,7 +533,7 @@ export const en: Translations = {
     handoffLead: 'Pick up the discussion in:',
     links: {
       github: 'GitHub Issues',
-      portal: 'Cloud Portal Support',
+      portal: 'Nous Portal Support',
       discord: 'Discord'
     }
   },
@@ -573,6 +587,8 @@ export const en: Translations = {
       'nav.artifacts': 'Open artifacts',
       'nav.cron': 'Open scheduled jobs',
       'nav.agents': 'Open agents',
+      'nav.back': 'Go back',
+      'nav.forward': 'Go forward',
       'session.new': 'New session',
       'session.newTab': 'New session tab',
       'session.newWindow': 'New window',
@@ -659,6 +675,7 @@ export const en: Translations = {
       'profile.prev': 'Previous profile',
       'profile.toggleAll': 'Toggle all-profiles view',
       'profile.create': 'Create profile',
+      'agents.new': 'New profile (Profiles page)',
       'composer.send': 'Send message',
       'composer.newline': 'Insert newline',
       'composer.steer': 'Steer the running turn',
@@ -768,11 +785,12 @@ export const en: Translations = {
       mcp: 'MCP',
       archivedChats: 'Archived Chats',
       sessions: 'Sessions',
+      backup: 'Backup & Transfer',
+      backupOnly: 'Backup',
       about: 'About',
       billing: 'Billing',
       notifications: 'Notifications',
       vault: 'Passwords & Logins',
-      memoryCloud: 'Memory',
       plugins: 'Plugins'
     },
     plugins: {
@@ -853,37 +871,6 @@ export const en: Translations = {
         missingEnv: (name, vars) =>
           `${name} is installed but needs a key before it can work: ${vars}. Add it now, or the plugin's tools will fail.`
       }
-    },
-    memoryCloud: {
-      intro:
-        'Back up local memory to YOUR OWN clouds — iCloud Drive and Google Drive. The vendor cloud stays disabled: this app never logs in anywhere, stores no credentials, and uploads nothing until you flip a switch here. Sign in to iCloud Drive on the OS side, authorize Google Drive with OAuth right here (the consent opens in your own browser), then enable the switch and sync.',
-      sources: 'Memory sources',
-      providers: 'Your clouds',
-      refresh: 'Refresh',
-      syncNow: 'Sync now',
-      syncing: 'Syncing…',
-      syncDone: 'Sync finished',
-      ready: 'Ready',
-      notReady: 'Not ready',
-      missing: 'missing',
-      cliMissing: 'The memorax-cloud-sync command was not found (expected at ~/.local/bin/memorax-cloud-sync).',
-      files: n => `${n} file(s)`,
-      lastLog: 'Recent sync log',
-      appleLogin: 'Apple Account settings',
-      appleHint: 'iCloud sign-in is managed by macOS: sign in there, turn on iCloud Drive, then sync here.',
-      gdriveNotInstalled: 'rclone was not found (expected ~/.local/bin/rclone).',
-      gdriveSetupHint:
-        'Step 1 · Create your own OAuth client (type: Desktop app) in Google Cloud Console, then paste its ID and key here. They are stored only in rclone.',
-      gdriveClientId: 'OAuth client ID',
-      gdriveClientKey: 'OAuth client key',
-      gdriveSave: 'Save client',
-      gdriveSaving: 'Saving…',
-      gdriveSaved: 'Client saved. Next: sign in with Google.',
-      gdriveGuide: 'Open Google Cloud Console',
-      gdriveConnect: 'Sign in with Google',
-      gdriveConnecting: 'Waiting for browser authorization…',
-      gdriveAuthorized: 'Signed in',
-      gdriveNotAuthorized: 'Client saved, not signed in yet'
     },
     vault: {
       title: 'Passwords & Logins',
@@ -986,6 +973,13 @@ export const en: Translations = {
       system: { label: 'System', description: 'Follow OS appearance' }
     },
     appearance: {
+      redesign: {
+        toolViewTitle: 'Tool calls',
+        toolViewDesc: 'Simple hides raw tool payloads; Technical shows full input/output.',
+        product: 'Simple',
+        introSplashTitle: 'Welcome screen',
+        embedsTitle: 'Link previews'
+      },
       chatTextScaleTitle: 'Chat Text Size',
       chatTextScaleDesc:
         'Scales conversation text and the message editor relative to UI Scale. Sidebars and controls stay the same size.',
@@ -1061,7 +1055,7 @@ export const en: Translations = {
         'How chat messages and the composer choose their direction. Auto follows the first letter of each paragraph; pick a direction when mixed text lines up the wrong way. Code always stays left-to-right.',
       textDirection: { auto: 'Auto', rtl: 'Right-to-left', ltr: 'Left-to-right' },
       introSplashTitle: 'Intro Splash',
-      introSplashDesc: 'The wordmark and prompt shown on an empty chat.',
+      introSplashDesc: 'The logo and prompt shown on an empty chat.',
       modelPricingTitle: 'Model Pricing',
       modelPricingDesc: 'Show input, output, and cache-read prices per million tokens in the model picker.',
       reactionsTitle: 'Message Reactions',
@@ -1150,6 +1144,7 @@ export const en: Translations = {
     fieldLabels: FIELD_LABELS,
     fieldDescriptions: FIELD_DESCRIPTIONS,
     uninstallSection: enUninstallSection,
+    backup: enBackupTransfer,
     memoryLayers: enMemoryLayers,
     customEndpoints: {
       active: 'Active',
@@ -1197,20 +1192,7 @@ export const en: Translations = {
       screenRecording: 'Screen Recording',
       driverHealth: 'Driver health'
     },
-    about: {
-      updates: 'Updates',
-      channel: enUpdateChannel,
-      effectLedger: 'Effect ledger',
-      effectLedgerTotal: (count: number) => `${count} entries`,
-      effectLedgerUnavailable: 'Effect ledger unavailable',
-      recoveryTimeline: 'Recovery timeline',
-      recoveryTimelineUnavailable: 'Recovery timeline unavailable',
-      recoveryTimelineEmpty: 'No recovery events',
-      approvalsInbox: 'Approvals inbox',
-      approvalsInboxUnavailable: 'Approvals inbox unavailable',
-      approvalsInboxEmpty: 'Nothing pending approval',
-      approvalsInboxTotal: (count: number) => `${count} pending`
-    },
+    about: { updates: 'Updates', channel: enUpdateChannel },
     config: {
       minimizeToTrayTitle: 'Minimize to tray',
       minimizeToTrayDesc:
@@ -1229,9 +1211,6 @@ export const en: Translations = {
       emptyTitle: 'Nothing to configure',
       emptyDesc: 'This section has no adjustable settings.',
       failedLoad: 'Settings failed to load',
-      authFailedLoadTitle: 'Gateway sign-in required',
-      authFailedLoad: 'This gateway needs you to sign in again. Open Gateway settings to restore the connection.',
-      openGatewaySettings: 'Open Gateway settings',
       autosaveFailed: 'Autosave failed',
       imported: 'Config imported',
       invalidJson: 'Invalid config JSON',
@@ -1315,9 +1294,6 @@ export const en: Translations = {
       couldNotSave: 'Could not save credential.',
       remove: 'Remove',
       getKey: 'Get a key',
-      affiliateKey: 'Get a key (Haneka partner link)',
-      affiliateNote:
-        'This link carries Haneka’s partner identifier. If you sign up through it and incur charges, Haneka may earn a referral commission — your pricing is unaffected.',
       saving: 'Saving'
     },
     envActions: {
@@ -1333,7 +1309,8 @@ export const en: Translations = {
     // v2 multi-connection registry: Settings → Gateways.
     connections: {
       title: 'Registered gateways',
-      intro: 'Manage this device and every Haneka Agent gateway it can reach through remote, SSH, or Cloud connections.',
+      intro:
+        'Manage this device and every Haneka Agent gateway it can reach through remote, SSH, or Cloud connections.',
       stagedNote:
         'Every gateway stays connected. Profiles, chats, messaging, and cron jobs stay with their gateway, and Sessions can show all of them at once.',
       launchModeTitle: 'At startup, return to Sessions on the last-used gateway',
@@ -1551,7 +1528,7 @@ export const en: Translations = {
       sshErrHostKey:
         'The host key has CHANGED since you last connected. Verify this is expected, then run ssh-keygen -R <host> and reconnect.',
       sshErrNotInstalled:
-        'Haneka Agent is not installed on the remote host. Install it there (curl -fsSL https://hermes-agent.nousresearch.com/install.sh | sh) or set the Haneka Agent path.',
+        'Hermes is not installed on the remote host. Install it there (curl -fsSL https://hermes-agent.nousresearch.com/install.sh | sh) or set the Hermes path.',
       sshErrPlatform:
         'Unsupported remote platform. Haneka Agent Desktop SSH mode supports Linux, macOS, and Windows remote hosts.',
       sshErrTimeout: 'SSH connection timed out. The host may be unreachable or asleep.',
@@ -1626,12 +1603,12 @@ export const en: Translations = {
       freeTier: {
         signIn: 'Sign in',
         title: "You're on the Nous free tier",
-        message: 'Sign in with a cloud account to unlock more models and tools.',
+        message: 'Sign in with a Nous account to unlock more models and tools.',
         caption:
           'Runs on nous/welcome with connectors included. Signing in keeps your connectors and adds the tools that need an account and every other model.',
         name: 'Nous · free tier',
         footnote:
-          'The free tier has no balance and nothing to pay. Payment and usage appear when you sign in with a cloud account.',
+          'The free tier has no balance and nothing to pay. Payment and usage appear when you sign in with a Nous account.',
         plan: 'Free tier',
         model: 'Model',
         connectors: 'Connectors',
@@ -1748,8 +1725,8 @@ export const en: Translations = {
       state: {
         notice: {
           loggedOut: {
-            title: 'Connect your cloud account',
-            message: 'Sign in with your cloud account to see your balance, plan and usage here.',
+            title: 'Connect your Nous account',
+            message: 'Sign in with your Nous account to see your balance, plan and usage here.',
             action: 'Sign in'
           },
           openPortal: 'Open portal ↗',
@@ -1936,6 +1913,14 @@ export const en: Translations = {
       removeTerminalRunning: provider => `Running ${provider} disconnect in the terminal…`,
       removedTitle: 'Account removed',
       removedMessage: provider => `${provider} was removed.`,
+      revokeFailedTitle: 'Local credentials removed — remote revocation failed',
+      revokeFailedMessage: provider => `Local sign-in for ${provider} was removed, but remote revocation failed.`,
+      revokeFailedMessageWithUrl: (provider, url) => `Local sign-in for ${provider} was removed, but remote revocation failed. Revoke access at ${url}.`,
+      manageConnections: 'Manage connected apps',
+      signOutLocal: 'Sign out on this device',
+      disconnectAccount: 'Disconnect account',
+      signOutConfirm: 'Other devices signed in to this account stay connected.',
+      disconnectConfirm: 'This revokes Haneka Agent\' access with the provider and removes credentials on this device.',
       failedRemove: provider => `Could not remove ${provider}`,
       noProviderKeys: 'No provider API keys available.',
       searchKeys: 'Search providers…',
@@ -2004,12 +1989,12 @@ export const en: Translations = {
       activeBackend: 'Active',
       activeBackendHint: 'This is your active backend',
       useBackend: 'Use this backend',
-      nousIncluded: 'Included with a cloud subscription — sign in with your cloud account to activate.',
-      nousAuthNeededTitle: 'Sign in with your cloud account',
+      nousIncluded: 'Included with a Nous subscription — sign in with your Nous account to activate.',
+      nousAuthNeededTitle: 'Sign in with your Nous account',
       nousAuthNeededMessage: provider =>
-        `${provider} is saved but will only work once you sign in with your cloud account.`,
+        `${provider} is saved but will only work once you sign in with your Nous account.`,
       nousAuthSignIn: 'Sign in',
-      nousAuthDoneTitle: 'cloud account connected',
+      nousAuthDoneTitle: 'Nous account connected',
       nousAuthDoneMessage: 'Your subscription backends are now active.',
       nousAuthFailed: 'Nous sign-in did not complete',
       nousAuthFailedMessage: 'Try again.',
@@ -2108,6 +2093,16 @@ export const en: Translations = {
 
   skillDeepLink: enSkillDeepLink,
   skills: {
+    inventoryScopeHint:
+      'Installations are scoped to the selected agent and machine. Agent-specific tool enablement and overrides live in Agent settings. Hosted connector accounts are shared by agents using the same Nous account.',
+    agentScopeHint: 'Changes apply only to this agent. Existing conversations keep their current tools.',
+    toolSecretsHint:
+      'API keys, endpoints and providers used by this agent. Provider sign-ins can be shared across agents; hosted connector accounts are shared by agents using the same Nous account.',
+    openAgentSettings: 'Profile settings',
+    openToolLibrary: 'Browse the tool library',
+    remotePluginHint:
+      'Open this profile on its gateway to manage its plugins. Plugin installation uses the connected gateway.',
+    showAllToolsets: (count: number) => `Show all ${count}`,
     tabSkills: 'Skills',
     tabToolsets: 'Tools',
     configuringProfile: 'Configuring:',
@@ -2301,10 +2296,6 @@ export const en: Translations = {
       openLog: 'Open log',
       actionLog: 'Action log',
       alreadyInstalled: (name: string) => `"${name}" is already installed`,
-      pickerTitle: 'Skills Hub',
-      pickerBrowse: 'Browse the full hub',
-      pickerHide: 'Hide the hub browser',
-      pickerHint: 'Hit "+ Add to this Agent" on any skill — it installs and appears in the list above.',
       loadFailed: 'Skill hub failed to load',
       previewFailed: 'Skill preview failed',
       scanFailed: 'Security scan failed',
@@ -2536,8 +2527,7 @@ export const en: Translations = {
       backup: 'Create backup',
       backupDesc: 'Zip config, memories, skills, and sessions',
       debugShare: 'Debug share',
-      debugShareDesc:
-        'Upload a summary (versions, config keys, error counts; no log text), get a shareable link (auto-deletes in 6h)',
+      debugShareDesc: 'Upload a summary (versions, config keys, error counts; no log text), get a shareable link (auto-deletes in 6h)',
       debugShareConfirm: 'Upload debug report to a public paste?',
       debugShareConfirmDesc:
         'Uploads a summary to a public paste service: Haneka Agent, Python and OS versions, connected platform and toolset names, config key names (no values) and warning/error counts. It contains no log lines or message text. Pastes auto-delete after 6 hours; if paste.rs is unreachable, the dpaste.com fallback keeps them public for 1 day and they cannot be deleted early.',
@@ -2575,6 +2565,20 @@ export const en: Translations = {
   },
 
   messaging: {
+    catalog: {
+      sectionTitle: 'Available to install',
+      badges: { official: 'Official', verified: 'Verified' },
+      notInstalled: 'Not installed',
+      intro: (name: string) => `${name} is a plugin from the Haneka Agent catalog. Install turns it on, then you can enter its credentials here.`,
+      disclosure: 'Disclosure:',
+      install: 'Install',
+      installing: 'Installing…',
+      installed: (name: string) => `${name} installed`,
+      installedDetail: 'Enter its credentials to connect it.',
+      installFailed: (name: string) => `Could not install ${name}`,
+      lazyOff: 'Automatic plugin installs are off (security.allow_lazy_installs), so Haneka Agent does not install it from here.',
+      runCommand: 'Install it from a terminal:',
+    },
     search: 'Search messaging...',
     statusFilter: {
       all: 'All',
@@ -2681,10 +2685,9 @@ export const en: Translations = {
       refused: (platform: string) => `${platform} refused the link. Get a new code and try again.`,
       qrAlt: (platform: string) => `QR code for the shared ${platform} bot`,
       managed: 'Managed by Team Gateway',
-      managedNote: (platform: string) =>
-        `Team Gateway carries messaging on this deployment, so the gateway turns the direct ${platform} connection off at every start. To run it alongside the relay, set GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true in the gateway's environment (a direct connection keeps the instance from scaling to zero and can deliver messages twice).`,
-      managedIntro: "This agent's accounts are linked from Cloud Portal.",
-      openPortal: 'Link accounts in Cloud Portal',
+      managedNote: (platform: string) => `Team Gateway carries messaging on this deployment, so the gateway turns the direct ${platform} connection off at every start. To run it alongside the relay, set GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true in the gateway's environment (a direct connection keeps the instance from scaling to zero and can deliver messages twice).`,
+      managedIntro: "This agent's accounts are linked from Nous Portal.",
+      openPortal: 'Link accounts in Nous Portal',
       noNewAccount: (platform: string) =>
         `The code is no longer active and no new account appeared. If your ${platform} account isn't listed, get a new code and try again.`
     },
@@ -2852,8 +2855,7 @@ export const en: Translations = {
     fieldDeliver: 'Deliver to',
     fieldDeliverOnly: 'Deliver payload only',
     fieldSignature: 'Signature',
-    fieldSignatureHint:
-      'The only signature scheme this route accepts. GitHub, GitLab and Linear deliveries need their own pin.',
+    fieldSignatureHint: 'The only signature scheme this route accepts. GitHub, GitLab and Linear deliveries need their own pin.',
     signatureOptions: {
       generic: 'Generic (timestamped)',
       github: 'GitHub',
@@ -2925,9 +2927,10 @@ export const en: Translations = {
     remoteOverride: {
       menuItem: 'Connect to a remote host…',
       badge: (host: string) => `Runs on ${host}`,
+      runHere: 'Run on this computer…',
+      sandboxed: 'Sandboxed',
       title: (profile: string) => `Connect ${profile} to a remote host`,
-      description:
-        'Sessions in this profile will run on the remote Haneka Agent you point it at, instead of this computer.',
+      description: 'Sessions in this profile will run on the remote Haneka Agent you point it at, instead of this computer.',
       urlLabel: 'Remote address',
       urlPlaceholder: 'https://hermes.example.com',
       urlInvalid: 'Enter a full address starting with http:// or https://',
@@ -3041,14 +3044,6 @@ export const en: Translations = {
     declined: 'Model change cancelled — you declined the data-training tier warning.'
   },
 
-  taskboard: {
-    title: 'Proactive tasks',
-    runNow: 'Run now',
-    hide: 'Collapse to dot',
-    collapse: 'Collapse',
-    loadFailed: 'Could not load tasks',
-    retry: 'Retry'
-  },
   cron: {
     control: enCronControl,
     close: 'Close cron',
@@ -3121,10 +3116,6 @@ export const en: Translations = {
     // Replaces `next` when the stored next_run_at is already past the scheduler grace (#114309).
     overdueSince: 'Overdue since:',
     noRuns: 'No runs yet',
-    missedLedger: 'Missed-run ledger',
-    deliveryReceipts: 'Delivery receipts',
-    ledgerUnavailable: 'Ledger unavailable',
-    ledgerEmpty: 'Nothing booked',
     // Queued trigger feedback in Run History: the backend accepted the trigger but has not materialized the run session yet (#70826).
     queuedRun: 'Queued run',
     manage: 'Manage',
@@ -3302,7 +3293,8 @@ export const en: Translations = {
       capabilities: 'Capabilities',
       messaging: 'Messaging',
       artifacts: 'Artifacts',
-      cron: 'Scheduled jobs'
+      cron: 'Scheduled jobs',
+      inbox: 'Inbox'
     },
     searchAria: 'Search sessions',
     searchPlaceholder: 'Search sessions…',
@@ -3404,10 +3396,14 @@ export const en: Translations = {
 
   composer: {
     message: 'Message',
-    wakingProfile: profile => `Waking up ${profile}…`,
+    switchingProfile: profile => `Switching to ${profile}…`,
+    switchingProfileSlow: 'Still connecting. Messages you send now will wait and go to this agent.',
+    switchProfileFailed: profile => `Couldn’t switch to ${profile}`,
+    willSendTo: profile => `Will send to ${profile}`,
     placeholderStarting: 'Starting Haneka Agent...',
     placeholderReconnecting: 'Reconnecting to Haneka Agent…',
     placeholderFollowUp: 'Send follow-up',
+    browseAllSessions: 'Browse all sessions…',
     newSessionPlaceholders: [
       'What are we building?',
       'Give Haneka Agent a task',
@@ -3499,25 +3495,19 @@ export const en: Translations = {
       '/queue': 'Queue a prompt for the next turn, or list/edit/rm/move/clear queued prompts',
       '/steer': 'Inject a message after the next tool call without interrupting',
       '/goal': 'Set a standing goal Haneka Agent works on across turns until achieved',
-      '/heartbeat': 'Set a recurring prompt that re-enters this session when idle',
       '/refine': 'Review this conversation now and save lessons to memory/skills',
       '/review': 'Spawn an independent subagent to review the work just discussed (PR, code, docs)',
       '/loop': 'Re-run a prompt on a recurring interval in this session',
       '/plan': 'Write a markdown implementation plan to .hermes/plans/ without executing anything',
       '/moa': 'Run one prompt through the default Mixture of Agents preset, then restore your model',
-      '/subgoal': 'Add or manage extra criteria on the active goal',
       '/status': 'Show current session status',
-      '/egress': 'Show Docker egress proxy status',
       '/context':
         'Show detailed context window view with usage gauge, category breakdown, compression stats, and throughput',
       '/whoami': 'Show your slash command access (admin / user)',
       '/profile': 'Switch the active Haneka Agent profile',
-      '/codex-runtime': 'Toggle codex app-server runtime for OpenAI/Codex models',
       '/personality': 'Set a predefined personality',
-      '/battery': 'Toggle a color-coded battery indicator in the status bar',
       '/timestamps': 'Toggle [HH:MM] timestamps on messages and /history',
       '/diff': 'Show git changes in the working directory',
-      '/focus': 'Toggle focus view — show only your prompt and the final response',
       '/yolo': 'Toggle YOLO — auto-approve dangerous commands',
       '/approvals': 'Show or set the persistent dangerous-command approval mode',
       '/reasoning': 'Reasoning effort or display [<level> [--global]|show|hide|full|clamp]',
@@ -3535,12 +3525,9 @@ export const en: Translations = {
       '/browser': 'Manage the agent browser [connect|disconnect|status]',
       '/palette': 'Open the fuzzy command palette (also Ctrl+P)',
       '/usage': 'Show token usage and rate limits; `reset` redeems a banked Codex limit reset',
-      '/subscription': 'View your Nous plan and change it in the browser',
-      '/topup': 'Show your Nous balance and manage billing on the portal',
       '/platform': 'Pause, resume, or list a failing gateway platform',
       '/version': 'Show Haneka Agent version',
-      '/debug':
-        'Debug report (versions, config keys, error counts; no log text): shows the privacy notice; /debug upload shares links',
+      '/debug': 'Debug report (versions, config keys, error counts; no log text): shows the privacy notice; /debug upload shares links',
       '/model': 'Switch the model for this session'
     },
     hotkeyDescs: {
@@ -3841,8 +3828,7 @@ export const en: Translations = {
     copyFullLog: 'Copy full changelog',
     manualTitle: 'Update from your terminal',
     manualUnavailableTitle: "Can't update from here",
-    manualBody:
-      'You installed Haneka Agent from the command line, so updates run there too. Paste this into your terminal:',
+    manualBody: 'You installed Haneka Agent from the command line, so updates run there too. Paste this into your terminal:',
     manualBodyBackend: 'The Haneka Agent backend is managed outside this app. Run this on the server that hosts it:',
     manualPickedUp: 'Haneka Agent will pick up the new version next time you launch it.',
     manualPickedUpBackend: 'The backend picks up the new version after the update completes.',
@@ -3859,8 +3845,7 @@ export const en: Translations = {
     applyingClose: 'This window will close while the update runs, then Haneka Agent reopens on its own.',
     applyingBodyAppInstaller:
       'Haneka Agent will close and Windows will finish the update. Haneka Agent will reopen when it’s done — you don’t need to do anything.',
-    applyingCloseAppInstaller:
-      'This window will close, Windows finishes the update, and Haneka Agent reopens on its own.',
+    applyingCloseAppInstaller: 'This window will close, Windows finishes the update, and Haneka Agent reopens on its own.',
     checkUnknownTitleAppInstaller: 'Couldn’t check for updates',
     checkUnknownBodyAppInstaller:
       'Windows couldn’t check for updates right now. Updates also install automatically when you restart Haneka Agent.',
@@ -3943,9 +3928,9 @@ export const en: Translations = {
     versionDetailsDistributionDesktopMsix: 'Desktop app (MSIX)',
     versionDetailsDistributionDesktopInstaller: 'Desktop app (installer)',
     versionDetailsDistributionSourceInstaller: 'Source (install script)',
-    versionDetailsDistributionSourceInstallerDesktop: 'Source (install script) + Haneka Agent Desktop',
+    versionDetailsDistributionSourceInstallerDesktop: 'Source (install script) + hermes desktop',
     versionDetailsDistributionSource: 'Source',
-    versionDetailsDistributionSourceDesktop: 'Source + Haneka Agent Desktop',
+    versionDetailsDistributionSourceDesktop: 'Source + hermes desktop',
     versionDetailsDistributionStore: 'Microsoft Store',
     versionDetailsRuntime: 'Runtime',
     versionDetailsRuntimeEmbedded: 'Embedded runtime',
@@ -3984,8 +3969,7 @@ export const en: Translations = {
     bundledLocalDesc: 'Use the Haneka Agent runtime included with this app — the bundled backend is the local install.',
     localStartUnavailable: 'Local installation could not start. Restart Haneka Agent Desktop and try again.',
     remoteSetupTitle: 'Connect to existing Haneka Agent',
-    remoteSetupDesc:
-      'Enter your gateway URL. Haneka Agent Desktop will detect whether it needs a token or browser sign-in.',
+    remoteSetupDesc: 'Enter your gateway URL. Haneka Agent Desktop will detect whether it needs a token or browser sign-in.',
     remoteUrlTitle: 'Gateway URL',
     remoteUrlDesc: 'Use the base URL of the Haneka Agent gateway, including https:// when remote.',
     remoteUrlPlaceholder: 'https://gateway.example.com/hermes',
@@ -4039,20 +4023,20 @@ export const en: Translations = {
 
   freeTier: {
     providerRowTitle: 'Nous · free tier',
-    providerRowPitch: 'Sign in with a cloud account to unlock more models and tools.',
+    providerRowPitch: 'Sign in with a Nous account to unlock more models and tools.',
     readyTitle: 'Haneka Agent is ready.',
     readyCaption: 'Free · connectors included',
     begin: 'Begin',
-    signInInstead: 'Sign in with a cloud account instead',
+    signInInstead: 'Sign in with a Nous account instead',
     otherProviders: 'Other providers',
     stripTitle: 'Free Nous inference and connectors are now available.',
-    stripBody: 'Open the model picker to try them, or sign in with a cloud account.',
+    stripBody: 'Open the model picker to try them, or sign in with a Nous account.',
     openModelPicker: 'Open model picker',
     dismiss: 'Dismiss',
     providerName: 'Nous',
     statusLabel: model => `Nous · ${model}`,
     signIn: 'Sign in',
-    signInHeading: 'Sign in with a cloud account to unlock more models and tools.',
+    signInHeading: 'Sign in with a Nous account to unlock more models and tools.',
     settingUp: 'Setting up free inference…',
     finishInBrowser: 'Finish in your browser',
     doNotShare: 'Do not share it.',
@@ -4072,34 +4056,34 @@ export const en: Translations = {
     tryAgain: 'Try again',
     didNotComplete: "Sign-in didn't finish",
     timedOutHeading: 'That sign-in link has expired',
-    timedOutBody: "Start again whenever you're ready. You're still on the free cloud service.",
+    timedOutBody: "Start again whenever you're ready. You're still on the free Nous service.",
     errorBody: "Sign-in didn't finish. Try again whenever you're ready.",
     busyHeading: 'Almost there',
     busyBody: wait =>
-      `Haneka Agent couldn't finish signing you in because the cloud service is busy. Try again in ${wait}. Your session is still here in the meantime.`,
+      `Haneka Agent couldn't finish signing you in because the Nous service is busy. Try again in ${wait}. Your session is still here in the meantime.`,
     unreachableBody:
-      "Haneka Agent couldn't reach the cloud service to finish signing you in. Check your internet connection and try again. Your session is still here.",
+      "Haneka Agent couldn't reach the Nous service to finish signing you in. Check your internet connection and try again. Your session is still here.",
     alreadySignedInHeading: 'Already signed in.',
-    alreadySignedInBody: 'This Haneka Agent is already signed in to a cloud account.',
+    alreadySignedInBody: 'This Haneka Agent is already signed in to a Nous account.',
     offer: {
       heading: 'Keep going with Haneka Agent',
-      body: "You're on the free allowance. If you keep using Haneka Agent, you'll start running into limits. Sign in with a free cloud account for a bigger allowance.",
+      body: "You're on the free allowance. If you keep using Haneka Agent, you'll start running into limits. Sign in with a free Nous account for a bigger allowance.",
       signIn: 'Sign in',
       notNow: 'Not now'
     },
     setupFailed: {
       gateClosed:
-        "This version of Haneka Agent can't start without a cloud account. Sign in or create one, it's free and only takes a minute.",
+        "This version of Haneka Agent can't start without a Nous account. Sign in or create one, it's free and only takes a minute.",
       paused:
         'Using Haneka Agent without signing in is paused for a moment. Haneka Agent will keep checking. Signing in is free and gets you going right now.',
       rateLimited: wait =>
         `Lots of people are getting started right now, so Haneka Agent will try again in ${wait}. Signing in is free and skips the wait.`,
       unreachable:
-        "Haneka Agent couldn't reach the cloud service. Check your internet connection, then tap Try again. Or connect another provider for now.",
-      serverError: 'The cloud service had a hiccup. Tap Try again in a moment, or connect another provider for now.',
+        "Haneka Agent couldn't reach the Nous service. Check your internet connection, then tap Try again. Or connect another provider for now.",
+      serverError: 'The Nous service had a hiccup. Tap Try again in a moment, or connect another provider for now.',
       powRequired:
-        "The Nous server asked for a proof of work, but that isn't implemented in your Agent yet. Sign in or create a free cloud account to continue.",
-      locked: "This session can't continue without signing in. Sign in or create a free cloud account to keep going.",
+        "The Nous server asked for a proof of work, but that isn't implemented in your Agent yet. Sign in or create a free Nous account to continue.",
+      locked: "This session can't continue without signing in. Sign in or create a free Nous account to keep going.",
       generic:
         "Haneka Agent couldn't set up free access without signing in. Signing in is free, or connect another provider.",
       signInBelow: 'Signing in is free. Pick Nous below.',
@@ -4121,7 +4105,7 @@ export const en: Translations = {
     localDownloadsHeading: 'Local',
     noAuthenticatedProviders: 'No authenticated providers.',
     pro: 'Pro',
-    proNeedsSubscription: 'Pro models need a paid cloud subscription.',
+    proNeedsSubscription: 'Pro models need a paid Nous subscription.',
     free: 'Free',
     freeTier: 'Free tier',
     priceTitle: 'Input / Output price per million tokens',
@@ -4145,10 +4129,13 @@ export const en: Translations = {
     limitThenWaitLarge: 'Large models paused until then',
     percentUsed: percent => `${percent} used`,
     resetsIn: duration => `resets in ${duration}`,
-    usageLevels: { free: 'Free', top_tier: 'Large' },
+    usageFree: 'Free',
+    usageBasis: model => `1× = ${model} price`,
+    usageMultiplierTip: (multiplier, model) =>
+      `Uses about ${multiplier}× as much of your plan's usage per request as ${model}.`,
+    usageLessTip: model => `Uses less of your plan's usage per request than ${model}.`,
     sectionRecommended: 'Recommended',
-    sectionOther: 'Other models',
-    largeFootnote: 'Large models also use your monthly large-model limit.'
+    sectionOther: 'Other models'
   },
 
   modelVisibility: {
@@ -4192,6 +4179,8 @@ export const en: Translations = {
       daybreakFailed: 'Daybreak update failed'
     },
     gatewayMenu: {
+      connectionLabel: 'Connection',
+      inferenceLabel: 'Inference',
       gateway: 'Gateway',
       connected: 'Connected',
       connecting: 'Connecting',
@@ -4205,9 +4194,17 @@ export const en: Translations = {
       connection: label => `Connection: ${label}`,
       recentActivity: 'Recent activity',
       viewAllLogs: 'View all logs →',
-      messagingPlatforms: 'Messaging platforms'
+      messagingPlatforms: 'Messaging platforms',
+      machineStatus: (machine, status) => `${machine} status: ${status}`,
+      checkAgain: 'Check again',
+      switchToMachine: 'Switch to this gateway',
+      machineSettings: 'Gateways',
+      restartTitle: 'Restart the gateway?',
+      restartBody: 'Turns running on this gateway stop. It comes back in a few seconds and reconnects on its own.'
     },
     approvalMode: {
+      perProfile: 'Per profile',
+      perProfileDescription: 'Approval modes are set per profile. Open a bot or profile to change its mode.',
       title: 'Approval mode',
       ariaLabel: mode => `Approval mode: ${mode}`,
       manual: 'Manual',
@@ -4239,6 +4236,12 @@ export const en: Translations = {
       closeCommandCenter: 'Close Command Center',
       openCommandCenter: 'Open Command Center',
       showTerminal: 'Show terminal',
+      promptCacheLive: 'Cache live',
+      promptCacheCold: 'Cache cold',
+      promptCacheLiveTitle: until =>
+        `Prompt cache is live until ${until} — your next message reuses it, so it costs less and starts faster`,
+      promptCacheColdTitle: 'Prompt cache is cold — your next message re-processes the whole prompt at full price',
+      togglePromptCache: 'Prompt cache',
       hideTerminal: 'Hide terminal',
       gateway: 'Gateway',
       backend: 'Backend',
@@ -4383,8 +4386,8 @@ export const en: Translations = {
     terminalCloseAll: 'Close all',
     terminalNewOn: 'New terminal on…',
     terminalGatewayRemoved: 'Removed gateway',
-    terminalGatewayRemovedBody: "The gateway this terminal ran on was removed, so it can't reopen. Close this tab.",
-    terminalGatewayNoShellBody: "This gateway has no shell access, so this terminal can't reopen. Close this tab.",
+    terminalGatewayRemovedBody: 'The gateway this terminal ran on was removed, so it can\'t reopen. Close this tab.',
+    terminalGatewayNoShellBody: 'This gateway has no shell access, so this terminal can\'t reopen. Close this tab.',
     terminalDisconnectedBody: 'Terminal disconnected. Press Enter to start a new shell; scrollback is preserved.',
     terminalDropUploadFailed: name => `Could not upload ${name}`,
     terminalDropTooLargeTitle: 'Too large to upload',
@@ -4481,6 +4484,7 @@ export const en: Translations = {
     hideStripTab: title => `Hide ${title}`,
     zoneMenuLabel: title => `Zone options for ${title}`,
     lastTabKeptTitle: 'Last tab stays',
+    resizePanes: 'Resize panes',
     lastTabKeptBody: 'This zone needs at least one visible tab. Show another tab first, or collapse the whole sidebar.',
     toggleStripTab: title => `Toggle ${title} tab`,
     minimize: 'Minimize',
@@ -4573,6 +4577,7 @@ export const en: Translations = {
       branchNewChat: 'Branch in new chat',
       react: 'React',
       dismissError: 'Dismiss error',
+      responseContinuing: 'Continuing…',
       responseStopped: 'Response stopped',
       contentRefusedNotice: "This message was refused by the model's safety filter — try a different query.",
       ...enErrorLayers,
@@ -4619,7 +4624,7 @@ export const en: Translations = {
       errorOpenHermesFolderFailed: 'Could not open the Haneka Agent folder',
       errorUpdateApiKey: 'Update API key',
       errorSignInAgain: provider => `Sign in to ${provider} again`,
-      errorSignInFreeTier: 'Sign in with a cloud account',
+      errorSignInFreeTier: 'Sign in with a Nous account',
       errorOauthExpired: provider => `Your ${provider} sign-in expired or was revoked. Sign in again to keep chatting.`,
       errorOpenLogs: 'Open logs',
       errorOpenLogsFailed: 'Could not open the logs folder',
@@ -4649,27 +4654,7 @@ export const en: Translations = {
       sendEdited: 'Send edited message',
       attachingFile: 'Attaching…'
     },
-    approval: {
-      gatewayDisconnected:
-        'Haneka Agent is offline right now. The command is still waiting for your answer (until the approval timeout). Reconnect, then send it again.',
-      sendFailed: 'Could not send your answer',
-      reconnect: 'Reconnect',
-      timedOutSystemLine:
-        'Approval timed out — the command was not run. Ask Haneka Agent to try again, or raise the limit in Settings → Safety → Approval timeout.',
-      openSafetySettings: 'Open Safety settings',
-      run: 'Run',
-      command: 'Command',
-      commandDetails: 'Command details',
-      moreOptions: 'More approval options',
-      allowSession: 'Allow this session',
-      alwaysAllowMenu: 'Always allow…',
-      jumpToApproval: 'Approval needed',
-      reject: 'Reject',
-      alwaysTitle: 'Always allow this command?',
-      alwaysDescription: pattern =>
-        `This adds the “${pattern}” pattern to your permanent allowlist (~/.hermes/config.yaml). Haneka Agent won’t ask again for commands like this — in this session or any future one.`,
-      alwaysAllow: 'Always allow'
-    },
+    approval: enApproval,
     clarify: enClarify,
     themePicker: enThemePicker,
     catalogInstall: enCatalogInstall,
@@ -4801,10 +4786,11 @@ export const en: Translations = {
     gatewayDisconnected: 'Haneka Agent is offline right now. Reconnect, then send it again.',
     reconnect: 'Reconnect',
     sudoSendFailed: 'Could not send sudo password',
+    sudoRequestClosed: 'The command stopped waiting for the password. Run it again.',
     secretSendFailed: 'Could not send secret',
     sudoTitle: 'Administrator password',
     sudoDesc:
-      'Review the command before entering your sudo password. Your password is sent to the agent running it and cached for this session.',
+      'Review the command before entering your sudo password. Haneka Agent keeps it in memory and passes it to sudo, not to the model, for this command and any later sudo command in this session. The command output still goes to the model.',
     sudoCommandUnavailable:
       'This agent did not provide the command. Cancel if you cannot verify it in the conversation.',
     sudoInstallDesc:
@@ -4843,7 +4829,11 @@ export const en: Translations = {
 
   desktop: {
     audioReadFailed: 'Could not read recorded audio',
+    sessionOpenFailed: "Couldn't open this session",
     sessionUnavailable: 'Session unavailable',
+    sessionOwnerConflictTitle: "Couldn't open this chat",
+    sessionOwnerConflictBody:
+      'Another chat with the same ID is already open. Close it first, or open this chat in a new window.',
     createSessionFailed: 'Could not create a new session',
     promptFailed: 'Prompt failed',
     providerCredentialRequired: 'Add a provider credential before sending your first message.',

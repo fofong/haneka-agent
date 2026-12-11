@@ -25,13 +25,13 @@ Adapted from Anthropic's `xlsx-author` and `audit-xls` skills in the [anthropics
 
 ## Setup
 
-Use `python` when it already imports `openpyxl` (the Hasu Docker image ships
-it). Otherwise, when `hermes` is on PATH, let Hasu build its shared, pinned
-documents environment under the Hasu home (safe to run from several agents
-at once); in a Docker sandbox without Hasu the block builds a venv in the
+Use `python` when it already imports `openpyxl` (the Haneka Docker image ships
+it). Otherwise, when `hermes` is on PATH, let Haneka build its shared, pinned
+documents environment under the Haneka home (safe to run from several agents
+at once); in a Docker sandbox without Haneka the block builds a venv in the
 sandbox home with the same pinned versions. It is the same block as the
 microsoft-office/pdf skills. Never `pip install` into the interpreter that
-runs Hasu:
+runs Haneka:
 
 ```bash
 python -c "import openpyxl" 2>/dev/null && PY=python || if command -v hermes >/dev/null 2>&1; then

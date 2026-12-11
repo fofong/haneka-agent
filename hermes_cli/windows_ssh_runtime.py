@@ -368,22 +368,26 @@ def _resolve_direct_command(hermes_path: str) -> list[str]:
     out = subprocess.run([hermes_path, "--print-runtime-command"], capture_output=True,
                          text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
     if out.returncode != 0:
-        raise ValueError("could not resolve Hasu runtime; refresh this installation's launcher")
+        raise ValueError("could not resolve Haneka runtime; refresh this installation's launcher")
     try:
         command = json.loads(out.stdout)
     except ValueError as exc:
-        raise ValueError("Hasu launcher did not report a runtime command") from exc
+        raise ValueError("Haneka launcher did not report a runtime command") from exc
     if (not isinstance(command, list) or not command
             or not all(isinstance(part, str) and "\x00" not in part for part in command)
             or not os.path.isabs(command[0]) or not os.path.isfile(command[0])):
-        raise ValueError("Hasu launcher reported an invalid runtime command")
+        raise ValueError("Haneka launcher reported an invalid runtime command")
     return command
 
 
 def _spawn_env(payload: dict[str, Any]) -> dict[str, str]:
     """The serve's environment. A Desktop dev build's renderer is an http origin the backend trusts
     only from the HERMES_DESKTOP_DEV_SERVER it inherits, so the payload's ``devServer`` is handed
-    down exactly as the POSIX spawn command does; without one the variable is not set at all."""
+    down exactly as the POSIX spawn command does; without one the variable is not set at all.
+
+    ``HERMES_DESKTOP=1`` is the leg of the Desktop loopback exemption (#96490) the argv cannot
+    carry: without it a non-loopback ``dashboard.public_url`` gates the child's own session-token
+    calls (401 ``no_cookie``, #135784). The POSIX spawn sets it with ``exec env HERMES_DESKTOP=1``."""
     dev_server = str(payload.get("devServer") or "")
     if len(dev_server) > 2048 or any(ch in dev_server for ch in "\x00\r\n"):
         raise ValueError("invalid devServer")
@@ -391,6 +395,7 @@ def _spawn_env(payload: dict[str, Any]) -> dict[str, str]:
     env.pop("VIRTUAL_ENV", None)
     env.pop("PYTHONPATH", None)
     env.pop("HERMES_DESKTOP_DEV_SERVER", None)
+    env["HERMES_DESKTOP"] = "1"
     if dev_server:
         env["HERMES_DESKTOP_DEV_SERVER"] = dev_server
     return env
@@ -401,7 +406,7 @@ def spawn_backend(payload: dict[str, Any]) -> dict[str, Any]:
     spawn_nonce = _nonce(str(payload["spawnNonce"]))
     configured_path = str(payload["hermesPath"])
     if not os.path.isabs(configured_path):
-        raise ValueError("Hasu path must be absolute")
+        raise ValueError("Haneka path must be absolute")
     hermes_path = os.path.abspath(configured_path)
     token_path = str(_token_path(ownership_id, spawn_nonce))
     profile = str(payload.get("profile") or "")
@@ -433,7 +438,7 @@ def spawn_backend(payload: dict[str, Any]) -> dict[str, Any]:
 def inspect_hermes(hermes_path: str) -> dict[str, Any]:
     path = os.path.abspath(hermes_path)
     if not os.path.isabs(hermes_path) or not os.path.isfile(path):
-        raise ValueError("Hasu path is not an executable file")
+        raise ValueError("Haneka path is not an executable file")
     version = subprocess.run([path, "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20, check=False)
     help_result = subprocess.run([path, "serve", "--help"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20, check=False)
     help_text = help_result.stdout + help_result.stderr

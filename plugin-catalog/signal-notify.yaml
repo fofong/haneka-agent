@@ -2,7 +2,7 @@ name: signal-notify
 repo: https://github.com/dbrosnan/hermes-signal-notify
 sha: 78151657d0c96c308c465d472a73d47ac209f629
 description: >-
-  Signal texts when a Hasu turn pauses, fails or is interrupted, and when Hasu
+  Signal texts when a Haneka turn pauses, fails or is interrupted, and when Haneka
   waits on a clarify question, approval or sudo prompt. Sends through the user's own
   signal-cli HTTP daemon (the same SIGNAL_* settings as the core Signal gateway);
   skips Signal-origin, cron and subagent turns, and dedupes identical texts within 60s.

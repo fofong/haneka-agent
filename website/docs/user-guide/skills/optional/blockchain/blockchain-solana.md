@@ -17,7 +17,7 @@ Query Solana wallets, tokens, txs, and NFTs in USD.
 | Source | Optional — install with `hermes skills install official/blockchain/solana` |
 | Path | `optional-skills/blockchain/solana` |
 | Version | `0.2.0` |
-| Author | Deniz Alagoz (gizdusum), enhanced by Hasu agent |
+| Author | Deniz Alagoz (gizdusum), enhanced by Haneka Agent |
 | License | MIT |
 | Platforms | linux, macos, windows |
 | Tags | `Solana`, `Blockchain`, `Crypto`, `Web3`, `RPC`, `DeFi`, `NFT` |
@@ -25,7 +25,7 @@ Query Solana wallets, tokens, txs, and NFTs in USD.
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Hasu loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Haneka loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # Solana Blockchain Skill

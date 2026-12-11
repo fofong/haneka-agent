@@ -29,7 +29,7 @@ import {
   confirmSendDiagnostics,
   dismissSendDiagnostics,
   type SendDiagnosticsResult,
-  updateHasuReportDraft
+  updateHanekaReportDraft
 } from '@/store/send-diagnostics'
 
 const SUPPORT_LINKS = [
@@ -46,14 +46,14 @@ export function SendDiagnosticsHost() {
   const copy = hasuReport
     ? {
         ...t.sendDiagnostics,
-        title: chinese ? '向 HaSu Agent 提交问题' : 'Report a problem to HaSu Agent',
+        title: chinese ? '向 Haneka Agent 提交问题' : 'Report a problem to Haneka Agent',
         privacyNotice: chinese
           ? '提交前请检查并编辑下面的内容。只会发送页面中显示的版本、系统、设置页面和问题描述；不会自动收集对话、日志、密钥或配置。服务会尝试脱敏常见密钥格式，请仔细检查文本后再提交。'
           : 'Review and edit the fields below before submitting. Only the displayed version, platform, settings page, report type, and issue text are sent; conversations, logs, keys, and configuration are not collected automatically. Common secret patterns are redacted server-side, but review the text before sending.',
         upload: chinese ? '提交报告' : 'Submit report',
         uploading: chinese ? '正在提交…' : 'Submitting…',
         doneTitle: chinese ? '报告已提交' : 'Report submitted',
-        doneDescription: chinese ? '请保存报告编号，以便向 HaSu 支持人员查询。' : 'Keep this report ID so HaSu support can find your report.',
+        doneDescription: chinese ? '请保存报告编号，以便向 Haneka 支持人员查询。' : 'Keep this report ID so Haneka support can find your report.',
         failedHint: chinese ? '请检查网络连接后重试。' : 'Check your connection and try again.',
         handoffLead: ''
       }
@@ -109,7 +109,7 @@ export function SendDiagnosticsHost() {
                   <textarea
                     className="min-h-20 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-surface-primary) p-2 text-sm"
                     maxLength={3000}
-                    onChange={event => updateHasuReportDraft('actual', event.target.value)}
+                    onChange={event => updateHanekaReportDraft('actual', event.target.value)}
                     value={state.actual ?? ''}
                   />
                 </label>
@@ -118,7 +118,7 @@ export function SendDiagnosticsHost() {
                   <textarea
                     className="min-h-16 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-surface-primary) p-2 text-sm"
                     maxLength={3000}
-                    onChange={event => updateHasuReportDraft('reproduction', event.target.value)}
+                    onChange={event => updateHanekaReportDraft('reproduction', event.target.value)}
                     value={state.reproduction ?? ''}
                   />
                 </label>
@@ -127,7 +127,7 @@ export function SendDiagnosticsHost() {
                   <textarea
                     className="min-h-16 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-surface-primary) p-2 text-sm"
                     maxLength={3000}
-                    onChange={event => updateHasuReportDraft('expected', event.target.value)}
+                    onChange={event => updateHanekaReportDraft('expected', event.target.value)}
                     value={state.expected ?? ''}
                   />
                 </label>

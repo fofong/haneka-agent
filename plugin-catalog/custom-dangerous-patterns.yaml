@@ -2,10 +2,10 @@ name: custom-dangerous-patterns
 repo: https://github.com/scross01/hermes-custom-dangerous-patterns-plugin
 sha: 6b9bda685fb6271d2be7f13b75cd59fafc30f263
 description: >-
-  Add custom dangerous command patterns to Hasu's built-in approval
+  Add custom dangerous command patterns to Haneka's built-in approval
   system. Users define regex patterns in YAML; a pre_tool_call hook sends
-  block patterns to Hasu's human approval gate and blocks deny patterns
-  immediately. Modifies no Hasu internals.
+  block patterns to Haneka's human approval gate and blocks deny patterns
+  immediately. Modifies no Haneka internals.
 maintainer: scross01
 tier: community
 category: tools

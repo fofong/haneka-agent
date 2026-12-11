@@ -1,7 +1,7 @@
 ---
 sidebar_position: 12
 title: "网页搜索提供商插件"
-description: "如何为 Hasu agent 构建网页搜索/提取/爬取后端插件"
+description: "如何为 Haneka Agent 构建网页搜索/提取/爬取后端插件"
 ---
 
 # 构建网页搜索提供商插件
@@ -9,12 +9,12 @@ description: "如何为 Hasu agent 构建网页搜索/提取/爬取后端插件"
 网页搜索提供商插件注册一个后端，用于处理 `web_search`、`web_extract` 以及（可选的）深度爬取工具调用。内置提供商——Firecrawl、SearXNG、Tavily、Exa、Parallel、Brave Search（免费层）和 DDGS——均以插件形式存放于 `plugins/web/<name>/` 目录下。你可以在该目录旁新建一个目录来添加新提供商，或覆盖已有的内置提供商。
 
 :::tip
-网页搜索是 Hasu 支持的多种**后端插件**之一。其他插件（各有其 ABC）包括：[图像生成提供商插件](./image-gen-provider-plugin.md)、[视频生成提供商插件](./video-gen-provider-plugin.md)、[记忆提供商插件](./memory-provider-plugin.md)、[上下文引擎插件](./context-engine-plugin.md)和[模型提供商插件](./model-provider-plugin.md)。通用工具/hook/CLI 插件请参阅[构建 Hasu 插件](./plugins/index.md)。
+网页搜索是 Haneka 支持的多种**后端插件**之一。其他插件（各有其 ABC）包括：[图像生成提供商插件](./image-gen-provider-plugin.md)、[视频生成提供商插件](./video-gen-provider-plugin.md)、[记忆提供商插件](./memory-provider-plugin.md)、[上下文引擎插件](./context-engine-plugin.md)和[模型提供商插件](./model-provider-plugin.md)。通用工具/hook/CLI 插件请参阅[构建 Haneka 插件](./plugins/index.md)。
 :::
 
 ## 发现机制
 
-Hasu 在三个位置扫描网页搜索后端：
+Haneka 在三个位置扫描网页搜索后端：
 
 1. **内置** — `<repo>/plugins/web/<name>/`（以 `kind: backend` 自动加载，始终可用）
 2. **用户** — `~/.hermes/plugins/web/<name>/`（通过 `plugins.enabled` 或 `hermes plugins enable <name>` 按需启用）
@@ -28,7 +28,7 @@ Hasu 在三个位置扫描网页搜索后端：
 | `web_extract` | `web.extract_backend` | `web.backend` |
 | `web_extract` 内的深度爬取模式 | `web.extract_backend` | `web.backend` |
 
-若两个键均未设置，Hasu 将根据环境中存在的 API key/URL 自动检测后端。`hermes tools` 会引导用户完成选择。
+若两个键均未设置，Haneka 将根据环境中存在的 API key/URL 自动检测后端。`hermes tools` 会引导用户完成选择。
 
 ## 目录结构
 
@@ -141,7 +141,7 @@ requires_env:
 |---|---|
 | `kind: backend` | 将插件路由至后端加载路径 |
 | `provides_web_providers` | 该插件注册的提供商 `name` 列表——在 `register()` 运行之前，加载器即可通过此字段在 `hermes tools` 中公示插件 |
-| `requires_env` | 在 `hermes plugins install` 期间进行交互式凭据提示（富格式说明参见[构建 Hasu 插件](./plugins/index.md#根据环境变量决定是否启用)） |
+| `requires_env` | 在 `hermes plugins install` 期间进行交互式凭据提示（富格式说明参见[构建 Haneka 插件](./plugins/index.md#根据环境变量决定是否启用)） |
 
 ## ABC 参考
 
@@ -206,7 +206,7 @@ requires_env:
 
 ## 能力标志
 
-Hasu 根据 `supports_*` 标志将调用路由至正确的提供商。一种常见的多提供商配置：
+Haneka 根据 `supports_*` 标志将调用路由至正确的提供商。一种常见的多提供商配置：
 
 ```yaml
 # ~/.hermes/config.yaml
@@ -215,11 +215,11 @@ web:
   extract_backend: "firecrawl"     # 提取 + 爬取，付费配额
 ```
 
-当 `web.search_backend` 或 `web.extract_backend` 未设置时，均回退至 `web.backend`。若该项也未设置，Hasu 将根据环境变量的存在情况，选取第一个支持所请求能力的可用提供商。
+当 `web.search_backend` 或 `web.extract_backend` 未设置时，均回退至 `web.backend`。若该项也未设置，Haneka 将根据环境变量的存在情况，选取第一个支持所请求能力的可用提供商。
 
 如果你的提供商只支持一种能力，将其他标志保持默认值（`False`）即可，注册表会在对应工具调用时跳过它——当用户仅将 X 用于搜索而要求 agent 进行提取时，不会看到误导性的"提供商 X 失败"错误。
 
-## Hasu 如何将其接入工具
+## Haneka 如何将其接入工具
 
 `web_search` 和 `web_extract` 工具位于 `tools/web_tools.py`。调用时执行以下步骤：
 
@@ -233,7 +233,7 @@ web:
 
 ## 懒加载可选依赖
 
-对于 Hasu 已声明的 SDK extra，在 `search()` 或 `extract()` 的实际操作中调用
+对于 Haneka 已声明的 SDK extra，在 `search()` 或 `extract()` 的实际操作中调用
 `pm.ensure_import("extra-name")`。`is_available()` 必须保持只读，可使用 `pm.available`，
 不能通过它安装依赖。`pm.InstallError` 可以表示依赖不可用或新环境需要重启。
 第三方目录插件在自己的 `pyproject.toml` 或 `plugin.yaml` 中声明依赖，由 PM 统一准备。
@@ -245,7 +245,7 @@ web:
 - **`plugins/web/ddgs/`** — 无需 key、懒加载 SDK 的提供商。适用于封装 Python 包的后端。
 - **`plugins/web/firecrawl/`** — 完整的多能力提供商（搜索 + 提取 + 爬取），支持多种格式模式。
 - **`plugins/web/searxng/`** — 自托管、通过 URL 配置、无需认证的后端。
-- **`plugins/web/xai/`** — 通过 Grok 服务端 `web_search` 工具实现的 LLM 驱动搜索。展示了如何复用现有的 OAuth/环境变量凭据（`tools/xai_http.py`）而无需新增环境变量，以及如何编写遵守无网络调用约定的轻量 `is_available()`。
+- **`plugins/web/xai/`** — 通过 Grok 服务端 `web_search` 工具实现的 LLM 驱动搜索。展示了如何复用现有的 OAuth/环境变量凭据（`hermes_cli/auth_xai.py`）而无需新增环境变量，以及如何编写遵守无网络调用约定的轻量 `is_available()`。
 
 ## 通过 pip 分发
 
@@ -261,4 +261,4 @@ my-backend-web = "my_backend_web_package"
 
 - [网页搜索](../user-guide/features/web-search.md) — 面向用户的功能文档及各后端配置说明
 - [插件概览](../user-guide/features/plugins.md) — 所有插件类型一览
-- [构建 Hasu 插件](./plugins/index.md) — 通用工具/hook/斜杠命令指南
+- [构建 Haneka 插件](./plugins/index.md) — 通用工具/hook/斜杠命令指南

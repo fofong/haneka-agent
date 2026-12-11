@@ -66,7 +66,7 @@ function installedActoolVersion(run = (command, args) => spawnSync(command, args
 function macIconResource(appDir, options = {}) {
   const platform = options.platform ?? process.platform
   if (platform !== 'darwin') return LEGACY_ICNS
-  // 沣锅 visual gate (2026-12-02): the approved icon is the legacy .icns form,
+  // maintainer visual gate (2026-12-02): the approved icon is the legacy .icns form,
   // byte-identical art to the running host. The macOS 26 layered path compiles
   // Assets.car + CFBundleIconName, and the system re-renders the art at a
   // different scale/border inside its own mask — a visible drift from the

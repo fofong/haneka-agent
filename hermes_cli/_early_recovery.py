@@ -982,7 +982,7 @@ def restore_interrupted_pull(project_root: Path | None = None, *, after_failure:
                 # The tree is still torn (the marker is there): importing checkout code now would run
                 # the half-written files. Fail closed like unprovable custody does, as one line and
                 # exit 1 (SystemExit's message), never a traceback (F20).
-                raise SystemExit("hermes: another Hasu launch is finishing an interrupted `hermes update`; "
+                raise SystemExit("hermes: another Haneka launch is finishing an interrupted `hermes update`; "
                                  "launch again in a moment.")
             if not marker.is_file():
                 return True  # another launch finished while this one started: rerun from its tree
@@ -1019,7 +1019,7 @@ def _checkout_custody(root: Path):
             "Cannot safely repair the interrupted update: checkout custody is unavailable "
             f"({type(exc).__name__}: {exc}). The recovery marker was kept. "
             "Wait for any running update to finish; if this persists, repair the checkout "
-            "before launching Hasu again."
+            "before launching Haneka again."
         ) from exc
     holder = update_lock._acquire_checkout(Path(root))
     if holder is not None and not update_lock.checkout_lock_held(Path(root)):
@@ -1102,7 +1102,7 @@ def _custody_git(root: Path, recorded: str):
         raise RuntimeError(
             "Cannot safely repair the interrupted update: child custody is unavailable "
             f"({type(exc).__name__}: {exc}). The recovery marker was kept. "
-            "Repair the checkout before launching Hasu again."
+            "Repair the checkout before launching Haneka again."
         ) from exc
 
     def git(*args: str, stdin: str | None = None, text: bool = True) -> subprocess.CompletedProcess:
@@ -1345,8 +1345,15 @@ def relaunch_after_restore() -> None:
     sys.stdout.flush()
     sys.stderr.flush()
     if sys.platform == "win32":
-        # os.execv on Windows spawns and exits, detaching the console's wait on us.
-        sys.exit(subprocess.call(argv))  # windows-footgun: ok — interactive child keeps our console
+        # os.execv on Windows spawns and exits, detaching the console's wait on us. The child must
+        # keep the launcher's job like the bootstrap relaunch does (see call_relaunched): imported from
+        # update_lock, which the recovery closure carries (RECOVERY_CLOSURE). A closure from a tree that
+        # predates the helper has none, and then a plain call is all that tree ever did.
+        try:
+            from hermes_cli.update_lock import call_relaunched
+        except ImportError:
+            sys.exit(subprocess.call(argv))  # windows-footgun: ok — interactive child keeps our console
+        sys.exit(call_relaunched(argv))
     os.execv(sys.executable, argv)
 
 
@@ -1399,8 +1406,14 @@ def recover_if_needed(project_root: Path | None = None, argv: list[str] | None =
     args = command_argv(sys.argv[1:] if argv is None else argv)
     if not explicit and args[:1] == ["pm"]:
         return False  # PM's command boundary owns the explicit repair.
-    from pm.environments import install_state_dir
+    from pm.environments import install_state_dir, named_install_state_dir, refuse_dependency_change
 
+    if named_install_state_dir() is not None:
+        # The install's markers are for a process of the install. This one could only build into the
+        # folder its launcher named, then clear or count against a marker it did not act on.
+        if explicit:
+            refuse_dependency_change()
+        return False
     missing_marker = install_state_dir(root) / ".repair-incomplete"
     marker_paths = (root / ".update-incomplete", root / ".lazy-refresh-incomplete", missing_marker)
     markers = [path for path in marker_paths if path.is_file()]

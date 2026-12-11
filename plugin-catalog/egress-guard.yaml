@@ -6,7 +6,7 @@ description: >-
   Policy-driven guard for what leaves the agent. A pre_tool_call hook redacts credentials in
   tool arguments and sends shell commands that upload data to non-allowlisted destinations
   (curl/wget uploads, scp/rsync, cloud copies, gist create, git push to a URL, python/node
-  upload one-liners) to Hasu's approval prompt, showing a masked preview of the command
+  upload one-liners) to Haneka's approval prompt, showing a masked preview of the command
   (fail-closed when nobody can approve). transform_tool_result and transform_llm_output
   suppress small counts in tables, including complementary cells and percentages so hidden
   values cannot be recovered (statistical disclosure control). Presets, an optional strict

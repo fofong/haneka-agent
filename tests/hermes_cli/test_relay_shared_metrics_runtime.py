@@ -817,9 +817,9 @@ def test_real_binding_correlates_plugin_approval_denial_to_tool_metric(
     monkeypatch,
 ):
     from hermes_cli.observability.shared_metrics import SharedMetricsStore
-    from tools import approval
-    from tools import approval_prompt
-    from tools import approval_context
+    from approval import gate as approval
+    from approval import prompt as approval_prompt
+    from approval import context as approval_context
 
     assert real_binding_runtime._native is not None
     base = {
@@ -1059,7 +1059,7 @@ def test_core_runtime_is_fail_open_without_a_published_binding(monkeypatch, capl
         tool_name="terminal",
         args={"command": "true"},
     ) == {"command": "true"}
-    assert "Hasu Relay runtime initialization failed" in caplog.text
+    assert "Haneka Relay runtime initialization failed" in caplog.text
     relay_runtime._reset_for_tests()
 
 
@@ -2360,10 +2360,10 @@ def test_tool_category_comes_from_runtime_registry_metadata(
     direct_runtime,
     monkeypatch,
 ):
-    import model_tools
+    from tools import schemas as tool_schemas
 
     monkeypatch.setattr(
-        model_tools,
+        tool_schemas,
         "get_toolset_for_tool",
         lambda name: "terminal" if name == "runtime_only_tool" else None,
     )
@@ -2514,7 +2514,7 @@ def test_failed_flush_keeps_daily_export_open_for_later_task(
     assert metrics["hermes.task_run.started"]["value"] == 2
     assert metrics["hermes.task_run.finished"]["value"] == 2
     assert flush_attempts == 2
-    assert "Hasu shared-metrics task flush failed" in caplog.text
+    assert "Haneka shared-metrics task flush failed" in caplog.text
 
 
 def _finish_desktop_task(session_id: str, task_id: str) -> None:
@@ -2800,7 +2800,7 @@ def _stored_counters(tmp_path) -> dict[str, list[dict[str, Any]]]:
 
 def test_v3_failure_dimensions_never_export_third_party_identifiers(direct_runtime, tmp_path):
     """Plugin tool names, exception class names, plugin platforms and raw exit reasons collapse
-    to closed classes, while Hasu's own vocabularies pass through."""
+    to closed classes, while Haneka's own vocabularies pass through."""
     base = {
         "session_id": "s1", "task_id": "t1", "api_request_id": "r1", "platform": "telegram",
         "provider": "anthropic", "model": "claude-sonnet",
@@ -2857,8 +2857,8 @@ def test_install_snapshot_is_daily_and_carries_only_bucketed_counts(
     lifecycle.invoke_hook("pre_llm_call", **event)
     lifecycle.finalize_session(session_id="t3")
 
-    [snapshot] = _stored_counters(tmp_path)["hermes.install.snapshot"]
-    assert snapshot == {
+    [snapshot] = _stored_counters(tmp_path)["hermes.install.snapshot"]  # group chats, hosting: own files
+    assert {k: v for k, v in snapshot.items() if not k.startswith(("group_chat_", "hosting"))} == {
         "cron_job_count_bucket": "0", "display_language": "en", "install_age_bucket": snapshot["install_age_bucket"],
         "main_provider": "none", "mcp_server_count_bucket": "1", "memory_provider": "plugin",
         "messaging_platform_count_bucket": "0", "plugin_count_bucket": "3_to_5",

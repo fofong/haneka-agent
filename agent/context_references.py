@@ -26,6 +26,7 @@ from hermes_cli._subprocess_compat import (
 )
 from hermes_cli.sqlite_safe_read import LiveConnectionError, offline_file_access
 from hermes_cli.sizefmt import format_bytes
+from hermes_platform.resolver.git import inspect_git
 
 # ── Plugin context-reference provider API ────────────────────────────────────
 
@@ -233,7 +234,7 @@ async def preprocess_context_references_async(
     refs = parse_context_references(message, plugins=plugins)
     if not refs:
         return ContextReferenceResult(message=message, original_message=message)
-    from tools.hosted_tool_policy import host_feature_refusal
+    from tools.context import host_feature_refusal
     if refusal := host_feature_refusal("context_references", "@-references"):
         return ContextReferenceResult(message=message, original_message=message, references=refs,
                                       warnings=[refusal], blocked=True)
@@ -474,6 +475,8 @@ def _run_quiet(cmd: list[str], cwd: Path, timeout: int, env: dict | None = None)
 
 
 def _expand_git_reference(ref: ContextReference, cwd: Path, args: list[str], label: str) -> Expansion:
+    if not inspect_git(cwd=cwd).usable:
+        return f"{ref.raw}: git is not available", None
     # The repository's named clean/smudge/process filters run during `diff` on a stat-dirty file:
     # their commands are emptied, and git is not spawned when they cannot be discovered.
     env = noninteractive_repo_git_env(cwd)
@@ -522,7 +525,7 @@ def _is_under(path: Path, root: Path) -> bool:
     return True
 
 
-# Desktop persists a large plain-text paste as a `.txt` under this Hasu-managed
+# Desktop persists a large plain-text paste as a `.txt` under this Haneka-managed
 # directory (apps/desktop/electron/composer-paste.ts) and attaches it as `@file:`.
 # The chat's cwd is rarely an ancestor of it, so it is the one anchored root the
 # workspace guard admits besides `allowed_root` itself.
@@ -535,7 +538,7 @@ def _composer_paste_roots() -> list[Path]:
 
 
 def _agent_staged_path(path: Path) -> bool:
-    """True when *path* sits in a Hasu dir the gateway stages for the agent.
+    """True when *path* sits in a Haneka dir the gateway stages for the agent.
 
     Those are the ``_CACHE_DIRS`` roots — ``attachments/`` (file drops),
     ``images/`` (image uploads), ``cache/*`` (platform downloads) and now
@@ -548,7 +551,7 @@ def _agent_staged_path(path: Path) -> bool:
     backend-visible path via ``to_agent_visible_cache_path``.
     """
     try:
-        from tools.credential_files import get_cache_directory_mounts
+        from terminal_backends.credential_files import get_cache_directory_mounts
         return any(_is_under(path, Path(entry["host_path"]).expanduser().resolve())
                    for entry in get_cache_directory_mounts())
     except Exception:
@@ -580,7 +583,7 @@ def _ensure_reference_path_allowed(path: Path) -> None:
     if deny_key(path) in {deny_key(p) for p in blocked_exact}:
         raise ValueError("path is a sensitive credential file and cannot be attached")
     if any(deny_path_under(path, blocked_dir) for blocked_dir in blocked_dirs):
-        raise ValueError("path is a sensitive credential or internal Hasu path and cannot be attached")
+        raise ValueError("path is a sensitive credential or internal Haneka path and cannot be attached")
     # Anchor to the canonical read deny-list (agent/file_safety.get_read_block_error): the
     # narrow list above never caught auth.json, .anthropic_oauth.json, mcp-tokens/, webhook
     # secrets or project .env files, and it grows automatically with that deny-list.
@@ -594,7 +597,7 @@ def _ensure_reference_path_allowed(path: Path) -> None:
         # guard closes; a spurious block is recoverable, a leaked credential is not.
         raise ValueError("path could not be verified against the credential deny-list and cannot be attached")
     if blocked:
-        raise ValueError("path is a sensitive credential or internal Hasu path and cannot be attached")
+        raise ValueError("path is a sensitive credential or internal Haneka path and cannot be attached")
 
 
 def _strip_trailing_punctuation(value: str) -> str:
@@ -688,7 +691,7 @@ def _agent_visible_path(path: Path) -> str:
     try:
         from tools.terminal_tool import _ensure_terminal_env_bridged
         _ensure_terminal_env_bridged()
-        from tools.credential_files import to_agent_visible_cache_path
+        from terminal_backends.credential_files import to_agent_visible_cache_path
         return to_agent_visible_cache_path(str(path))
     except Exception:
         return str(path)

@@ -25,12 +25,12 @@ _SCAFFOLD_TAIL = (
     "Delete the contents (or this file) to use the default personality.\n-->"
 )
 
-# Pinned literal of the pre-rename scaffold head ("Hasu" branding). The scaffold entries below must
+# Pinned literal of the pre-rename scaffold head ("Haneka" branding). The scaffold entries below must
 # keep matching homes seeded with the OLD scaffold, so they reference this literal instead of
 # _SCAFFOLD_HEAD (which now carries the current Haneka identity).
 _LEGACY_SCAFFOLD_HEAD = (
-    "# Hasu agent Persona\n\n<!--\nThis file defines the agent's personality and tone.\n"
-    "The agent will embody whatever you write here.\nEdit this to customize how Hasu communicates with you.\n\n"
+    "# Haneka Agent Persona\n\n<!--\nThis file defines the agent's personality and tone.\n"
+    "The agent will embody whatever you write here.\nEdit this to customize how Haneka communicates with you.\n\n"
 )
 
 # Auto-seeded SOUL.md content that carries zero user intent, so a matching file is safe to upgrade
@@ -50,7 +50,7 @@ _LEGACY_TEMPLATE_SOULS = (
     # hasu variant: upstream Hermes-branded DEFAULT_SOUL_MD generations, so seeded
     # homes auto-upgrade to the current identity on next config load.
     (
-        "You are Hasu agent, built by Nous Research. Be direct: match the length of your reply to the weight of "
+        "You are Haneka Agent, built by Nous Research. Be direct: match the length of your reply to the weight of "
         "the ask \u2014 a one-line question gets a one-line answer, and finished work gets a short report of what "
         "changed, what's verified, and what's left, never a replay of the process. No filler (\"Great question,\" "
         "\"I'd be happy to\"), no restating the request back, no re-summarizing what you already said, no narrating "
@@ -59,7 +59,7 @@ _LEGACY_TEMPLATE_SOULS = (
         "the stakes demand it, not by default."
     ),
     (
-        "You are Hasu agent, built by Nous Research. Be direct: match the length of your reply to the weight of "
+        "You are Haneka Agent, built by Nous Research. Be direct: match the length of your reply to the weight of "
         "the ask -- a one-line question gets a one-line answer, and finished work gets a short report of what "
         "changed, what's verified, and what's left, never a replay of the process. No filler (\"Great question,\" "
         "\"I'd be happy to\"), no restating the request back, no re-summarizing what you already said, no narrating "
@@ -69,17 +69,17 @@ _LEGACY_TEMPLATE_SOULS = (
     ),
     # The previous generation of DEFAULT_SOUL_MD (same auto-seed mechanism, older string).
     (
-        "You are Hasu agent, an intelligent AI assistant created by Nous Research. You are helpful, "
+        "You are Haneka Agent, an intelligent AI assistant created by Nous Research. You are helpful, "
         "knowledgeable, and direct. You assist users with a wide range of tasks including answering questions, "
         "writing and editing code, analyzing information, creative work, and executing actions via your tools. "
         "You communicate clearly, admit uncertainty when appropriate, and prioritize being genuinely useful over "
         "being verbose unless otherwise directed below. Be targeted and efficient in your exploration and "
         "investigations."
     ),
-    # The generation of DEFAULT_SOUL_MD immediately before the Haneka rename (Hasu identity,
+    # The generation of DEFAULT_SOUL_MD immediately before the Haneka rename (Haneka identity,
     # HongYun.dev org line), so homes seeded with it auto-upgrade on next config load.
     (
-        "You are Hasu agent, built by HongYun.dev. Be direct: match the length of your reply to the weight of "
+        "You are Haneka Agent, built by HongYun.dev. Be direct: match the length of your reply to the weight of "
         "the ask \u2014 a one-line question gets a one-line answer, and finished work gets a short report of what "
         "changed, what's verified, and what's left, never a replay of the process. No filler (\"Great question,\" "
         "\"I'd be happy to\"), no restating the request back, no re-summarizing what you already said, no narrating "
@@ -91,7 +91,7 @@ _LEGACY_TEMPLATE_SOULS = (
     # tests/scripts/install/test_install_ps1_ascii_only.py); pinned literal of the pre-rename
     # generation so Windows installs converge on the current em-dash text.
     (
-        "You are Hasu agent, built by HongYun.dev. Be direct: match the length of your reply to the weight of "
+        "You are Haneka Agent, built by HongYun.dev. Be direct: match the length of your reply to the weight of "
         "the ask -- a one-line question gets a one-line answer, and finished work gets a short report of what "
         "changed, what's verified, and what's left, never a replay of the process. No filler (\"Great question,\" "
         "\"I'd be happy to\"), no restating the request back, no re-summarizing what you already said, no narrating "

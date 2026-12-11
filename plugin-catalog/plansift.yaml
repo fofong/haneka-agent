@@ -18,7 +18,7 @@ description: >-
   Standard library only: no network, no credentials, no subprocess (never runs
   tofu or terraform), no third-party dependencies, no self-update.
   Disclosure: reads the local plan file you pass it (read-only), only regular
-  files, and honours Hasu' core read denylist.
+  files, and honours Haneka' core read denylist.
 maintainer: rodricksz4h5
 tier: community
 category: tools

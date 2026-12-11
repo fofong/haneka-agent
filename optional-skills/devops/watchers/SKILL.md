@@ -2,7 +2,7 @@
 name: watchers
 description: Poll RSS, JSON APIs, and GitHub with watermark dedup.
 version: 1.0.0
-author: Hasu agent
+author: Haneka Agent
 license: MIT
 platforms: [linux, macos]
 metadata:
@@ -87,11 +87,8 @@ The agent invokes the script via the terminal tool inside the cron job's agent l
 
 ## State files
 
-Every watcher writes `$HERMES_HOME/watcher-state/<name>.json`. Inspect:
-
-```bash
-cat $HERMES_HOME/watcher-state/hn.json
-```
+Every watcher writes `$HERMES_HOME/watcher-state/<name>.json`. Inspect it with
+`read_file` (e.g. `$HERMES_HOME/watcher-state/hn.json`).
 
 Force a replay (next run treated as first poll):
 

@@ -1,4 +1,4 @@
-"""``no core override`` also catches a plugin rewiring Hasu's private containers in place
+"""``no core override`` also catches a plugin rewiring Haneka's private containers in place
 (``get_plugin_manager()._hooks["x"].append(fn)``): the hook list is as much core as the function
 an assignment would replace. A plugin mutating its own lists or calling a public core method is
 not a rebind."""

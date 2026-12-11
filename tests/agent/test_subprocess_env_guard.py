@@ -1,7 +1,7 @@
 """Lint guard: no new raw ``os.environ.copy()`` / ``**os.environ`` spawn-env sites.
 
 Every child-process env in the codebase must be built through
-``tools.environments.local.build_subprocess_env`` (or its sibling
+``terminal_backends.local.build_subprocess_env`` (or its sibling
 ``hermes_subprocess_env`` / ``_sanitize_subprocess_env``, which the factory
 wraps) so profile-home propagation and secret-scrubbing have a single owner.
 History: ~11 commits over 6 months each fixed one more spawn site that missed
@@ -26,7 +26,7 @@ from hermes_agent.compat.paths import current_path, original_path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Directories that make up the shipped source tree.
-SCAN_DIRS = ("agent", "hermes_cli", "tools", "gateway", "cron", "tui_gateway", "plugins")
+SCAN_DIRS = ("agent", "hermes_cli", "tools", "browser", "speech", "approval", "bots", "terminal_backends", "gateway", "cron", "tui_gateway", "plugins")
 SCAN_ROOT_FILES = ("cli.py", "hermes_constants.py")
 
 # How many lines around an `os.environ.copy()` we look for a spawn call.
@@ -52,7 +52,7 @@ ALLOWED_RAW_SPAWN_ENV_FILES = {
     # only raw copy is the except-fallback for when the tools package itself
     # cannot be imported, so the user's typed command still runs.
     "hermes_cli/bang_shell.py",
-    # These children are Hasu itself and need its full environment: the gateway respawn
+    # These children are Haneka itself and need its full environment: the gateway respawn
     # watcher (generated script source), the launchd stderr-timestamp wrapper around the
     # gateway command, and the skills sync that seeds a new profile.
     "hermes_cli/gateway_restart_watcher.py",
@@ -61,7 +61,7 @@ ALLOWED_RAW_SPAWN_ENV_FILES = {
     # The compute host runs agent turns for the dashboard: Home Assistant tools, Modal/Daytona
     # backends and platform sends read keys that exist only in the process env (#65895).
     "tui_gateway/host_supervisor.py",
-    # apt/dnf/pacman run as root, through sudo (which resets the environment) or because Hasu
+    # apt/dnf/pacman run as root, through sudo (which resets the environment) or because Haneka
     # already is root. A root child can read every process's environment anyway, and the scrub
     # helpers would point TMPDIR into HERMES_HOME's scratch dir, leaving root-owned files there.
     "tools/bot_desktop/install.py",
@@ -118,7 +118,7 @@ def test_no_new_raw_environ_copy_spawn_sites():
     assert not offenders, (
         "New raw os.environ.copy() / **os.environ spawn-env site(s) found:\n  "
         + "\n  ".join(offenders)
-        + "\nUse tools.environments.local.build_subprocess_env() instead "
+        + "\nUse terminal_backends.local.build_subprocess_env() instead "
         "(scrub_secrets=False, inherit_profile_home=False preserves exact "
         "legacy behavior), or consciously extend "
         "ALLOWED_RAW_SPAWN_ENV_FILES in this test with a justification."

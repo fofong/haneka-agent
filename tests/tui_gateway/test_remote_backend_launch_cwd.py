@@ -1,6 +1,6 @@
 """A TUI/dashboard session on a sandbox backend never sends the gateway's launch directory to the sandbox.
 
-The hosted image runs the gateway with cwd ``/opt/data`` (the Hasu home). A session created with no workspace kept
+The hosted image runs the gateway with cwd ``/opt/data`` (the Haneka home). A session created with no workspace kept
 that host directory as its cwd, and ``_terminal_task_cwd_with_source`` registered it as the terminal cwd of a modal /
 daytona / sprites / plugin sandbox, where it does not exist: every command failed ``cd: /opt/data: No such file or
 directory`` (exit 126). The backend's own default applies instead, as on the messaging gateway.
@@ -173,7 +173,7 @@ def test_docker_keeps_the_host_dir(launch_dir, monkeypatch, mount):
 
 
 def test_sandbox_resume_drops_a_stored_hermes_home_cwd(launch_dir, monkeypatch):
-    """A row persisted before the fix with a launch dir (the Hasu home, its subprocess home) as cwd is not
+    """A row persisted before the fix with a launch dir (the Haneka home, its subprocess home) as cwd is not
     re-adopted as the sandbox workspace. ssh keeps its own rule: a remote ``/`` someone picked survives."""
     hermes_home = server.get_hermes_home()
     (hermes_home / "home").mkdir(exist_ok=True)
@@ -191,15 +191,16 @@ def test_sandbox_resume_drops_a_stored_hermes_home_cwd(launch_dir, monkeypatch):
 def test_sandbox_resume_drops_a_stored_desktop_launch_dir(launch_dir, monkeypatch, tmp_path, launch):
     """Legacy rows holding a desktop launch dir (the OS home, ``/``) are not adopted as a sandbox workspace, by
     hydration or ``session.resume`` (both go through ``_resumable_stored_cwd``); local still adopts them."""
-    from hermes_state import SessionDB
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.fixtures.storage_seed import seed_session
 
     stored = str(server.Path.home()) if launch == "os-home" else "/"
     _backend(monkeypatch, "modal")
     assert server._resumable_stored_cwd(stored, None) == ""
 
-    db = SessionDB(db_path=tmp_path / "state.db")
+    db = open_persistence(profile_scope(home=tmp_path))
     try:
-        db.create_session("legacy", source="desktop", model="m", cwd=stored)
+        seed_session(db, "legacy", "desktop", model="m", cwd=stored)
         monkeypatch.setitem(server._sessions, "s-legacy", {"session_key": "legacy", "source": "desktop",
                                                            "cwd": str(launch_dir), "profile_home": None})
         monkeypatch.setattr(server, "_persist_session_cwd_and_schedule_git_meta", lambda *a, **k: None)
@@ -215,7 +216,7 @@ def test_sandbox_resume_drops_a_stored_desktop_launch_dir(launch_dir, monkeypatc
 
 
 def test_sandbox_resume_keeps_a_workspace_picked_under_the_hermes_root(launch_dir, monkeypatch):
-    """A folder the user picked under the Hasu root is a workspace, not a launch dir: it persists and resumes."""
+    """A folder the user picked under the Haneka root is a workspace, not a launch dir: it persists and resumes."""
     picked = server.get_hermes_home() / "projects" / "chosen"
     picked.mkdir(parents=True)
     _backend(monkeypatch, "modal")
@@ -230,14 +231,15 @@ def test_sandbox_resume_keeps_a_workspace_picked_under_the_hermes_root(launch_di
 def test_sandbox_hydrated_workspace_stays_the_terminal_cwd(launch_dir, monkeypatch, tmp_path):
     """A sandbox session hydrated from its stored workspace marks it explicit, so the terminal uses it rather than
     reading it as an unpicked launch dir."""
-    from hermes_state import SessionDB
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.fixtures.storage_seed import seed_session
 
     project = tmp_path / "project"
     project.mkdir()
-    db = SessionDB(db_path=tmp_path / "state.db")
+    db = open_persistence(profile_scope(home=tmp_path))
     try:
         _backend(monkeypatch, "modal")
-        db.create_session("hydrated", source="tui", model="m", cwd=str(project))
+        seed_session(db, "hydrated", "tui", model="m", cwd=str(project))
         monkeypatch.setitem(server._sessions, "s-hydrated",
                             {"session_key": "hydrated", "source": "tui", "cwd": str(launch_dir),
                              "profile_home": None})

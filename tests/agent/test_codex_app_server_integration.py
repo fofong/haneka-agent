@@ -372,7 +372,7 @@ class TestRunConversationCodexPath:
     def test_gateway_terminal_cwd_seeds_codex_thread_cwd(self, monkeypatch, tmp_path):
         """Gateway sessions set TERMINAL_CWD without pinning agent.session_cwd.
         Codex app-server must still start in that configured workspace instead
-        of falling back to the Hasu daemon process cwd."""
+        of falling back to the Haneka daemon process cwd."""
         from agent.transports.codex_app_server_session import (
             CodexAppServerSession, TurnResult,
         )
@@ -462,7 +462,7 @@ class TestRunConversationCodexPath:
     def test_approvals_mode_off_auto_approves_codex_server_requests(
         self, monkeypatch
     ):
-        """When the user disables Hasu approvals, codex app-server approval
+        """When the user disables Haneka approvals, codex app-server approval
         requests should not fail closed just because no interactive callback is
         wired (the typical gateway path). Codex's own sandbox permission
         profile remains the filesystem boundary."""
@@ -525,7 +525,7 @@ class TestRunConversationCodexPath:
         time — a prompt-injection-safe process-scoped bypass) should flow
         through to codex app-server routing so gateway/cron contexts do not
         fail closed when the user launched with yolo mode."""
-        import tools.approval as _approval
+        import approval.gate as _approval
 
         captured = self._capture_routing_agent(monkeypatch)
         monkeypatch.setattr(_approval, "_YOLO_MODE_FROZEN", True)
@@ -554,7 +554,7 @@ class TestRunConversationCodexPath:
         ):
             agent = _make_codex_agent()
             with patch(
-                "tools.approval.is_approval_bypass_active_for_session",
+                "approval.gate.is_approval_bypass_active_for_session",
                 return_value=True,
             ), patch.object(
                 agent, "_spawn_background_review", return_value=None
@@ -651,7 +651,7 @@ class TestErrorHandling:
         assert result["completed"] is False
         assert result["partial"] is True
         assert "subprocess died" in result["error"]
-        assert "codex-runtime auto" in result["final_response"]
+        assert "model --runtime auto" in result["final_response"]
 
     def test_interrupted_turn_marked_partial(self, monkeypatch):
         def interrupted_turn(self, user_input, **kwargs):
@@ -807,7 +807,7 @@ class TestSessionRetirementOnRunAgent:
 
 class TestCodexToolProgressBridge:
     """#38835 / #33200: Codex app-server item notifications must surface as
-    Hasu tool-progress so gateways show verbose breadcrumbs on this route.
+    Haneka tool-progress so gateways show verbose breadcrumbs on this route.
     The original item/started-only mapper was superseded by the full event
     bridge (make_codex_app_server_event_bridge); these tests pin the same
     mapping contract against the bridge helpers."""

@@ -29,7 +29,7 @@ const ACTOOL_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
 
 it('packages the Icon Composer layers only where actool can compile them', () => {
   const log = vi.fn()
-  // The fork's approved form is the legacy .icns (沣锅 visual gate 2026-12-02):
+  // The fork's approved form is the legacy .icns (maintainer visual gate 2026-12-02):
   // even a capable actool stays legacy unless the layered path is opted into.
   expect(macIconResource(desktopRoot, { platform: 'darwin', actoolVersion: '26.0', log })).toBe(LEGACY_ICNS)
   expect(macIconResource(desktopRoot, { platform: 'darwin', actoolVersion: '27.0', log })).toBe(LEGACY_ICNS)

@@ -5,7 +5,7 @@ subdir: packages/hermes-harnmem
 version: "0.1.3"
 title: HarnMem
 description: >-
-  Cross-harness long-term memory for Hasu: injects a byte-stable memory
+  Cross-harness long-term memory for Haneka: injects a byte-stable memory
   snapshot each turn, exposes harnmem_write/search/read/forget/status tools, and
   can extract new memories when a session ends. Memories are plain Markdown under
   ~/.harnmem, shared with the pi, Claude Code, Codex, opencode, DSH,
@@ -13,7 +13,7 @@ description: >-
   Disclosure — with auto-extract enabled the plugin sends the session transcript
   to the OpenAI-compatible endpoint you configure, runs a local Node.js child
   process for every memory operation, and spawns a short-lived detached extractor
-  at session end. The extraction key is read through Hasu' secret scope; the
+  at session end. The extraction key is read through Haneka' secret scope; the
   plugin collects no telemetry.
 maintainer: ys118
 tier: community

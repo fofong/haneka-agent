@@ -25,8 +25,8 @@ from agent.tool_dispatch_helpers import (
     _should_parallelize_tool_batch,
 )
 from agent.prompt_builder import STEER_MARKER_OPEN
-from tools.budget_config import BudgetConfig
-from tools.tool_result_storage import PERSISTED_OUTPUT_TAG
+from tools.results import BudgetConfig
+from tools.results import PERSISTED_OUTPUT_TAG
 
 
 def _assert_budget_replaced(content: str) -> None:
@@ -76,7 +76,7 @@ class TestPlanToolBatchSegments:
             _tc("web_search", call_id="r1"),
             _tc("web_search", call_id="r2"),
             _tc("read_file", '{"path":"a.py"}', call_id="r3"),
-            _tc("terminal", '{"command":"echo hi"}', call_id="b1"),
+            _tc("terminal", '{"command":"make deploy"}', call_id="b1"),
         ]
         segments = _plan_tool_batch_segments(calls)
         assert _kinds(segments) == ["parallel", "sequential"]
@@ -381,10 +381,10 @@ def _make_tool_defs(*names: str) -> list:
 def agent():
     with (
         patch(
-            "model_tools.get_tool_definitions",
+            "tools.schemas.get_tool_definitions",
             return_value=_make_tool_defs("web_search", "terminal"),
         ),
-        patch("model_tools.check_toolset_requirements", return_value={}),
+        patch("tools.schemas.check_toolset_requirements", return_value={}),
         patch("agent.process_bootstrap.OpenAI"),
     ):
         a = AIAgent(
@@ -405,7 +405,7 @@ class TestSegmentedDispatchIntegration:
         calls = [
             _tc("web_search", '{"query":"a"}', call_id="s1"),
             _tc("web_search", '{"query":"b"}', call_id="s2"),
-            _tc("terminal", '{"command":"echo done"}', call_id="t1"),
+            _tc("terminal", '{"command":"make build"}', call_id="t1"),
         ]
         msg = SimpleNamespace(content="", tool_calls=calls)
         messages = []
@@ -425,7 +425,7 @@ class TestSegmentedDispatchIntegration:
                 events.append(("end", name, kwargs["tool_call_id"]))
             return json.dumps({"ok": name})
 
-        with patch("model_tools.handle_function_call", side_effect=fake_handle):
+        with patch("tools.calls.handle_function_call", side_effect=fake_handle):
             agent._execute_tool_calls(msg, messages, "task-1")
 
         # One result per call, in emission order.
@@ -458,7 +458,7 @@ class TestSegmentedDispatchIntegration:
                 executed.append(kwargs["tool_call_id"])
             return json.dumps({"ok": True})
 
-        with patch("model_tools.handle_function_call", side_effect=fake_handle):
+        with patch("tools.calls.handle_function_call", side_effect=fake_handle):
             agent._execute_tool_calls(msg, messages, "task-1")
 
         assert [m["tool_call_id"] for m in messages] == ["s1", "s2", "t1", "s3", "s4"]
@@ -493,7 +493,7 @@ class TestSegmentedDispatchIntegration:
                 agent._interrupt_requested = True
             return json.dumps({"ok": True})
 
-        with patch("model_tools.handle_function_call", side_effect=fake_handle):
+        with patch("tools.calls.handle_function_call", side_effect=fake_handle):
             agent._execute_tool_calls(msg, messages, "task-1")
 
         # Every call still gets exactly one result, in order.
@@ -509,7 +509,7 @@ class TestSegmentedDispatchIntegration:
         calls = [
             _tc("web_search", '{"query":"a"}', call_id="s1"),
             _tc("web_search", '{"query":"b"}', call_id="s2"),
-            _tc("terminal", '{"command":"echo hi"}', call_id="t1"),
+            _tc("terminal", '{"command":"make hi"}', call_id="t1"),
         ]
         msg = SimpleNamespace(content="", tool_calls=calls)
         messages = []
@@ -518,7 +518,7 @@ class TestSegmentedDispatchIntegration:
             return json.dumps({"ok": True})
 
         agent.steer("focus on the tests")
-        with patch("model_tools.handle_function_call", side_effect=fake_handle):
+        with patch("tools.calls.handle_function_call", side_effect=fake_handle):
             agent._execute_tool_calls(msg, messages, "task-1")
 
         contents = [m["content"] for m in messages]
@@ -588,7 +588,7 @@ class TestSegmentedDispatchIntegration:
             return "small"
 
         with (
-            patch("model_tools.handle_function_call", side_effect=fake_handle),
+            patch("tools.calls.handle_function_call", side_effect=fake_handle),
             patch("agent.tool_executor._budget_for_agent", return_value=budget),
         ):
             agent._execute_tool_calls(msg, messages, "task-1")
@@ -727,3 +727,107 @@ class TestPathCanonicalization:
         assert _paths_overlap(upper, lower), (
             "Case-insensitive aliases must overlap on Windows"
         )
+
+
+# ---------------------------------------------------------------------------
+# Read-only terminal parallel admission
+# ---------------------------------------------------------------------------
+
+
+class TestTerminalReadonlyAdmission:
+    def test_readonly_terminal_batch_is_parallel(self):
+        calls = [
+            _tc("terminal", '{"command":"df -h /"}', call_id="t1"),
+            _tc("terminal", '{"command":"ps aux | head -5"}', call_id="t2"),
+            _tc("terminal", '{"command":"sleep 2; date +%s"}', call_id="t3"),
+        ]
+        segments = _plan_tool_batch_segments(calls)
+        assert _kinds(segments) == ["parallel"]
+        assert _flatten_ids(segments) == ["t1", "t2", "t3"]
+
+    @pytest.mark.parametrize("command", [
+        "cd /tmp && cat x",              # shell state mutation
+        "cat a > out",                   # output redirect
+        "cat a >out",                    # redirect without space
+        "grep x f 2>&1",                 # stderr merge
+        "echo $(rm -rf /tmp/x)",         # command substitution
+        "echo `whoami`",                 # backtick substitution
+        "find . -delete",                # destructive find flag
+        "find . -exec rm {} ;",          # exec escape hatch
+        "sed -i s/a/b/ f",               # in-place edit
+        "sort f -o out",                 # sort writes a file
+        "sysctl -w kern.foo=1",          # kernel state write
+        "git status",                    # git may race index.lock; not v1-safe
+        "python3 -c 'print(1)'",         # interpreter can do anything
+        "FOO=bar env",                   # assignment prefix head
+        "/tmp/ls",                       # path head
+        "hostname newname",              # bare-only command with args
+        "make",                          # not allowlisted
+        "echo one\necho two",            # multi-line script
+    ])
+    def test_unprovable_commands_stay_barrier(self, command):
+        calls = [
+            _tc("web_search", '{"query":"q"}', call_id="r1"),
+            _tc("terminal", json.dumps({"command": command}), call_id="b1"),
+        ]
+        # The unsafe terminal blocks; the lone web_search run demotes and merges.
+        assert _kinds(_plan_tool_batch_segments(calls)) == ["sequential"]
+
+    def test_writer_closes_run_containing_terminal_reader(self):
+        calls = [
+            _tc("terminal", '{"command":"cat a.txt"}', call_id="t1"),
+            _tc("write_file", '{"path":"a.txt","content":"x"}', call_id="w1"),
+        ]
+        assert _kinds(_plan_tool_batch_segments(calls)) == ["sequential"]
+
+    def test_terminal_readers_after_writer_start_new_run(self):
+        calls = [
+            _tc("web_search", '{"query":"q"}', call_id="r1"),
+            _tc("write_file", '{"path":"a.txt","content":"x"}', call_id="w1"),
+            _tc("terminal", '{"command":"cat a.txt"}', call_id="t1"),
+            _tc("terminal", '{"command":"cat b.txt"}', call_id="t2"),
+        ]
+        segments = _plan_tool_batch_segments(calls)
+        # The writer never shares a run with the terminal readers: the "/" reader
+        # reservation closes the run, so t1/t2 land in a fresh parallel run.
+        assert _kinds(segments) == ["parallel", "parallel"]
+        assert _flatten_ids(segments) == ["r1", "w1", "t1", "t2"]
+        assert [tc.id for tc in segments[1][1]] == ["t1", "t2"]
+
+    def test_background_and_workdir_flags_stay_barrier(self):
+        calls = [
+            _tc("terminal", '{"command":"sleep 1","background":true}', call_id="b1"),
+            _tc("terminal", '{"command":"sleep 1","workdir":"/tmp"}', call_id="b2"),
+        ]
+        assert _kinds(_plan_tool_batch_segments(calls)) == ["sequential"]
+
+    def test_kill_switch_disables_terminal_admission(self):
+        with patch(
+            "hermes_cli.config.load_config",
+            return_value={"tools": {"terminal_parallel_reads": False}},
+        ):
+            calls = [
+                _tc("terminal", '{"command":"df -h /"}', call_id="t1"),
+                _tc("terminal", '{"command":"ps"}', call_id="t2"),
+            ]
+            assert _kinds(_plan_tool_batch_segments(calls)) == ["sequential"]
+
+    def test_readonly_terminals_actually_overlap(self, agent):
+        """End-to-end: two read-only terminal calls run concurrently — the
+        rendezvous only clears if both are in flight at the same time."""
+        calls = [
+            _tc("terminal", '{"command":"sleep 0.3; date"}', call_id="t1"),
+            _tc("terminal", '{"command":"sleep 0.3; date"}', call_id="t2"),
+        ]
+        msg = SimpleNamespace(content="", tool_calls=calls)
+        messages = []
+        rendezvous = threading.Barrier(2, timeout=10)
+
+        def fake_handle(name, args, task_id, **kwargs):
+            rendezvous.wait()
+            return "ok"
+
+        with patch("tools.calls.handle_function_call", side_effect=fake_handle):
+            agent._execute_tool_calls(msg, messages, "task-1")
+
+        assert [m["tool_call_id"] for m in messages] == ["t1", "t2"]

@@ -10,7 +10,7 @@ import re
 from typing import Any, Dict, Mapping
 
 
-# Sources Hasu owns and may persist with secrets.  Any other non-empty,
+# Sources Haneka owns and may persist with secrets.  Any other non-empty,
 # non-manual source is borrowed/reference-only so new external providers fail
 # closed at the disk boundary.
 _PERSISTABLE_PROVIDER_SOURCES = frozenset({

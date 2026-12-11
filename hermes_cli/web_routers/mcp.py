@@ -256,7 +256,7 @@ async def auth_mcp_server(name: str, request: Request, profile: Optional[str] = 
     """Start MCP OAuth and hand the authorization URL to the dashboard browser."""
     from hermes_cli.mcp_config import _get_mcp_servers
     from hermes_constants import get_hermes_home
-    from tools.mcp_dashboard_oauth import DashboardOAuthFlow, exception_message
+    from tools.mcp.dashboard_oauth import DashboardOAuthFlow, exception_message
 
     _require_token(request)
     _gc_mcp_oauth_flows()
@@ -290,7 +290,6 @@ async def auth_mcp_server(name: str, request: Request, profile: Optional[str] = 
     flow = DashboardOAuthFlow(
         flow_id=flow_id,
         server_name=name,
-        profile=profile,
         hermes_home=flow_home,
         redirect_uri=(cfg.get("oauth") or {}).get("redirect_uri") or _mcp_oauth_callback_url(request, name),
         reconnect_live=flow_home == process_home,
@@ -356,7 +355,7 @@ async def mcp_oauth_callback(
         None,
     )
     if flow is None:
-        return HTMLResponse("<h1>OAuth flow expired</h1><p>Return to Hasu and try again.</p>", status_code=404)
+        return HTMLResponse("<h1>OAuth flow expired</h1><p>Return to Haneka and try again.</p>", status_code=404)
     try:
         flow.deliver_callback(code=code, state=state, error=error, iss=iss)
     except ValueError as exc:
@@ -365,8 +364,8 @@ async def mcp_oauth_callback(
             status_code=409 if "already received" in str(exc) else 400,
         )
     if error:
-        return HTMLResponse("<h1>Authorization failed</h1><p>Return to Hasu for details.</p>", status_code=400)
-    return HTMLResponse("<h1>Authorization received</h1><p>You can close this tab and return to Hermes.</p>")
+        return HTMLResponse("<h1>Authorization failed</h1><p>Return to Haneka for details.</p>", status_code=400)
+    return HTMLResponse("<h1>Authorization received</h1><p>You can close this tab and return to Haneka Agent.</p>")
 
 
 @router.put("/api/mcp/servers/{name}/enabled")
@@ -388,7 +387,7 @@ async def set_mcp_server_enabled(name: str, body: MCPEnabledToggle, profile: Opt
                 raise HTTPException(status_code=404, detail=f"Server '{name}' not found")
             if not isinstance(servers[name], dict):
                 raise HTTPException(status_code=400, detail="Malformed server config")
-            from tools.mcp_tool_common import write_mcp_server_enabled
+            from tools.mcp.common import write_mcp_server_enabled
             write_mcp_server_enabled(servers[name], body.enabled)
             save_config(cfg)
         return {"ok": True, "name": name, "enabled": bool(body.enabled)}

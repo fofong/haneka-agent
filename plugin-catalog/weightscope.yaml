@@ -12,7 +12,7 @@ description: >-
   recent diff headlines under the plugin data dir (optional) and, with
   `demo --fetch`, caches 513.2 MiB of pinned public Hugging Face weights plus
   an SVG heatmap; network is off unless you set remote_url (HTTPS to that
-  worker only, bearer token from a named Hasu secret, no checkpoint upload)
+  worker only, bearer token from a named Haneka secret, no checkpoint upload)
   or pass `demo --fetch` (HTTPS to huggingface.co / official HF CDNs, no
   token); no telemetry, no shell, no background processes, no model execution.
   Numeric differences are not a safety, quality, or alignment verdict.

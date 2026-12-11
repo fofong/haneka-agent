@@ -49,7 +49,7 @@ def clear_session_cwd() -> None:
 def scoped_session_cwd() -> str:
     """Return the current session's declared cwd without local path validation.
 
-    Remote and container paths may not exist on the Hasu host. Callers that only need
+    Remote and container paths may not exist on the Haneka host. Callers that only need
     logical workspace identity should preserve the declared value instead of resolving it.
     """
     value = _SESSION_CWD.get()
@@ -69,7 +69,7 @@ def scope_terminal_cwd() -> str:
     active refusal scope must raise, not silently resolve the launch profile's cwd.
     """
     try:
-        from tools.terminal_scope import terminal_env
+        from terminal_backends.terminal_scope import terminal_env
     except ImportError:
         return os.environ.get("TERMINAL_CWD", "")
     return terminal_env("TERMINAL_CWD", "")
@@ -111,8 +111,8 @@ def resolve_agent_cwd() -> Path:
 
 def resolve_context_cwd(*, include_session_override: bool = True) -> Path | None:
     """Configured cwd for context-file discovery, or None (build_context_files_prompt then falls back to the
-    launch dir). An existing configured path is honored verbatim — including the Hasu source tree, a
-    legitimate workspace when developing Hasu; fallback-directory policy lives in the caller.
+    launch dir). An existing configured path is honored verbatim — including the Haneka source tree, a
+    legitimate workspace when developing Haneka; fallback-directory policy lives in the caller.
 
     Launch-artifact callers can skip the session override while still honoring the active profile's
     TERMINAL_CWD.

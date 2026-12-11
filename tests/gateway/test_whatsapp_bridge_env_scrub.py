@@ -1,4 +1,4 @@
-"""The Node bridge (networked, third-party npm deps) never inherits Hasu' credentials (#38079)."""
+"""The Node bridge (networked, third-party npm deps) never inherits Haneka' credentials (#38079)."""
 
 import pytest
 

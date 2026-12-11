@@ -2,7 +2,7 @@
 name: ascii-video
 description: "ASCII video: convert video/audio to colored ASCII MP4/GIF."
 version: 1.0.0
-author: SHL0MS, Hasu agent
+author: SHL0MS, Haneka Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:

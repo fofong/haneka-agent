@@ -2,7 +2,7 @@
 """Fail when production code starts a detached child outside the owned-child helper.
 
 A child started in its own session/process group (``start_new_session=True``, ``os.setsid``,
-``os.setpgid``/``os.setpgrp`` in a ``preexec_fn``) no longer dies with the Hasu process that
+``os.setpgid``/``os.setpgrp`` in a ``preexec_fn``) no longer dies with the Haneka process that
 started it. When that process is SIGKILLed, OOM-killed or crashes, the child reparents to init
 (or a ``systemd --user`` subreaper) and runs forever. Every long-lived child that should die with
 its owner goes through ``hermes_cli.process_identity.spawn_owned`` (or hands its group to
@@ -16,7 +16,7 @@ Flags, in Python files of the production trees (tests, evals, scripts and nix ch
   process_group=<anything but None> (``process_group=0`` puts the child in a new group), in the
   same three shapes
   any reference to os.setsid / os.setpgid / os.setpgrp (call or ``preexec_fn=os.setsid``)
-  a call to ``windows_detach_popen_kwargs()`` (``start_new_session=True`` on POSIX)
+  a call to ``windows_detach_popen_kwargs()`` or ``popen_detached()`` (``start_new_session=True`` on POSIX)
 
 Not caught: a PTY spawn (``pty.fork``, ``ptyprocess.PtyProcess.spawn``, which always start a new
 session), aliased imports (``from os import setsid``, ``import os as _os``), ``os.posix_spawn(...,
@@ -52,12 +52,13 @@ from hermes_agent.compat.paths import current_path, original_path
 MARKER = "detached-spawn: ok"
 # The helper itself: the one place a detached spawn is the point.
 HELPER_FILES = {"hermes_cli/process_identity.py"}
-SCAN_TREES = ("agent", "cron", "gateway", "hermes_cli", "plugins", "tools", "tui_gateway", "acp_adapter", "pm")
-SCAN_ROOT_FILES = ("cli.py", "run_agent.py", "hermes_state.py", "utils.py", "hermes_constants.py")
+SCAN_TREES = ("agent", "cron", "gateway", "hermes_cli", "plugins", "tools", "tui_gateway", "acp_adapter", "pm", "utils",
+              "persistence", "browser", "speech", "approval", "bots", "terminal_backends")
+SCAN_ROOT_FILES = ("cli.py", "run_agent.py", "hermes_constants.py")
 SKIP_PARTS = {"tests", "__pycache__", "evals", "node_modules"}
 _DETACH_OS_ATTRS = {"setsid", "setpgid", "setpgrp"}
 # Helpers that return detaching Popen kwargs (``start_new_session=True`` on POSIX).
-_DETACH_HELPERS = {"windows_detach_popen_kwargs"}
+_DETACH_HELPERS = {"windows_detach_popen_kwargs", "popen_detached"}
 # Cheap text prefilter: only files mentioning one of these are parsed.
 _NEEDLES = ("start_new_session", "process_group", "setsid", "setpgid", "setpgrp", *_DETACH_HELPERS)
 
@@ -208,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     print("\n".join(problems))
     print(f"\n{len(problems)} detached spawn(s) flagged. A child in its own session/group outlives a "
-          "SIGKILLed Hermes. Start long-lived children with hermes_cli.process_identity.spawn_owned "
+          "SIGKILLed Haneka Agent. Start long-lived children with hermes_cli.process_identity.spawn_owned "
           "(or hand the group to own_process_groups), or mark a child that must outlive its owner / "
           f"is awaited with a group-killing timeout with `{MARKER} — <why>` (same line or the line above).")
     return 1

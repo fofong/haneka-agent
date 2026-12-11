@@ -1,4 +1,4 @@
-"""ACP permission bridging for Hasu dangerous-command approvals."""
+"""ACP permission bridging for Haneka Agent dangerous-command approvals."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from acp.schema import AllowedOutcome, PermissionOption
 
 logger = logging.getLogger(__name__)
 
-# ACP permission option id -> Hasu approval result. Ids are stable across the
+# ACP permission option id -> Haneka Agent approval result. Ids are stable across the
 # ``allow_permanent=True`` and ``False`` paths even though the option list differs.
 _OPTION_ID_TO_HERMES = {
     "allow_once": "once", "allow_session": "session", "allow_always": "always", "deny": "deny", "deny_always": "deny"
@@ -33,15 +33,15 @@ def _permission_option_supports_kind(kind: str) -> bool:
 def _build_permission_options(
     *, allow_permanent: bool, allow_session: bool = True, smart_denied: bool = False,
 ) -> list[PermissionOption]:
-    """Return ACP options that match Hasu approval semantics."""
+    """Return ACP options that match Haneka Agent approval semantics."""
     # A gate that re-asks every time (allow_session=False, e.g. protected
     # agent-instruction writes) collapses to the same two options as a Smart
-    # DENY override — offering a scope Hasu discards would re-prompt every write.
+    # DENY override — offering a scope Haneka Agent discards would re-prompt every write.
     # See #81887.
     once_only = smart_denied or not allow_session
     options = [PermissionOption(option_id="allow_once", kind="allow_once", name="Allow once")]
     if not once_only:
-        # ACP has no session-scoped kind: closest persistent hint, Hasu semantics in the id.
+        # ACP has no session-scoped kind: closest persistent hint, Haneka Agent semantics in the id.
         options.append(PermissionOption(option_id="allow_session", kind="allow_always", name="Allow for session"))
         if allow_permanent:
             options.append(PermissionOption(option_id="allow_always", kind="allow_always", name="Allow always"))
@@ -65,7 +65,7 @@ def _build_permission_tool_call(command: str, description: str):
 
 
 def _map_outcome_to_hermes(outcome: object, *, allowed_option_ids: set[str]) -> str:
-    """Map an ACP permission outcome into Hasu approval strings."""
+    """Map an ACP permission outcome into Haneka Agent approval strings."""
     if not isinstance(outcome, AllowedOutcome):
         return "deny"
     if outcome.option_id not in allowed_option_ids:
@@ -117,10 +117,10 @@ def await_permission(
 def resolve_permission_timeout(timeout: float | None) -> float:
     """``None`` → the user's ``approvals.timeout`` (same knob as CLI/gateway prompts, default
     300 s). The ACP bridges used to hardcode 60 s, so a host whose approval card was still
-    waiting saw Hasu self-deny under it (#73403)."""
+    waiting saw Haneka Agent self-deny under it (#73403)."""
     if timeout is not None:
         return float(timeout)
-    from tools.approval_context import _get_approval_timeout
+    from approval.context import _get_approval_timeout
 
     return float(_get_approval_timeout())
 
@@ -128,8 +128,8 @@ def resolve_permission_timeout(timeout: float | None) -> float:
 def make_approval_callback(request_permission_fn: Callable, loop: asyncio.AbstractEventLoop,
                            session_id: str, timeout: float | None = None,
                            send_update: Callable[[object], None] | None = None) -> Callable[..., str]:
-    """Return a Hasu approval callback (``command, description, **kw`` as used by
-    ``tools.approval.prompt_dangerous_approval()``) that bridges to the ACP
+    """Return a Haneka Agent approval callback (``command, description, **kw`` as used by
+    ``approval.gate.prompt_dangerous_approval()``) that bridges to the ACP
     connection's ``request_permission`` coroutine on ``loop``; auto-denies after ``timeout`` s
     (``None`` → ``approvals.timeout``, read per request)."""
 
@@ -143,7 +143,7 @@ def make_approval_callback(request_permission_fn: Callable, loop: asyncio.Abstra
             send_update=send_update,
         )
         if timed_out:
-            # Distinct from an explicit deny: tools.approval reports "timed out
+            # Distinct from an explicit deny: approval.gate reports "timed out
             # without user response" instead of a user denial.
             return "timeout"
         if response is None:

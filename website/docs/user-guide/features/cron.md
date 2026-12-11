@@ -6,7 +6,7 @@ description: "Schedule automated tasks with natural language, manage them with o
 
 # Scheduled Tasks (Cron)
 
-Schedule tasks to run automatically with natural language or cron expressions. Hasu exposes cron management through a single `cronjob_manage` tool with action-style operations instead of separate schedule/list/remove tools.
+Schedule tasks to run automatically with natural language or cron expressions. Haneka exposes cron management through a single `cronjob_manage` tool with action-style operations instead of separate schedule/list/remove tools.
 
 ## What cron can do now
 
@@ -21,7 +21,7 @@ Cron jobs can:
 - run in **no-agent mode** — a script on a schedule, its stdout delivered verbatim, zero LLM involvement (see the [no-agent mode](#no-agent-mode-script-only-jobs) section below)
 - fire on **external events** — a webhook route with `cron_job` set fires the job the moment something happens (a PR gets feedback, a service posts an alert) instead of waiting for the next scheduled tick. See [Event-Triggered Cron Jobs](../messaging/webhooks.md#event-triggered-cron-jobs).
 
-All of this is available to Hasu itself through the `cronjob_manage` tool, so you can create, pause, edit, and remove jobs by asking in plain language — no CLI required.
+All of this is available to Haneka itself through the `cronjob_manage` tool, so you can create, pause, edit, and remove jobs by asking in plain language — no CLI required.
 
 :::tip
 **Which model does a cron job run on?** Resolution at fire time is: per-job pin → `cron.model` in `config.yaml` → the main agent model from `hermes model`.
@@ -40,7 +40,7 @@ Whichever provider a job resolves to, its provider-specific request settings (e.
 :::
 
 :::warning
-Cron-run sessions cannot recursively create more cron jobs. Hasu disables cron management tools inside cron executions to prevent runaway scheduling loops.
+Cron-run sessions cannot recursively create more cron jobs. Haneka disables cron management tools inside cron executions to prevent runaway scheduling loops.
 :::
 
 ## Admission recovery
@@ -80,13 +80,13 @@ hermes cron create "every 1h" "Use both skills and combine the result" \
 
 ### Through natural conversation
 
-Ask Hasu normally:
+Ask Haneka normally:
 
 ```text
 Every morning at 9am, check Hacker News for AI news and send me a summary on Telegram.
 ```
 
-Hasu will use the unified `cronjob_manage` tool internally.
+Haneka will use the unified `cronjob_manage` tool internally.
 
 ## Pre-dispatch configuration validation
 
@@ -466,7 +466,7 @@ To fix it, free disk space on the filesystem holding the store, remount it read-
 
 ### Gateway scheduler behavior
 
-On each tick Hasu:
+On each tick Haneka:
 
 1. loads jobs from `~/.hermes/cron/jobs.json`
 2. checks `next_run_at` against the current time
@@ -491,16 +491,18 @@ cron:
 
 The lasting fix is a user session for the gateway user: `sudo loginctl enable-linger <gateway-user>` (and `XDG_RUNTIME_DIR` / `DBUS_SESSION_BUS_ADDRESS` in the unit for system-level installs), then restart the gateway. Kanban workers always require a scope under the managed gateway regardless of this key: a spawn the host cannot scope is recorded on the card as an infrastructure failure and retried later, never charged to the card (see the [Kanban docs](kanban.md#workers-and-systemd-cgroups)).
 
-The worker is the gateway's own interpreter running `python -m cron.scheduler`, with the gateway's checkout pinned on its `PYTHONPATH` (plus any entries the gateway itself was started with), so it imports the same Hasu tree the gateway runs — regardless of the venv's editable-install mapping, the unit's `WorkingDirectory`, or `PYTHONSAFEPATH` on the host. A worker that dies before acknowledging the handoff records its own stderr tail in the job's last error and in the execution ledger, so the failing import (or whatever killed it) is named instead of a bare exit code.
+The worker is the gateway's own interpreter running `python -m cron.scheduler`, with the gateway's checkout pinned on its `PYTHONPATH` (plus any entries the gateway itself was started with), so it imports the same Haneka tree the gateway runs — regardless of the venv's editable-install mapping, the unit's `WorkingDirectory`, or `PYTHONSAFEPATH` on the host. A worker that dies before acknowledging the handoff records its own stderr tail in the job's last error and in the execution ledger, so the failing import (or whatever killed it) is named instead of a bare exit code.
+
+A worker (or a gateway) that spans an in-place `hermes update` keeps the code it booted on: the whole bookkeeping path that runs after a job finishes (status, next run, execution ledger, incidents, failure notice) is loaded when the cron package is imported, never on first use minutes later against a tree that has since moved on. Delivery targets are resolved once before the job body too (agent jobs in preflight, script-only jobs right before their script), so `deliver: telegram:<chat>` and other platform targets do not first import plugin or send code after the run. The finished run is therefore always recorded, and its delivery handed off, on the generation that started it; from the restart-safe worker the platform send itself is made by the gateway through the delivery queue.
 
 ### Execution history
 
-Hasu records each claimed cron attempt in the profile-local
+Haneka records each claimed cron attempt in the profile-local
 `~/.hermes/cron/executions.db` before executor or provider dispatch. Attempts
 move through `claimed`, `running`, and one immutable terminal state:
 `completed`, `failed`, or `unknown`. After restart — and before every manual
 `hermes cron run` / `/cron run`, so a one-shot invocation with no scheduler
-running heals the ledger too — Hasu marks an abandoned attempt `unknown` only
+running heals the ledger too — Haneka marks an abandoned attempt `unknown` only
 when the original PID and process-start fingerprint prove that its owner is
 gone, or when a live owner has been **silent** for longer than the derived
 stale bound (`max(3 × HERMES_CRON_TIMEOUT, script timeout, 2 h)`): the run
@@ -515,7 +517,7 @@ ledger is included in quick backups.
 
 Scheduled attempts also record their exact scheduled instant, separately from
 the time they were claimed. If an old `jobs.json` snapshot re-arms an occurrence
-that the retained ledger records as completed, Hasu skips that replay and
+that the retained ledger records as completed, Haneka skips that replay and
 re-anchors recurring jobs. This works even when the snapshot predates the
 dispatch stamp or the original run started late. Explicit manual runs do not
 consume a scheduled occurrence's identity.
@@ -554,12 +556,29 @@ back to the normal schedule. Because zero API calls were made, the re-run is
 spend-neutral and cannot duplicate any side effect. Re-runs also do not count
 toward a job's `repeat` limit: the occurrence they repeat already counted once.
 
+The same protection covers a narrower storage outage: if a turn fails closed
+because the session store stayed locked **before any tool ran in that turn**,
+it re-runs after **1 and 5 minutes**. A locked-store failure after a tool may
+have run is never re-run automatically, because repeating it could duplicate
+that tool's effects.
+
+Jobs with a pre-run `script` are never re-run this way: the script already ran
+before the failure and may have consumed its trigger (for example deleted a
+readiness file), so a re-run could see `wakeAgent: false` and report a silent
+success that did none of the work. The same goes for monitor jobs
+(`monitor_script` / `monitor_url`), which record the changed output before the
+agent runs, so a re-run would see "no change" and stay silent, and for manual
+run-nows (`cronjob run`, dashboard Run), whose one-off prompt is used up by the
+failed run and whose pending scheduled slot must stay in place. Their failure
+alerts as usual.
+
 While a re-run is pending, the interim failure notice is suppressed — you get
 the real result when a re-run succeeds, or a normal failure alert once the
-ladder is exhausted. Any run that reaches the model (success or failure)
-resets the ladder. One-shot jobs are excluded: their dispatch accounting is
-at-most-times and a consumed dispatch is never resurrected. Retries never
-fire past the schedule's own next occurrence when that comes sooner.
+ladder is exhausted. Any run that gets past the transient gate (success or
+failure) resets the ladder. One-shot jobs are excluded: their dispatch
+accounting is at-most-times and a consumed dispatch is never resurrected.
+Retries never fire past the schedule's own next occurrence when that comes
+sooner.
 
 ```yaml
 cron:
@@ -687,7 +706,8 @@ When scheduling jobs, you specify where the output goes:
 | `"wecom"` | WeCom | |
 | `"weixin"` | Weixin (WeChat) | |
 | `"bluebubbles"` | BlueBubbles (iMessage) | |
-| `"qqbot"` | QQ Bot (Tencent QQ) | |
+| `"qqbot"` | QQ Bot (Tencent QQ) (plugin) | Uses `QQBOT_HOME_CHANNEL`; requires the [`qqbot` plugin](../messaging/qqbot.md) |
+| `"inbox"` | The Desktop/Web Inbox: the run's own session, unread, continuable | Default for jobs created in a Desktop/Web chat (not Bot Chat) |
 | `"bot-chat"` | This profile's canonical Bot Chat — the bot reads the output and responds | Machine-local |
 | `"bot-chat:research"` | Another local profile's Bot Chat | Validated at create time |
 | `"all"` | Fan out to every connected home channel | Resolved at fire time |
@@ -718,6 +738,36 @@ error. A delivery failure does not count toward the job's `failure_streak`
 (the agent did its job); the next fully successful run returns the status to
 `ok`.
 
+### Inbox delivery (`inbox`)
+
+`inbox` files each run's own session (the transcript the scheduler already writes for that
+fire) into the profile's **Inbox**, a sidebar entry in the Desktop app and the Web app with an
+unread badge and a notification when a new result lands. Nothing is copied: the inbox item IS
+the run session, and its read state is the session's normal unread watermark on the backend,
+so every client sees the same unread items.
+
+**A run that compressed is filed at its live tip.** Rotation gives the conversation a continuation
+child and carries the inbox marker to it, so the item you open is the transcript that produced the
+preview, not the truncated segment the fire started in. The listing reads the newest live marked
+sessions under a cap, through an index on the marker, so its cost is the page rather than the
+profile's history.
+
+**Default.** A job created from a Desktop or Web chat that is not the canonical Bot Chat, with
+`deliver` omitted or `origin`, delivers to `inbox`. Before this, such a job wrote its result
+into the creating chat as a note. Jobs created in the Bot Chat keep Bot Chat delivery, and
+CLI/TUI jobs keep the local-chat note. A script-only job (`no_agent`) writes no run session, so it
+keeps its old default, and an explicit `inbox` target on one is refused when the job is created
+or updated. A fire that fails before its run session exists has nothing to file, so its notice
+goes to the chat that created the job, as `origin` did.
+
+**Continuing.** Open an item and reply from the Desktop or the Web app. A run that finished becomes
+an ordinary chat on the surface you reply from: on that first message the session's frozen cron
+policy is rebuilt once as a fresh chat of that client (the Desktop gets its normal toolset,
+`desktop_ui` included, and the Desktop platform hint), and the run's stored system prompt is
+rebuilt for it. That one turn re-sends the prompt prefix uncached; afterwards the conversation is
+cached like any other chat. A run that is still executing stays read-only until it finishes, and
+a reply from the CLI or TUI keeps the run read-only.
+
 ### Bot Chat delivery (`bot-chat`)
 
 `bot-chat` delivers the output **into a profile's canonical "Bot Chat" session as a real message**. Unlike every other target — where the recipient is a human reading a channel — the recipient here is the bot itself: it receives the output as an incoming message, acts on anything that needs action, and responds in its chat. Use it when scheduled output should be *processed*, not just posted.
@@ -735,6 +785,8 @@ error. A delivery failure does not count toward the job's `failure_streak`
 `all` lets you ship one cron job to every messaging channel you have configured, without having to enumerate them by name. It is **resolved at fire time**, so a job created before you wired up Telegram will pick up Telegram on the next tick after you set `TELEGRAM_HOME_CHANNEL`.
 
 Semantics: `all` expands to every platform with a configured home channel. Zero is fine; the job simply produces no delivery targets and is recorded as a delivery failure upstream.
+
+A home channel saved in `config.yaml` for a platform whose plugin is not loaded in that profile (not installed, disabled, or a platform that moved out of core) cannot be reached by `all` or by the origin-less `origin` fallback. The run reports it in `last_delivery_error` and logs one warning naming the platform and the command that fixes it, instead of skipping it silently.
 
 `all` composes with explicit targets. `origin,all` delivers to the origin chat *plus* every other connected home channel, de-duplicating by `(platform, chat_id, thread_id)`.
 
@@ -953,11 +1005,13 @@ Check if nginx is running. If everything is healthy, respond with only [SILENT].
 Otherwise, report the issue.
 ```
 
+A whole reply that is a damaged marker also stays silent: one dropped, extra, swapped or wrong letter (`[SLENT]`, `[SLIENT]`), a missing closing bracket, padding or invisible characters inside the brackets, code formatting (`` `[SILENT]` ``), or a reply cut off mid-marker (`[`, `[SIL`). A reply with any other words in it (`[SLENT] extra words`) or a different bracketed word (`[URGENT]`, `[SILVER]`) is delivered.
+
 Failed jobs always deliver regardless of the `[SILENT]` marker — only successful runs can be silenced. For quiet monitoring jobs, prompt the agent to reply with only `[SILENT]` when there is nothing to report.
 
 ### Declaring a failed run
 
-Only runtime failures (exceptions, timeouts, an unreachable model) mark a run as failed. When the agent itself
+Runtime failures (exceptions, timeouts, an unreachable model) mark a run as failed. When the agent itself
 finishes its turn but the work did not get done — for example a delegated subagent or a script it ran failed —
 it can declare the run failed by putting `[CRON_FAILURE]` alone on the **first line** of its response, followed
 by the explanation:
@@ -972,6 +1026,13 @@ all reflect it) and the failure notice is delivered like any other failed run. T
 under `~/.hermes/cron/output/` for triage. The marker is strict: mentioning or quoting `[CRON_FAILURE]` anywhere
 else in a report leaves the run successful. Script-only (`no_agent`) jobs ignore it — a script signals failure
 with a non-zero exit code.
+
+A run in which every tool call was refused before it ran (by a plugin `pre_tool_call` block, a
+guardrail or scope, or a terminal command the approval policy or a terminal guard refused) is recorded
+as failed automatically. A run where at least one tool ran, or a text-only run, is unchanged; so is a
+call that execution middleware answered without running the tool, since that may be a real result.
+A call whose arguments were not valid JSON is not a refusal either. The failed run's line in
+`cron/usage_audit.jsonl` still records the tokens the model used.
 
 ## Script timeout
 
@@ -1045,7 +1106,7 @@ Semantics:
 - `{"wakeAgent": false}` on the last line → silent tick (same gate LLM jobs use).
 - No tokens, no model, no provider fallback — the job never touches the inference layer.
 
-`.sh` / `.bash` files run under `bash` from `PATH` when available, otherwise `/bin/bash` (important on Windows Git Bash). Anything else runs under the current Python interpreter (`sys.executable`). `script` is always a **file**, never a command line: `--script "echo hi"` is refused at creation (write the command into `~/.hermes/scripts/hi.sh` and pass `hi.sh`). Scripts must resolve inside `$HERMES_HOME/scripts/` — relative names, absolute paths, and `~`-prefixed paths are accepted when the resolved target stays in that directory; paths that escape it are rejected. A Python `script` or `monitor_script` can also pin a user-managed venv (for packages the Hasu runtime doesn't carry) by passing `--interpreter ~/venvs/.../bin/python` at create/edit time — see [Using your own Python environment](../../guides/cron-script-only.md#using-your-own-python-environment). The Hermes-managed venv stays Hermes-owned; nothing is installed or restored automatically. The subprocess environment is sanitized (`_sanitize_subprocess_env`), so provider API credentials and other Hermes-managed secrets are **not** inherited by cron scripts.
+`.sh` / `.bash` files run under `bash` from `PATH` when available, otherwise `/bin/bash` (important on Windows Git Bash). Anything else runs under the current Python interpreter (`sys.executable`). `script` is always a **file**, never a command line: `--script "echo hi"` is refused at creation (write the command into `~/.hermes/scripts/hi.sh` and pass `hi.sh`). Scripts must resolve inside `$HERMES_HOME/scripts/` — relative names, absolute paths, and `~`-prefixed paths are accepted when the resolved target stays in that directory; paths that escape it are rejected. A Python `script` or `monitor_script` can also pin a user-managed venv (for packages the Haneka runtime doesn't carry) by passing `--interpreter ~/venvs/.../bin/python` at create/edit time — see [Using your own Python environment](../../guides/cron-script-only.md#using-your-own-python-environment). The Hermes-managed venv stays Hermes-owned; nothing is installed or restored automatically. The subprocess environment is sanitized (`_sanitize_subprocess_env`), so provider API credentials and other Hermes-managed secrets are **not** inherited by cron scripts.
 
 #### Giving a script a credential
 
@@ -1061,13 +1122,13 @@ The variable is forwarded into the script's environment with the **owning profil
 
 ### The agent sets these up for you
 
-The `cronjob_manage` tool's schema exposes `no_agent` to Hasu directly, so you can describe a watchdog in chat and let the agent wire it up:
+The `cronjob_manage` tool's schema exposes `no_agent` to Haneka directly, so you can describe a watchdog in chat and let the agent wire it up:
 
 ```text
 Ping me on Telegram if RAM is over 85%, every 5 minutes.
 ```
 
-Hasu will write the check script to `~/.hermes/scripts/` via `write_file`, then call:
+Haneka will write the check script to `~/.hermes/scripts/` via `write_file`, then call:
 
 ```python
 cronjob(action="create", schedule="every 5m",
@@ -1114,7 +1175,7 @@ cronjob(
 
 **How it works:**
 
-- When Job 2 fires, Hasu reads Job 1's most recent output from `~/.hermes/cron/output/{job1_id}/*.md`
+- When Job 2 fires, Haneka reads Job 1's most recent output from `~/.hermes/cron/output/{job1_id}/*.md`
 - That output is prepended to Job 2's prompt automatically
 - Job 2 doesn't need to hardcode "read this file" — it receives the content as context
 - The chain can be any length: Job 1 → Job 2 → Job 3 → ...
@@ -1174,7 +1235,7 @@ This is separate from `last_fire_error` (scheduler handoff) and `last_delivery_e
 Those fields can correctly be empty when the agent itself failed.
 
 For a connection failure, inspect the run document under `cron/output/<job_id>/` in the active
-Hasu home. Its `## Error` section includes the chained traceback, with credential patterns
+Haneka home. Its `## Error` section includes the chained traceback, with credential patterns
 and URL credentials redacted. The file uses the existing private output-file permissions;
 traceback locals are not captured. Delivery notices and `last_error` retain the concise error,
 not the full traceback. Review diagnostics before sharing: redaction is not a guarantee that
@@ -1381,13 +1442,13 @@ cronjob(action="create", name="weekly-news-summary",
         prompt="Summarize this week's AI news: ...")
 ```
 
-When `enabled_toolsets` is set on a job it wins; otherwise the `hermes tools` cron-platform config wins; otherwise Hasu falls back to the built-in defaults. If the cron-platform toolset config cannot be read at all (for example a malformed `platform_toolsets` block in `config.yaml`), the run fails with a recorded error instead of quietly running with every tool — check `hermes cron list` / `hermes cron doctor`. This matters for cost control: carrying `browser`, `delegation` into every tiny "fetch news" job bloats the tool-schema prompt on every LLM call.
+When `enabled_toolsets` is set on a job it wins; otherwise the `hermes tools` cron-platform config wins; otherwise Haneka falls back to the built-in defaults. If the cron-platform toolset config cannot be read at all (for example a malformed `platform_toolsets` block in `config.yaml`), the run fails with a recorded error instead of quietly running with every tool — check `hermes cron list` / `hermes cron doctor`. This matters for cost control: carrying `browser`, `delegation` into every tiny "fetch news" job bloats the tool-schema prompt on every LLM call.
 
 If the job drives a site you're logged into, the login has to be in place before the run — a scheduled tick has nobody to answer a prompt. [Scheduled and unattended runs](./browser.md#scheduled-and-unattended-runs) covers that setup.
 
 ### Skipping the agent entirely: `wakeAgent`
 
-If your cron job attaches a pre-check script (via `script=`), the script can decide at runtime whether Hasu should even invoke the agent. Emit a final stdout line of the form:
+If your cron job attaches a pre-check script (via `script=`), the script can decide at runtime whether Haneka should even invoke the agent. Emit a final stdout line of the form:
 
 ```text
 {"wakeAgent": false}
@@ -1484,7 +1545,7 @@ cronjob(action="create", name="summarize-new-msgs",
 The same pattern works for any data source you can query from a script — Postgres, an HTTP API, your own state store — without baking a SQL evaluator into the cron subsystem.
 
 :::tip
-Hasu's own `~/.hermes/state.db` is an internal schema that changes between releases. Don't query it from a pre-run gate — point at your own database or feed instead.
+Haneka's own `~/.hermes/state.db` is an internal schema that changes between releases. Don't query it from a pre-run gate — point at your own database or feed instead.
 :::
 
 Credit: this recipe set was prompted by @iankar8's exploration in [#2654](https://github.com/NousResearch/hermes-agent/pull/2654), which proposed adding sql/file/command triggers as a parallel mechanism. The `script` + `wakeAgent` gate already covers all three cases at $0, so the work landed as documentation instead.
@@ -1514,7 +1575,7 @@ Ask the agent to manage jobs through the `cronjob_manage` tool, `hermes cron edi
 
 If a hand edit leaves `jobs.json` malformed, the scheduler repairs it on the next load instead of stopping: entries in the `jobs` list that are not JSON objects are dropped, and a `repeat.completed` that is not a non-negative integer is reset to a valid count (0 when it can't be read). Each repair is logged as a warning (value types only, never contents).
 
-Jobs may store `model` and `provider` as `null`. When those fields are omitted, Hasu resolves them at execution time from the global configuration. They only appear in the job record when a per-job override is set.
+Jobs may store `model` and `provider` as `null`. When those fields are omitted, Haneka resolves them at execution time from the global configuration. They only appear in the job record when a per-job override is set.
 
 A per-job `base_url` override needs an explicit `provider`. For a provider with a stored key (a named custom provider or a built-in one), the override must have the same origin as that provider's configured endpoint: the same scheme, host and port. Another scheme, port or subdomain is refused, so the stored key is only ever sent where you configured it. A bare `provider: custom` takes any `base_url` that no stored key goes with. When a stored key matches the URL's hostname (for example `DEEPSEEK_API_KEY` for `api.deepseek.com`), the same rule applies: the `base_url` must have the origin of an endpoint you configured or of a built-in provider.
 

@@ -1,4 +1,4 @@
-"""Email platform adapter for the Hasu gateway: users talk to Hasu by sending email; IMAP (polled)
+"""Email platform adapter for the Haneka gateway: users talk to Haneka by sending email; IMAP (polled)
 receives, SMTP sends. Configured via EMAIL_* env vars or ``platforms.email`` in config.yaml (see website docs)."""
 
 import asyncio
@@ -878,7 +878,7 @@ class EmailAdapter(BasePlatformAdapter):
                    attach_empty_body: bool = False) -> tuple[MIMEMultipart, str, str]:
         """Build a threaded reply skeleton. Returns ``(msg, msg_id, subject)``."""
         msg, ctx = MIMEMultipart(), self._thread_context.get(to_addr, {})
-        subject = ctx.get("subject", "Hasu agent")
+        subject = ctx.get("subject", "Haneka Agent")
         if not subject.startswith("Re:"):
             subject = f"Re: {subject}"
         original_msg_id = reply_to_msg_id or ctx.get("message_id")
@@ -1000,7 +1000,7 @@ async def _standalone_send(pconfig, chat_id, message, *, thread_id=None, media_f
         return {"success": True, "platform": "email", "chat_id": chat_id}
     except Exception as e:
         try:
-            from tools.send_message_tool import _error as _e
+            from gateway.outbound.send import _error as _e
             return _e(f"Email send failed: {e}")
         except Exception:
             return send_error(f"Email send failed: {e}")
@@ -1027,13 +1027,13 @@ _SEND_TARGET_RE = re.compile(r"^\s*[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,
 
 
 def register(ctx) -> None:
-    """Plugin entry point — called by the Hasu plugin system."""
+    """Plugin entry point — called by the Haneka plugin system."""
     from . import gateway_env  # env -> GatewayConfig bridge (gateway.config_env)
     ctx.register_platform(
         target_ref_syntax_fn=regex_stripped_parser(_SEND_TARGET_RE),
         standalone_send=StandaloneSendPolicy(text_direct=True),
         name="email", label="Email", adapter_factory=EmailAdapter, check_fn=check_email_requirements, is_connected=_is_connected,
-        dashboard_description="Talk to Hasu through an IMAP/SMTP mailbox.",
+        dashboard_description="Talk to Haneka through an IMAP/SMTP mailbox.",
         docs_url="https://hermes-agent.nousresearch.com/docs/user-guide/messaging/",
         dashboard_env_vars=("EMAIL_ADDRESS", "EMAIL_PASSWORD", "EMAIL_IMAP_HOST", "EMAIL_SMTP_HOST"),
         dashboard_required_env=("EMAIL_ADDRESS", "EMAIL_PASSWORD", "EMAIL_IMAP_HOST", "EMAIL_SMTP_HOST"),

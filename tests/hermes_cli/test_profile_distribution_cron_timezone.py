@@ -29,7 +29,7 @@ PRE_MARKET = "0 9 * * 1-5"
 
 @pytest.fixture
 def operator_env(tmp_path, monkeypatch):
-    """An isolated Hasu root plus a frozen clock (Wed 2026-11-04 18:00 UTC)."""
+    """An isolated Haneka root plus a frozen clock (Wed 2026-11-04 18:00 UTC)."""
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
     (tmp_path / ".hermes").mkdir()
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / ".hermes"))

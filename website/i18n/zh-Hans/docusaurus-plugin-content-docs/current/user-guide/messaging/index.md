@@ -1,14 +1,14 @@
 ---
 sidebar_position: 1
 title: "消息网关"
-description: "通过 Telegram、Discord、Slack、WhatsApp、Signal、SMS、Email、Home Assistant、Mattermost、Matrix、DingTalk、Yuanbao、Microsoft Teams、LINE、Webhooks 或任何兼容 OpenAI 的前端与 Hasu 对话 — 架构与配置概览"
+description: "通过 Telegram、Discord、Slack、WhatsApp、Signal、SMS、Email、Home Assistant、Mattermost、Matrix、DingTalk、Yuanbao、Microsoft Teams、LINE、Webhooks 或任何兼容 OpenAI 的前端与 Haneka Agent 对话 — 架构与配置概览"
 ---
 
 # 消息网关
 
-通过 Telegram、Discord、Slack、WhatsApp、Signal、SMS、Email、Home Assistant、Mattermost、Matrix、DingTalk、Feishu/Lark、WeCom、Weixin、BlueBubbles（iMessage）、QQ、Yuanbao、Microsoft Teams、LINE、ntfy 或浏览器与 Hasu 对话。网关是一个单一后台进程，连接所有已配置的平台，管理会话，运行 cron 任务，并传递语音消息。
+通过 Telegram、Discord、Slack、WhatsApp、Signal、SMS、Email、Home Assistant、Mattermost、Matrix、DingTalk、Feishu/Lark、WeCom、Weixin、BlueBubbles（iMessage）、QQ、Yuanbao、Microsoft Teams、LINE、ntfy 或浏览器与 Haneka Agent 对话。网关是一个单一后台进程，连接所有已配置的平台，管理会话，运行 cron 任务，并传递语音消息。
 
-完整的语音功能集——包括 CLI 麦克风模式、消息中的语音回复以及 Discord 语音频道对话——请参阅 [Voice Mode](../features/voice-mode.md) 和 [Use Voice Mode with Hasu](../../guides/use-voice-mode-with-hermes.md)。
+完整的语音功能集——包括 CLI 麦克风模式、消息中的语音回复以及 Discord 语音频道对话——请参阅 [Voice Mode](../features/voice-mode.md) 和 [Use Voice Mode with Haneka Agent](../../guides/use-voice-mode-with-hermes.md)。
 
 ## 平台对比
 
@@ -25,13 +25,13 @@ description: "通过 Telegram、Discord、Slack、WhatsApp、Signal、SMS、Emai
 | Home Assistant（插件） | — | — | — | — | — | — | — |
 | Mattermost | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
 | Matrix | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| DingTalk | — | ✅ | ✅ | — | ✅ | — | ✅ |
-| Feishu/Lark | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| WeCom | ✅ | ✅ | ✅ | — | — | — | — |
-| WeCom Callback | — | — | — | — | — | — | — |
-| Weixin | ✅ | ✅ | ✅ | — | — | ✅ | ✅ |
+| DingTalk（Labs 插件） | — | ✅ | ✅ | — | ✅ | — | ✅ |
+| Feishu/Lark（插件） | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| WeCom（官方插件） | ✅ | ✅ | ✅ | — | — | — | — |
+| WeCom Callback（官方插件） | — | — | — | — | — | — | — |
+| Weixin（插件） | ✅ | ✅ | ✅ | — | — | ✅ | ✅ |
 | BlueBubbles | — | ✅ | ✅ | — | ✅ | ✅ | — |
-| QQ | ✅ | ✅ | ✅ | — | — | ✅ | — |
+| QQ（插件） | ✅ | ✅ | ✅ | — | — | ✅ | — |
 | Yuanbao（Labs 插件） | ✅ | ✅ | ✅ | — | — | ✅ | ✅ |
 | Microsoft Teams | — | ✅ | — | ✅ | — | ✅ | — |
 | LINE | — | ✅ | ✅ | — | — | ✅ | — |
@@ -43,7 +43,7 @@ description: "通过 Telegram、Discord、Slack、WhatsApp、Signal、SMS、Emai
 
 ```mermaid
 flowchart TB
-    subgraph Gateway["Hasu Gateway"]
+    subgraph Gateway["Haneka Agent Gateway"]
         subgraph Adapters["Platform adapters"]
             tg[Telegram]
             dc[Discord]
@@ -56,13 +56,13 @@ flowchart TB
             ha[Home Assistant]
             mm[Mattermost]
             mx[Matrix]
-            dt[DingTalk]
-    fs[Feishu/Lark]
+            dt["DingTalk (plugin)"]
+    fs["Feishu/Lark（插件）"]
     wc[WeCom]
     wcb[WeCom Callback]
-    wx[Weixin]
+    wx["Weixin (plugin)"]
     bb[BlueBubbles]
-    qq[QQ]
+    qq["QQ (plugin)"]
     yb["Yuanbao (plugin)"]
     ms[Microsoft Teams]
     api["API Server<br/>(OpenAI-compatible)"]
@@ -104,7 +104,7 @@ flowchart TB
 
 ## 有意静默令牌
 
-在群聊、hooks 和自动化流程中，Hasu 支持显式的静默令牌。若 agent 的最终回复恰好只是一个受支持的令牌，网关会抑制外发投递，不向聊天发送任何内容。
+在群聊、hooks 和自动化流程中，Haneka Agent 支持显式的静默令牌。若 agent 的最终回复恰好只是一个受支持的令牌，网关会抑制外发投递，不向聊天发送任何内容。
 
 支持的令牌：
 
@@ -116,7 +116,7 @@ flowchart TB
 
 空白与大小写会被规范化，但整条最终回复必须只是该令牌。像"没有变化时请用 `[SILENT]`"这样的句子会正常投递。
 
-静默只是投递层面的决定：Hasu 仍会把这条静默回复保存在会话记录中，因此对话依旧正常交替。失败的回合仍会以错误形式呈现；不会因为文本形似静默令牌而隐藏失败。
+静默只是投递层面的决定：Haneka Agent 仍会把这条静默回复保存在会话记录中，因此对话依旧正常交替。失败的回合仍会以错误形式呈现；不会因为文本形似静默令牌而隐藏失败。
 
 ## 快速配置
 
@@ -166,8 +166,8 @@ hermes gateway status --system         # 仅 Linux：显式检查系统服务
 | `/rollback [number]` | 列出或恢复文件系统检查点 |
 | `/bg <prompt>` | 在独立后台会话中运行 prompt（提示词） |
 | `/btw <question>` | 在不打断当前对话的情况下，就当前对话提出顺带问题 |
-| `/reload-mcp` | 从配置重新加载 MCP 服务器 |
-| `/update` | 将 Hasu agent 更新至最新版本 |
+| `/reload mcp` | 从配置重新加载 MCP 服务器 |
+| `/update` | 将 Haneka Agent 更新至最新版本 |
 | `/help` | 显示可用命令 |
 | `/<skill-name>` | 调用任意已安装的技能 |
 
@@ -285,7 +285,7 @@ display:
   busy_ack_enabled: true   # 设为 false 可完全抑制 ⚡/⏳/⏩ 聊天回复
 ```
 
-第一次在任意平台向繁忙的 agent 发送消息时，Hasu 会在繁忙确认中附加一行提示，说明该配置项（`"💡 First-time tip — …"`）。该提示每次安装只触发一次——由 `onboarding.seen.busy_input_prompt` 下的标志锁定。删除该键可再次看到提示。
+第一次在任意平台向繁忙的 agent 发送消息时，Haneka Agent 会在繁忙确认中附加一行提示，说明该配置项（`"💡 First-time tip — …"`）。该提示每次安装只触发一次——由 `onboarding.seen.busy_input_prompt` 下的标志锁定。删除该键可再次看到提示。
 
 如果你觉得繁忙确认消息过多——尤其是使用语音输入或快速连续发送消息时——可设置 `display.busy_ack_enabled: false`。你的输入仍会正常排队/引导/中断，只是聊天回复被静默。
 
@@ -316,7 +316,7 @@ display:
 /bg Check all servers in the cluster and report any that are down
 ```
 
-Hasu 立即确认：
+Haneka Agent 立即确认：
 
 ```
 🔄 Background task started: "Check all servers in the cluster..."
@@ -389,10 +389,10 @@ journalctl -u hermes-gateway -f
 
 笔记本和开发机使用用户服务。VPS 或无头主机（需要开机自动启动而不依赖 systemd linger）使用系统服务。
 
-除非你确实有此需要，否则避免同时安装用户和系统网关单元。Hasu 检测到两者同时存在时会发出警告，因为 start/stop/status 行为会变得不明确。
+除非你确实有此需要，否则避免同时安装用户和系统网关单元。Haneka Agent 检测到两者同时存在时会发出警告，因为 start/stop/status 行为会变得不明确。
 
 :::info 多个安装
-如果你在同一台机器上运行多个 Hasu 安装（使用不同的 `HERMES_HOME` 目录），每个安装都有自己的 systemd 服务名称。默认的 `~/.hermes` 使用 `hermes-gateway`；其他安装使用 `hermes-gateway-<hash>`。`hermes gateway` 命令会自动针对当前 `HERMES_HOME` 对应的正确服务。
+如果你在同一台机器上运行多个 Haneka Agent 安装（使用不同的 `HERMES_HOME` 目录），每个安装都有自己的 systemd 服务名称。默认的 `~/.hermes` 使用 `hermes-gateway`；其他安装使用 `hermes-gateway-<hash>`。`hermes gateway` 命令会自动针对当前 `HERMES_HOME` 对应的正确服务。
 :::
 
 ### macOS（launchd）
@@ -409,7 +409,7 @@ tail -f ~/.hermes/logs/gateway.log   # 查看日志
 
 - **PATH** — 安装时你的完整 shell PATH，并在前面添加了 venv `bin/` 和 `node_modules/.bin`。这确保用户安装的工具（Node.js、ffmpeg 等）可供网关子进程（如 WhatsApp 桥接）使用。
 - **VIRTUAL_ENV** — 指向 Python 虚拟环境，使工具能正确解析包。
-- **HERMES_HOME** — 将网关限定到你的 Hasu 安装。
+- **HERMES_HOME** — 将网关限定到你的 Haneka Agent 安装。
 
 :::tip 安装后 PATH 变更
 launchd plist 是静态的——如果你在配置网关后安装了新工具（例如通过 nvm 安装新版 Node.js，或通过 Homebrew 安装 ffmpeg），请重新运行 `hermes gateway install` 以捕获更新后的 PATH。网关会检测到过时的 plist 并自动重新加载。
@@ -437,13 +437,13 @@ launchd plist 是静态的——如果你在配置网关后安装了新工具（
 | Home Assistant（插件） | `hermes-homeassistant` | 完整工具 + HA 设备控制（ha_list_entities、ha_get_state、ha_call_service、ha_list_services），由插件目录中的 `homeassistant` 插件提供 |
 | Mattermost | `hermes-mattermost` | 完整工具，包括终端 |
 | Matrix | `hermes-matrix` | 完整工具，包括终端 |
-| DingTalk | `hermes-dingtalk` | 完整工具，包括终端 |
-| Feishu/Lark | `hermes-feishu` | 完整工具，包括终端 |
-| WeCom | `hermes-wecom` | 完整工具，包括终端 |
-| WeCom Callback | `hermes-wecom-callback` | 完整工具，包括终端 |
-| Weixin | `hermes-weixin` | 完整工具，包括终端 |
+| DingTalk（Labs 插件） | `hermes-dingtalk` | 完整工具，包括终端，由 `dingtalk` Hermes Labs 插件提供 |
+| Feishu/Lark（插件） | `hermes-feishu` | 完整工具 + 官方 `feishu` 插件提供的 `feishu_doc` / `feishu_drive` 文档评论工具 |
+| WeCom（官方插件） | `hermes-wecom` | 完整工具，包括终端，由 `wecom` 插件提供 |
+| WeCom Callback（官方插件） | `hermes-wecom-callback` | 完整工具，包括终端，由 `wecom` 插件提供 |
+| Weixin（插件） | `hermes-weixin` | 完整工具，包括终端，由官方 `weixin` 插件提供（默认安装） |
 | BlueBubbles | `hermes-bluebubbles` | 完整工具，包括终端 |
-| QQBot | `hermes-qqbot` | 完整工具，包括终端 |
+| QQBot（插件） | `hermes-qqbot` | 完整工具，包括终端，由默认安装的官方 `qqbot` 插件提供 |
 | Yuanbao（Labs 插件） | `hermes-yuanbao` | 完整工具，外加 `yuanbao` Hermes Labs 插件提供的 `yb_*` 群组/私聊/贴纸工具 |
 | Microsoft Teams | `hermes-teams` | 完整工具，包括终端 |
 | API Server | `hermes-api-server` | 完整工具（去除 `clarify`、`send_message`、`text_to_speech`——程序化访问没有交互用户） |
@@ -561,13 +561,13 @@ display:
 - [Home Assistant 集成](homeassistant.md)（插件目录）
 - [Mattermost 配置](mattermost.md)
 - [Matrix 配置](matrix.md)
-- [DingTalk 配置](dingtalk.md)
-- [Feishu/Lark 配置](feishu.md)
-- [WeCom 配置](wecom.md)
-- [WeCom Callback 配置](wecom-callback.md)
-- [Weixin 配置（微信）](weixin.md)
+- [DingTalk](dingtalk.md)（Hermes Labs 插件）
+- [Feishu/Lark](feishu.md)（官方插件）
+- [WeCom](wecom.md)（官方插件）
+- [WeCom Callback](wecom-callback.md)（官方插件）
+- [Weixin（微信）](weixin.md)（官方插件，默认安装）
 - [BlueBubbles 配置（iMessage）](bluebubbles.md)
-- [QQBot 配置](qqbot.md)
+- [QQ Bot](qqbot.md)（官方插件，默认安装）
 - [Yuanbao](yuanbao.md)（Hermes Labs 插件）
 - [Microsoft Teams 配置](teams.md)
 - [Teams 会议流水线](teams-meetings.md)

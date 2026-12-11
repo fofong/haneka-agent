@@ -3,8 +3,8 @@
  *
  * The reported bug: configuring a remote gateway persisted the dashboard
  * session token as PLAINTEXT into `connection.json` under the app's userData
- * dir (macOS `~/Library/Application Support/Hasu/connection.json`, Windows
- * `AppData\Roaming\Hasu\connection.json`). Anything that can read the file
+ * dir (macOS `~/Library/Application Support/Haneka/connection.json`, Windows
+ * `AppData\Roaming\Haneka\connection.json`). Anything that can read the file
  * — a backup, a sync client, another local process, a support bundle — got a
  * live gateway credential.
  *
@@ -26,7 +26,7 @@
  * satisfied by a "fix" that drops the token on the floor; (2) alone is
  * satisfied by the bug itself. So (2) is verified through the app's own
  * connection test against a fake gateway that records the
- * `X-Hasu-Session-Token` header it receives — a dropped or mangled token
+ * `X-Haneka-Session-Token` header it receives — a dropped or mangled token
  * cannot produce that header.
  *
  * (3) is orthogonal to (1) and invisible to it: safeStorage keeps the token
@@ -105,13 +105,13 @@ const STABLE_APP_NAME = 'HermesE2EAtRestStorage'
 
 interface FakeGateway {
   url: string
-  /** Every `X-Hasu-Session-Token` value the app has sent us. */
+  /** Every `X-Haneka-Session-Token` value the app has sent us. */
   sessionTokens: string[]
   close: () => Promise<void>
 }
 
 /**
- * A minimal stand-in for a remote Hasu gateway. It serves the public
+ * A minimal stand-in for a remote Haneka gateway. It serves the public
  * `/api/status` probe (which the desktop connection test hits first, with the
  * session token in a header) and refuses the WebSocket upgrade immediately so
  * the second leg of the connection test fails fast instead of burning the
@@ -365,7 +365,7 @@ interface SafeStorageCapability {
  * the `basic_text` backend, which encrypts with a hardcoded password — the
  * bytes on disk are not the plaintext, but they are not meaningfully
  * protected either. We record it rather than assert on it, because which
- * posture Hasu should take there (refuse to save vs. accept basic_text) is
+ * posture Haneka should take there (refuse to save vs. accept basic_text) is
  * a product decision, not something this test should silently ratify.
  */
 async function readSafeStorageCapability(app: ElectronApplication): Promise<SafeStorageCapability> {

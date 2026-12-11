@@ -405,7 +405,11 @@ def test_gateway_install_noninteractive_skips_legacy_unit_prompt(monkeypatch, tm
         "prompt_yes_no",
         lambda question, default=True: calls.append(("prompt", question)) or True,
     )
-    monkeypatch.setattr(gateway, "remove_legacy_hermes_units", lambda interactive=False: calls.append(("remove_legacy",)))
+    monkeypatch.setattr(
+        gateway,
+        "remove_legacy_hermes_units",
+        lambda interactive=False: calls.append(("remove_legacy",)) or (0, []),
+    )
     monkeypatch.setattr(gateway, "print_legacy_unit_warning", lambda: None)
 
     fake_path = tmp_path / "hermes-gateway.service"
@@ -719,7 +723,7 @@ class TestReapUnsupervisedGatewayOrphansMacOS:
 
     Regression guard: without the ``is_macos()`` exclusion of
     ``_get_service_pids()``, the reaper would SIGTERM the launchd-supervised
-    gateway every time Hasu Desktop opens (``hermes serve`` calls
+    gateway every time Haneka Desktop opens (``hermes serve`` calls
     ``_reap_unsupervised_gateway_orphans`` during startup).
     """
 
@@ -768,7 +772,7 @@ class TestReapUnsupervisedGatewayOrphansWindows:
 
     Regression guard: without the Windows exemption of the recorded healthy
     gateway PID (and its parent chain), the reaper would SIGTERM/SIGKILL a
-    Scheduled-Task-supervised gateway every time Hasu Desktop opens
+    Scheduled-Task-supervised gateway every time Haneka Desktop opens
     (``hermes serve`` calls ``_reap_unsupervised_gateway_orphans`` during
     startup). The Scheduled-Task bootstrap's argv matches the gateway scan,
     so it is reaped as an "orphan" — and when the bootstrap dies, the
@@ -1034,7 +1038,7 @@ def test_find_windows_gateway_services_ignores_task_scheduler_ancestor(monkeypat
     assert [(s.name, s.service_pid, s.gateway_pid) for s in owned] == [("gw", 2360, 18480)]
 
     # QueryServiceConfig unreadable to this user (hardened or malformed third-party service): not
-    # Hasu's, and never a reason to abort; a Hermes-NAMED service is settled without asking binpath.
+    # Haneka's, and never a reason to abort; a Hermes-NAMED service is settled without asking binpath.
     class UnreadableConfigService(FakeService):
         def __init__(self, name, error):
             super().__init__(name, "")
@@ -1134,18 +1138,27 @@ def test_service_commands_refuse_on_sealed_apt_termux(
     assert "Termux" in out
 
 
-@pytest.mark.parametrize("installed", [True, False])
-def test_install_if_missing_only_installs_when_no_service_exists(monkeypatch, installed):
+@pytest.mark.parametrize("installed, options", [(True, {}), (False, {}), (False, {"start_now": False})])
+def test_install_if_missing_only_installs_when_no_service_exists(monkeypatch, installed, options):
     """The installer's gateway stage runs after setup, which may have installed
-    the service already. --if-missing must not ask the install questions again."""
+    the service already. --if-missing must not ask the install questions again,
+    and install options it is given go to the explicit install path that honours them."""
+    from hermes_cli import gateway_setup_service
+
     installs = []
     monkeypatch.setattr(gateway, "is_managed", lambda: False)
     monkeypatch.setattr(gateway, "_is_service_installed", lambda: installed)
+    monkeypatch.setattr(gateway_setup_service, "_recorded_choice", lambda: None)
+    monkeypatch.setattr(gateway_setup_service, "_messaging_configured", lambda: True)
+    monkeypatch.setattr(gateway_setup_service, "ensure_gateway_service",
+                        lambda **kw: installs.append(kw) or True)
     monkeypatch.setattr(gateway, "_guard_named_profile_under_multiplexer", lambda force: None)
     monkeypatch.setattr(gateway, "_service_mgmt_blocked", lambda: False)
     monkeypatch.setattr(gateway, "_service_backend", lambda: "launchd")
-    monkeypatch.setattr(gateway, "launchd_install", lambda force, start_now, force_unit_path=False: installs.append(force))
+    monkeypatch.setattr(gateway, "launchd_install",
+                        lambda force, start_now, force_unit_path=False: installs.append({"start_now": start_now}))
 
-    gateway._cmd_install(SimpleNamespace(if_missing=True, force=False, system=False, run_as_user=None))
+    gateway._cmd_install(SimpleNamespace(if_missing=True, force=False, system=False, run_as_user=None, **options))
 
-    assert installs == ([] if installed else [False])
+    expected = [] if installed else [options or {"context": "setup", "interactive": True}]
+    assert installs == expected

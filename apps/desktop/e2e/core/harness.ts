@@ -15,12 +15,13 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-import { _electron, type ElectronApplication, expect, type Page } from '@playwright/test'
+import { _electron, type Browser, chromium, type ElectronApplication, expect, type Page, test } from '@playwright/test'
 
 import { resolveElectronBinary } from '../electron-binary'
 import { stopSandboxGatewayDaemons } from '../run-tmp-reaper'
 
 import { type ProcInfo, sandboxProcessesOf } from './process-census'
+import { type ScriptedProvider, startScriptedProvider } from './provider'
 
 export type { ProcInfo } from './process-census'
 
@@ -62,7 +63,7 @@ export function createCoreSandbox(label: string): CoreSandbox {
   // token` for GitHub credentials; with a sandbox HOME a real gh can block on
   // the desktop keyring for ~60 s, and a probe in flight at quit outlives the
   // backend (reported as a finding) — which would make the orphan census
-  // depend on the runner's keyring rather than on Hermes.
+  // depend on the runner's keyring rather than on Haneka Agent.
   const bin = path.join(root, 'bin')
   fs.mkdirSync(bin, { recursive: true })
   fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\necho "no oauth token found for github.com" >&2\nexit 1\n', {
@@ -89,7 +90,7 @@ export function createCoreSandbox(label: string): CoreSandbox {
 
 /**
  * Sandbox config: only the scripted provider. The approval prompts under test
- * come from Hasu's own detector.
+ * come from Haneka's own detector.
  */
 export function providerConfigYaml(providerUrl: string, extra = '', approvals: 'manual' | 'off' = 'off'): string {
   return `model:
@@ -202,14 +203,61 @@ export function webappLaunchLink(sandbox: CoreSandbox, profile?: string): string
   return link!
 }
 
+/** One Webapp journey: a sandbox gateway serving the built renderer to a fresh Chromium, the model scripted. */
+export async function withWebapp(
+  label: string,
+  body: (sandbox: CoreSandbox, provider: ScriptedProvider, browser: Browser) => Promise<void>
+) {
+  test.skip(process.platform !== 'linux', 'runs with the other Webapp journeys (Linux CI)')
+  expect(
+    fs.existsSync(path.join(DESKTOP_ROOT, 'dist-webapp', 'index.html')),
+    'the Webapp renderer is built (pnpm run build:webapp)'
+  ).toBe(true)
+
+  const provider = await startScriptedProvider()
+  const sandbox = createCoreSandbox(label)
+  writeProviderHome(sandbox.hermesHome, provider.url)
+  // todo_list is deferred behind tool_search by default; the scripted model calls it directly.
+  fs.appendFileSync(
+    path.join(sandbox.hermesHome, 'config.yaml'),
+    `\nwebapp:\n  enabled: true\n  port: ${await freePort()}\ntools:\n  tool_search:\n    defer: []\n`
+  )
+  let browser: Browser | null = null
+
+  try {
+    browser = await chromium.launch({ executablePath: process.env.HERMES_E2E_CHROMIUM || undefined })
+    await body(sandbox, provider, browser)
+  } finally {
+    await browser?.close().catch(() => undefined)
+
+    for (const proc of sandboxProcesses(sandbox)) {
+      try {
+        process.kill(proc.pid, 'SIGKILL')
+      } catch {
+        /* already gone */
+      }
+    }
+
+    await provider.close()
+    sandbox.cleanup()
+  }
+}
+
 export async function launchCoreApp(env: Record<string, string>): Promise<{ app: ElectronApplication; page: Page }> {
   if (!fs.existsSync(path.join(DESKTOP_ROOT, 'dist', 'electron-main.mjs'))) {
     throw new Error("Desktop dist not built: run 'pnpm run build' in apps/desktop first")
   }
 
+  // Select Ozone before launch; an entrypoint relaunch breaks Playwright's process attachment.
+  const args = [DESKTOP_ROOT, '--disable-gpu', '--no-sandbox']
+
+  if (process.platform === 'linux' && (env.WAYLAND_DISPLAY || env.XDG_SESSION_TYPE === 'wayland')) {
+    args.push(`--ozone-platform=${env.ELECTRON_OZONE_PLATFORM_HINT === 'x11' ? 'x11' : 'wayland'}`)
+  }
+
   const app = await _electron.launch({
     executablePath: resolveElectronBinary([DESKTOP_ROOT, REPO_ROOT]),
-    args: [DESKTOP_ROOT, '--disable-gpu', '--no-sandbox'],
+    args,
     env,
     cwd: DESKTOP_ROOT
   })

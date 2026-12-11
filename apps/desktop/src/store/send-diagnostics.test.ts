@@ -6,7 +6,7 @@ import {
   confirmSendDiagnostics,
   dismissSendDiagnostics,
   requestSendDiagnostics,
-  updateHasuReportDraft
+  updateHanekaReportDraft
 } from '@/store/send-diagnostics'
 
 function stubGateway(
@@ -50,25 +50,25 @@ describe('send-diagnostics store', () => {
     }
   })
 
-  it('HaSu reports use an explicit editable allowlist and never upload Haneka diagnostics', async () => {
+  it('Haneka reports use an explicit editable allowlist and never upload Haneka diagnostics', async () => {
     const gatewayRequest = vi.fn()
-    const submitHasuReport = vi.fn().mockResolvedValue({ reportId: 'report-123' })
+    const submitHanekaReport = vi.fn().mockResolvedValue({ reportId: 'report-123' })
     const original = window.hermesDesktop
     const originalUrl = window.location.href
     Object.defineProperty(window, 'hermesDesktop', {
       configurable: true,
-      value: { productVariant: 'hasu', submitHasuReport, getRecentLogs: vi.fn() }
+      value: { productVariant: 'hasu', submitHanekaReport, getRecentLogs: vi.fn() }
     })
     window.history.replaceState({}, '', '/?tab=model&page=delegation&key=private-value')
     const restoreGateway = stubGateway(gatewayRequest)
 
     try {
       requestSendDiagnostics('A local stack trace')
-      updateHasuReportDraft('reproduction', 'Open Settings')
-      updateHasuReportDraft('expected', 'Settings loads')
+      updateHanekaReportDraft('reproduction', 'Open Settings')
+      updateHanekaReportDraft('expected', 'Settings loads')
       await confirmSendDiagnostics()
 
-      expect(submitHasuReport).toHaveBeenCalledWith({
+      expect(submitHanekaReport).toHaveBeenCalledWith({
         actual: 'A local stack trace',
         expected: 'Settings loads',
         reproduction: 'Open Settings',

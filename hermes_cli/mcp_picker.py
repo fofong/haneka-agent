@@ -73,13 +73,13 @@ def _enable_disable(name: str, *, enable: bool) -> None:
     if not server:
         _say(f"  '{name}' is not installed.", Colors.RED)
         return
-    from tools.mcp_tool_common import write_mcp_server_enabled
+    from tools.mcp.common import write_mcp_server_enabled
     write_mcp_server_enabled(server, enable)
     cfg["mcp_servers"] = servers
     save_config(cfg)
     _say(
         f"  ✓ '{name}' {'enabled' if enable else 'disabled'}. "
-        "Start a new Hasu session for changes to take effect."
+        "Start a new Haneka session for changes to take effect."
     )
 
 
@@ -175,12 +175,12 @@ def _print_rows_text(rows: list[_Row]) -> None:
         print(f"  {_format_row(row)}")
     print()
     _say("  Install: hermes mcp install <name>    Picker: hermes mcp", Colors.DIM)
-    # Manifest-version warnings: the user's Hasu is too old to install everything listed.
+    # Manifest-version warnings: the user's Haneka is too old to install everything listed.
     future = [d for d in catalog_diagnostics() if d[1] == "future_manifest"]
     if future:
         print()
         for name, _, _msg in future:
-            _say(f"  ⚠ '{name}' requires a newer Hasu — run `hermes update` to install this entry.", Colors.YELLOW)
+            _say(f"  ⚠ '{name}' requires a newer Haneka — run `hermes update` to install this entry.", Colors.YELLOW)
         print()
     print()
 

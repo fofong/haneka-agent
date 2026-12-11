@@ -13,7 +13,7 @@ from hermes_cli.cli_output import (
     print_warning as _print_warning)
 from hermes_cli.config import get_env_value
 from hermes_cli.tools_config_cua import _cua_driver_install_ready, install_cua_driver
-from tools.transcription_common import DEFAULT_LOCAL_MODEL, STT_MODEL_CATALOG
+from speech.transcription.settings import DEFAULT_LOCAL_MODEL, STT_MODEL_CATALOG
 
 _LOCAL_STT_MODEL_SUMMARY = ", ".join(
     f"{model} (default)" if model == DEFAULT_LOCAL_MODEL else model for model in STT_MODEL_CATALOG["local"]
@@ -28,20 +28,20 @@ def _info_lines(*lines: str) -> None:
 
 def _ensure_browser_use_cli() -> None:
     """Confirm browser_exec's engine is runnable. It is browser-harness, a core dependency of
-    Hasu's own venv, so there is nothing to download; a miss means the venv needs a re-sync."""
+    Haneka's own venv, so there is nothing to download; a miss means the venv needs a re-sync."""
     from tools.browser_use_cli import _find_cli
 
     if _find_cli() is not None:
-        _print_success("    browser_exec ready (browser-harness, bundled with Hasu)")
+        _print_success("    browser_exec ready (browser-harness, bundled with Haneka)")
     else:
-        _print_warning("    browser-harness is missing from Hasu's Python environment")
+        _print_warning("    browser-harness is missing from Haneka's Python environment")
         _print_info("    Re-sync it with: hermes update")
 
 
 def _post_setup_lightpanda() -> None:
     # browser_exec spawns ``lightpanda serve`` and attaches over CDP. No Chromium needed.
     _ensure_browser_use_cli()
-    from tools.browser_lightpanda import LIGHTPANDA_INSTALL_HINT, find_lightpanda_binary
+    from browser.lightpanda import LIGHTPANDA_INSTALL_HINT, find_lightpanda_binary
 
     lightpanda_bin = find_lightpanda_binary()
     if lightpanda_bin:
@@ -50,11 +50,11 @@ def _post_setup_lightpanda() -> None:
         _print_warning("    lightpanda binary not found on PATH, ~/.lightpanda or ~/.local/bin")
         _print_info(f"    {LIGHTPANDA_INSTALL_HINT}")
         if os.name == "nt":
-            _print_info("    Lightpanda has no native Windows build; run Hasu under WSL2.")
+            _print_info("    Lightpanda has no native Windows build; run Haneka under WSL2.")
 
 
 def _post_setup_chromium() -> None:
-    """Local Browser row: browser_exec launches pm's Chromium. Termux (system Chromium) and the Hasu
+    """Local Browser row: browser_exec launches pm's Chromium. Termux (system Chromium) and the Haneka
     Docker image (its baked build) own their payloads, so a miss there is a hint, never a download."""
     import pm
     from hermes_cli.browser_runtime import BAKED_EXECUTABLE_FILE, chromium_executable, chromium_missing_hint
@@ -123,7 +123,7 @@ def _post_setup_python(spec: dict) -> None:
         _print_warning(f"    {label} install failed: {exc}")
         _info_lines("Retry with: hermes tools")
         return
-    _print_success(f"    {label} dependencies ready. Restart Hasu to use them.")
+    _print_success(f"    {label} dependencies ready. Restart Haneka to use them.")
     _info_lines(*spec["on_install"], *spec["always"])
 
 
@@ -224,7 +224,7 @@ def _post_setup_openai_codex() -> None:
 
 
 def _xai_credentials_ready() -> bool:
-    from hermes_cli.tools_config import _xai_credentials_present  # facade binding: tests patch it there
+    from tools.toolsets import _xai_credentials_present
     return _xai_credentials_present()
 
 
@@ -339,7 +339,7 @@ def _browser_harness_installed() -> bool:
 def _lightpanda_installed() -> bool:
     """True when a lightpanda binary is on PATH or in a known install dir."""
     try:
-        from tools.browser_lightpanda import find_lightpanda_binary
+        from browser.lightpanda import find_lightpanda_binary
         return find_lightpanda_binary() is not None
     except Exception:
         return False

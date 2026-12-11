@@ -1,8 +1,8 @@
 # Spotify
 
-Hasu 通过[插件目录](./plugins.md)中的官方 **`spotify` 插件**控制 Spotify——播放、队列、搜索、播放列表、已保存的曲目/专辑以及收听历史——基于 Spotify 官方 Web API 配合 PKCE OAuth 实现。该插件由 Nous Research 在 [NousResearch/hermes-official-plugins](https://github.com/NousResearch/hermes-official-plugins/tree/main/spotify) 维护，不属于 Hasu 核心。Token（令牌）存储在 `~/.hermes/auth.json` 中，遇到 401 时自动刷新；每台机器只需登录一次。
+Haneka 通过[插件目录](./plugins.md)中的官方 **`spotify` 插件**控制 Spotify——播放、队列、搜索、播放列表、已保存的曲目/专辑以及收听历史——基于 Spotify 官方 Web API 配合 PKCE OAuth 实现。该插件由 Nous Research 在 [NousResearch/hermes-official-plugins](https://github.com/NousResearch/hermes-official-plugins/tree/main/spotify) 维护，不属于 Haneka 核心。Token（令牌）存储在 `~/.hermes/auth.json` 中，遇到 401 时自动刷新；每台机器只需登录一次。
 
-与 Hasu 内置的 OAuth 集成不同，Spotify 要求每位用户自行注册一个轻量级开发者应用。Spotify 不允许第三方发布可供所有人使用的公共 OAuth 应用。整个过程大约需要两分钟，`hermes spotify login` 会全程引导你完成。
+与 Haneka 内置的 OAuth 集成不同，Spotify 要求每位用户自行注册一个轻量级开发者应用。Spotify 不允许第三方发布可供所有人使用的公共 OAuth 应用。整个过程大约需要两分钟，`hermes spotify login` 会全程引导你完成。
 
 ## 安装
 
@@ -19,7 +19,7 @@ hermes plugins install spotify
 ## 前提条件
 
 - 一个 Spotify 账号。**免费版**可使用搜索、播放列表、音乐库和活动工具。**Premium 版**才能使用播放控制（播放、暂停、跳曲、定位、音量、添加队列、切换设备）。
-- 已安装并运行 Hasu agent。
+- 已安装并运行 Haneka Agent。
 - 使用播放工具时：需要一个**活跃的 Spotify Connect 设备**——至少一台设备（手机、桌面端、网页播放器、音箱）上必须打开 Spotify 应用，Web API 才有对象可控制。若无活跃设备，将收到 `403 Forbidden` 并提示"no active device"；在任意设备上打开 Spotify 后重试即可。
 
 ## 设置
@@ -40,7 +40,7 @@ hermes spotify login
 
 7 个 Spotify 工具只有在登录后才会提供给 agent。
 
-若未设置 `HERMES_SPOTIFY_CLIENT_ID`，Hasu 会内联引导你完成应用注册：
+若未设置 `HERMES_SPOTIFY_CLIENT_ID`，Haneka 会内联引导你完成应用注册：
 
 1. 在浏览器中打开 `https://developer.spotify.com/dashboard`
 2. 打印需要粘贴到 Spotify "Create app" 表单中的确切值
@@ -57,16 +57,16 @@ hermes spotify login
 | 字段 | 值 |
 |-------|-------|
 | App name | 任意（例如 `hermes-agent`） |
-| App description | 任意（例如 `personal Hasu integration`） |
+| App description | 任意（例如 `personal Haneka integration`） |
 | Website | 留空 |
 | Redirect URI | `http://127.0.0.1:43827/spotify/callback` |
 | Which API/SDKs? | 勾选 **Web API** |
 
-同意条款并点击 **Save**。在下一页点击 **Settings** → 复制 **Client ID** 并粘贴到 Hasu 提示中。这是 Hasu 唯一需要的值——PKCE 不使用 client secret。
+同意条款并点击 **Save**。在下一页点击 **Settings** → 复制 **Client ID** 并粘贴到 Haneka 提示中。这是 Haneka 唯一需要的值——PKCE 不使用 client secret。
 
 ### 通过 SSH / 在无头环境中运行
 
-若设置了 `SSH_CLIENT` 或 `SSH_TTY`，Hasu 在向导和 OAuth 步骤中均会跳过自动打开浏览器。复制 Hasu 打印的 dashboard URL 和授权 URL，在本地机器的浏览器中打开，然后正常操作——本地 HTTP 监听器仍在远程主机的 `43827` 端口运行。你的笔记本浏览器无法直接访问远程回环地址，需要通过 SSH 本地端口转发：
+若设置了 `SSH_CLIENT` 或 `SSH_TTY`，Haneka 在向导和 OAuth 步骤中均会跳过自动打开浏览器。复制 Haneka 打印的 dashboard URL 和授权 URL，在本地机器的浏览器中打开，然后正常操作——本地 HTTP 监听器仍在远程主机的 `43827` 端口运行。你的笔记本浏览器无法直接访问远程回环地址，需要通过 SSH 本地端口转发：
 
 ```bash
 ssh -N -L 43827:127.0.0.1:43827 user@remote-host
@@ -80,7 +80,7 @@ ssh -N -L 43827:127.0.0.1:43827 user@remote-host
 hermes spotify status
 ```
 
-显示 token 是否存在以及 access token 的过期时间。刷新是自动的：当任何 Spotify API 调用返回 401 时，客户端会用 refresh token 换取新 token 并重试一次。Refresh token 在 Hasu 重启后仍然有效，只有在你的 Spotify 账号设置中撤销该应用，或运行 `hermes spotify logout` 后才需要重新认证。
+显示 token 是否存在以及 access token 的过期时间。刷新是自动的：当任何 Spotify API 调用返回 401 时，客户端会用 refresh token 换取新 token 并重试一次。Refresh token 在 Haneka 重启后仍然有效，只有在你的 Spotify 账号设置中撤销该应用，或运行 `hermes spotify logout` 后才需要重新认证。
 
 ## 使用方法
 
@@ -125,9 +125,9 @@ hermes spotify status
 
 ### Home Assistant 管理的音箱
 
-如果 Home Assistant 管理的音箱本身支持 Spotify Connect（例如 Sonos、Echo、Nest 或其他支持 Connect 的音箱），只要 Spotify 能识别它们，它们就会自动出现在 `spotify_devices list` 中。Hasu 不需要 Home Assistant ↔ Spotify 桥接——Spotify 原生处理设备路由。
+如果 Home Assistant 管理的音箱本身支持 Spotify Connect（例如 Sonos、Echo、Nest 或其他支持 Connect 的音箱），只要 Spotify 能识别它们，它们就会自动出现在 `spotify_devices list` 中。Haneka 不需要 Home Assistant ↔ Spotify 桥接——Spotify 原生处理设备路由。
 
-通过音箱的显示名称让 Hasu 切换播放（例如"transfer Spotify to the kitchen speaker"），或在脚本中调用 `spotify_devices list` 获取确切的 `device_id` 后传给 `spotify_devices transfer`。若音箱未出现，请在 Spotify 应用或音箱的 Spotify 集成中打开一次，让 Spotify 将其注册为活跃的 Connect 目标。
+通过音箱的显示名称让 Haneka 切换播放（例如"transfer Spotify to the kitchen speaker"），或在脚本中调用 `spotify_devices list` 获取确切的 `device_id` 后传给 `spotify_devices transfer`。若音箱未出现，请在 Spotify 应用或音箱的 Spotify 集成中打开一次，让 Spotify 将其注册为活跃的 Connect 目标。
 
 #### `spotify_queue`
 | 操作 | 用途 | 需要 Premium？ |
@@ -181,7 +181,7 @@ hermes spotify status
 
 ## 定时任务：Spotify + cron
 
-由于 Spotify 工具是普通的 Hasu 工具，在 Hasu 会话中运行的 cron 任务可以按任意计划触发播放，无需编写额外代码。
+由于 Spotify 工具是普通的 Haneka 工具，在 Haneka 会话中运行的 cron 任务可以按任意计划触发播放，无需编写额外代码。
 
 ### 早晨唤醒播放列表
 
@@ -193,7 +193,7 @@ hermes cron add \
 ```
 
 每个工作日早上 7 点发生的事情：
-1. Cron 启动一个无头 Hasu 会话。
+1. Cron 启动一个无头 Haneka 会话。
 2. Agent 读取 prompt（提示词），调用 `spotify_devices list` 按名称找到"kitchen speaker"，然后依次调用 `spotify_devices transfer` → `spotify_playback set_volume` → `spotify_playback set_shuffle` → `spotify_search` + `spotify_playback play`。
 3. 音乐在目标音箱上开始播放。总计：一个会话，几次工具调用，无需人工干预。
 
@@ -231,19 +231,19 @@ hermes spotify logout
 
 **`403 Forbidden — Premium required`** — 你使用的是免费账号，但尝试执行需要 Premium 的播放操作。请参阅上方的功能矩阵。
 
-**`get_currently_playing` 返回 `204 No Content`** — 当前所有设备上均无内容播放。这是 Spotify 的正常响应，不是错误；Hasu 将其呈现为说明性的空结果（`is_playing: false`）。
+**`get_currently_playing` 返回 `204 No Content`** — 当前所有设备上均无内容播放。这是 Spotify 的正常响应，不是错误；Haneka 将其呈现为说明性的空结果（`is_playing: false`）。
 
-**`INVALID_CLIENT: Invalid redirect URI`** — 你的 Spotify 应用设置中的 redirect URI 与 Hasu 使用的不匹配。默认值为 `http://127.0.0.1:43827/spotify/callback`。请将其添加到应用的允许 redirect URI 列表中，或在 `~/.hermes/.env` 中将 `HERMES_SPOTIFY_REDIRECT_URI` 设置为你注册的值。
+**`INVALID_CLIENT: Invalid redirect URI`** — 你的 Spotify 应用设置中的 redirect URI 与 Haneka 使用的不匹配。默认值为 `http://127.0.0.1:43827/spotify/callback`。请将其添加到应用的允许 redirect URI 列表中，或在 `~/.hermes/.env` 中将 `HERMES_SPOTIFY_REDIRECT_URI` 设置为你注册的值。
 
-**`429 Too Many Requests`** — Spotify 的速率限制。Hasu 会返回友好的错误提示；等待一分钟后重试。若持续出现，你可能在脚本中运行了紧密循环——Spotify 的配额大约每 30 秒重置一次。
+**`429 Too Many Requests`** — Spotify 的速率限制。Haneka 会返回友好的错误提示；等待一分钟后重试。若持续出现，你可能在脚本中运行了紧密循环——Spotify 的配额大约每 30 秒重置一次。
 
 **`401 Unauthorized` 持续出现** — 你的 refresh token 已被撤销（通常是因为你从账号中移除了该应用，或应用被删除）。重新运行 `hermes spotify login`。
 
-**向导未打开浏览器** — 若你通过 SSH 连接或在没有显示器的容器中运行，Hasu 会检测到并跳过自动打开。复制它打印的 dashboard URL 并手动打开。
+**向导未打开浏览器** — 若你通过 SSH 连接或在没有显示器的容器中运行，Haneka 会检测到并跳过自动打开。复制它打印的 dashboard URL 并手动打开。
 
 ## 进阶：自定义 scope
 
-默认情况下，Hasu 会请求所有已发布工具所需的 scope。若需限制访问权限，可覆盖默认值：
+默认情况下，Haneka 会请求所有已发布工具所需的 scope。若需限制访问权限，可覆盖默认值：
 
 ```bash
 hermes spotify login --scope "user-read-playback-state user-modify-playback-state playlist-read-private"

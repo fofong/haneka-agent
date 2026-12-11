@@ -204,7 +204,7 @@ def ensure_google_chat_deps() -> bool:
         return True
     from pm import InstallError, ensure_import
     # Request BOTH extras before surfacing a failure: a successful install raises
-    # InstallError("restart Hasu to activate…") for the first extra, and aborting
+    # InstallError("restart Haneka to activate…") for the first extra, and aborting
     # there would leave the second uninstalled — the restart would land back here.
     failures: list[InstallError] = []
     for extra in ("google", "google-chat"):
@@ -345,8 +345,9 @@ class _ThreadCountStore:
 
     def _save(self) -> None:
         """Atomic write; failure is non-fatal (in-memory counts stay consistent)."""
+        from hermes_constants import mkdir_under_hermes_home
         try:
-            self._path.parent.mkdir(parents=True, exist_ok=True)
+            mkdir_under_hermes_home(self._path.parent)  # a dead profile home: skipped, not recreated
             tmp = self._path.with_suffix(self._path.suffix + ".tmp")
             tmp.write_text(json.dumps(self._counts, separators=(",", ":")), encoding="utf-8")
             os.replace(tmp, self._path)
@@ -553,9 +554,10 @@ class GoogleChatAdapter(BasePlatformAdapter):
             return None
 
     def _save_cached_bot_id(self, bot_user_id: str) -> None:
+        from hermes_constants import mkdir_under_hermes_home
         try:
             path = self._bot_id_cache_path()
-            path.parent.mkdir(parents=True, exist_ok=True)
+            mkdir_under_hermes_home(path.parent)  # a dead profile home: skipped, not recreated
             path.write_text(json.dumps({"bot_user_id": bot_user_id}), encoding="utf-8")
         except OSError:
             logger.debug("[GoogleChat] Could not persist bot_user_id cache", exc_info=True)
@@ -1311,7 +1313,7 @@ class GoogleChatAdapter(BasePlatformAdapter):
         return SendResult(success=True, message_id=resp.get("name"))
 
     async def send_typing(self, chat_id: str, metadata: Any = None) -> None:
-        """Post a visible 'Hasu is thinking…' marker (Chat has no typing API); ``send()``
+        """Post a visible 'Haneka is thinking…' marker (Chat has no typing API); ``send()``
         PATCHes it with the reply, ``on_processing_complete`` reaps it otherwise. Created in
         the user's thread (patch cannot move it). ``_keep_typing`` wraps this in
         ``wait_for(timeout=1.5)``: a cancelled create would still land an unrecorded card and
@@ -1793,7 +1795,7 @@ def register(ctx) -> None:
     """Plugin entry point: registers the ``google_chat`` adapter with the platform registry."""
     ctx.register_platform(
         name="google_chat",
-        dashboard_description="Connect Hasu to Google Chat via Cloud Pub/Sub.",
+        dashboard_description="Connect Haneka to Google Chat via Cloud Pub/Sub.",
         docs_url="https://hermes-agent.nousresearch.com/docs/user-guide/messaging/google_chat",
         label="Google Chat",
         adapter_factory=lambda cfg: GoogleChatAdapter(cfg),
@@ -1821,7 +1823,7 @@ def register(ctx) -> None:
             "in your response. Native file attachments require the user to run /setup-files once in their own DM — "
             "until they do, file requests fall back to a text notice with the host path. Do NOT generate interactive "
             "Card v2 buttons — Google Chat interactivity is not yet supported by this gateway; ask for typed "
-            "confirmations instead. While you are generating a response, a 'Hasu is thinking…' marker message "
+            "confirmations instead. While you are generating a response, a 'Haneka is thinking…' marker message "
             "appears in the space and is deleted once your response is ready. You do NOT have access to Google "
             "Chat-specific APIs — you cannot search space history, list space members, or manage spaces. Do not "
             "promise to perform these actions; explain that you can only read messages sent directly to you and "

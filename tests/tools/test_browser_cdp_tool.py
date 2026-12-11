@@ -18,7 +18,7 @@ from websockets.asyncio.server import serve
 
 from tools import browser_cdp_tool
 import requests
-from tools import browser_session_cdp
+from browser import session_cdp as browser_session_cdp
 from tools import browser_url_policy
 from tools import browser_use_cli
 
@@ -218,7 +218,7 @@ class _FakeSupervisor:
 
 @pytest.fixture
 def fake_supervisor(monkeypatch):
-    from tools import browser_supervisor
+    from browser import supervisor as browser_supervisor
 
     loop = asyncio.new_event_loop()
     running = threading.Event()
@@ -728,7 +728,7 @@ LOCAL_TAB = "http://127.0.0.1:3000/"
     ("Target.createTarget", {"url": PUBLIC_PAGE}, True),
     ("Target.createTarget", {"url": "http://127.0.0.1:3000/admin"}, False),  # checked like Page.navigate
     ("Target.createTarget", {"url": PRIVATE_URL}, False),
-    ("Target.createTarget", {"url": "about:blank"}, True),  # a blank tab, as Hasu's own helpers open
+    ("Target.createTarget", {"url": "about:blank"}, True),  # a blank tab, as Haneka's own helpers open
     ("Target.createTarget", {"url": ""}, True),
     ("Target.createTarget", {}, True),
     ("Target.createTarget", {"url": "file:///etc/passwd"}, False),  # every other non-http scheme stays refused

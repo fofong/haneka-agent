@@ -90,7 +90,7 @@ test('normalizeRemoteHeaders keeps safe proxy headers and drops transport/auth h
       Cookie: { encoding: 'plain', value: 'a=b' },
       Host: { encoding: 'plain', value: 'example.com' },
       'X-Hermes-Session-Token': { encoding: 'plain', value: 'token' },
-      'X-Hasu-Session-Token': { encoding: 'plain', value: 'token' },
+      'X-Haneka-Session-Token': { encoding: 'plain', value: 'token' },
       'Bad Header': { encoding: 'plain', value: 'bad' },
       Empty: { encoding: 'plain', value: '' }
     }),

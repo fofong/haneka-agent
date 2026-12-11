@@ -1,210 +1,355 @@
-"""Conservative cache pruning keeps every shipped lock's exact dependency pins."""
-from pathlib import Path
+"""Tests for exact-to-lock uv cache pruning with ``[build-system].requires`` retention."""
+
+from __future__ import annotations
+
+from functools import partial
+import hashlib
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import threading
+import zipfile
 
 import pytest
 
-from pm.uv_cache_prune import lock_package_names, prune_uv_cache_to_lock
+from pm.uv_cache_prune import prune_uv_cache_to_lock
+
+REPO = Path(__file__).resolve().parents[2]
 
 
-def _lock(repo: Path, *pins: tuple[str, str]) -> None:
-    repo.mkdir(parents=True, exist_ok=True)
+def _write_wheel(
+    directory: Path,
+    dist: str,
+    version: str,
+    files: dict[str, str],
+    *,
+    requires_dist: tuple[str, ...] = (),
+) -> Path:
+    """Create a minimal PEP 427 pure-Python wheel in ``directory``."""
+    slug = dist.replace("-", "_")
+    wheel_path = directory / f"{slug}-{version}-py3-none-any.whl"
+    dist_info = f"{slug}-{version}.dist-info"
+    metadata_lines = [
+        "Metadata-Version: 2.1",
+        f"Name: {dist}",
+        f"Version: {version}",
+        *[f"Requires-Dist: {req}" for req in requires_dist],
+        "",
+    ]
+    wheel_meta = (
+        "Wheel-Version: 1.0\n"
+        "Generator: test\n"
+        "Root-Is-Purelib: true\n"
+        "Tag: py3-none-any\n"
+    )
+    with zipfile.ZipFile(wheel_path, "w") as archive:
+        for rel, body in files.items():
+            archive.writestr(rel, body)
+        archive.writestr(f"{dist_info}/METADATA", "\n".join(metadata_lines))
+        archive.writestr(f"{dist_info}/WHEEL", wheel_meta)
+        archive.writestr(f"{dist_info}/RECORD", "")
+    return wheel_path
+
+
+def test_prune_retains_build_system_requires_and_transitive_deps_but_not_extras(tmp_path):
+    """Build-backend packages (like ``wheel``) and their non-optional transitive deps survive
+    pruning even when absent from ``uv.lock``, while optional extras and stale pins are pruned."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
     (repo / "uv.lock").write_text(
-        "\n".join(f'[[package]]\nname = "{name}"\nversion = "{version}"\n' for name, version in pins),
+        '[[package]]\nname = "setuptools"\nversion = "84.1.0"\n',
+        encoding="utf-8",
+    )
+    (repo / "pyproject.toml").write_text(
+        "[build-system]\n"
+        'requires = ["setuptools==84.1.0", "wheel==0.48.0", "my_tool[ext]>=1.0"]\n'
+        'build-backend = "setuptools.build_meta"\n',
         encoding="utf-8",
     )
 
+    cache = tmp_path / "cache"
+    # Kept: in uv.lock
+    (cache / "archive-v0" / "b-st" / "setuptools-84.1.0.dist-info").mkdir(parents=True)
+    (cache / "archive-v0" / "b-st" / "setuptools-84.1.0.dist-info" / "METADATA").write_text(
+        'Metadata-Version: 2.1\nName: setuptools\nVersion: 84.1.0\n'
+        'Requires-Dist: pytest>=8; extra == "test"\n',
+        encoding="utf-8",
+    )
+    # Kept: direct [build-system].requires (absent from uv.lock) + its unconditional dep
+    (cache / "archive-v0" / "b-wh" / "wheel-0.48.0.dist-info").mkdir(parents=True)
+    (cache / "archive-v0" / "b-wh" / "wheel-0.48.0.dist-info" / "METADATA").write_text(
+        "Metadata-Version: 2.1\nName: wheel\nVersion: 0.48.0\n"
+        "Requires-Dist: packaging >= 24.0\n",
+        encoding="utf-8",
+    )
+    (cache / "archive-v0" / "b-pk" / "packaging-26.3.dist-info").mkdir(parents=True)
+    # Kept: explicitly requested extra [ext] on build-system requirement
+    (cache / "archive-v0" / "b-mt" / "my_tool-1.2.0.dist-info").mkdir(parents=True)
+    (cache / "archive-v0" / "b-mt" / "my_tool-1.2.0.dist-info" / "METADATA").write_text(
+        'Metadata-Version: 2.1\nName: my-tool\nVersion: 1.2.0\n'
+        'Requires-Dist: ext-helper>=1.0; extra == "ext"\n'
+        'Requires-Dist: unused-doc>=1.0; extra == "doc"\n',
+        encoding="utf-8",
+    )
+    (cache / "archive-v0" / "b-eh" / "ext_helper-1.0.0.dist-info").mkdir(parents=True)
+    # Pruned: unrequested extra deps + stale unrelated package
+    (cache / "archive-v0" / "b-pt" / "pytest-8.3.0.dist-info").mkdir(parents=True)
+    (cache / "archive-v0" / "b-ud" / "unused_doc-1.0.0.dist-info").mkdir(parents=True)
+    (cache / "archive-v0" / "b-st2" / "stale_pkg-0.1.0.dist-info").mkdir(parents=True)
 
-def _archive(cache: Path, bucket: str, name: str, version: str) -> Path:
-    root = cache / "archive-v0" / bucket
-    info = root / f"{name}-{version}.dist-info"
-    info.mkdir(parents=True)
-    (info / "METADATA").write_text(f"Name: {name}\nVersion: {version}\n", encoding="utf-8")
-    (root / "module.py").write_text("VALUE = 'cached'\n", encoding="utf-8")
-    return root
+    for pkg in ("setuptools", "wheel", "packaging", "my-tool", "ext-helper", "pytest", "unused-doc", "stale-pkg"):
+        (cache / "wheels-v7" / "pypi" / pkg).mkdir(parents=True)
 
+    pruned = prune_uv_cache_to_lock(cache, repo)
 
-def test_prunes_an_obsolete_version_of_a_still_locked_distribution(tmp_path):
-    repo, cache = tmp_path / "repo", tmp_path / "cache"
-    _lock(repo, ("same-name", "2.0"))
-    stale = _archive(cache, "old", "same_name", "1.0")
-    current = _archive(cache, "current", "same_name", "2.0")
-
-    assert prune_uv_cache_to_lock(cache, repo) == 1
-    assert not stale.exists()
-    assert (current / "module.py").is_file()
-
-
-def test_counterexample_name_only_pruning_retains_the_obsolete_version(tmp_path):
-    repo, cache = tmp_path / "repo", tmp_path / "cache"
-    _lock(repo, ("same-name", "2.0"))
-    stale = _archive(cache, "old", "same_name", "1.0")
-
-    # The former policy retains every version as soon as its name is locked.
-    assert "same-name" in lock_package_names(repo)
-    assert stale.is_dir()
-
-
-def test_keeps_the_independent_pm_locks_differing_pin(tmp_path):
-    repo, cache = tmp_path / "repo", tmp_path / "cache"
-    _lock(repo, ("shared", "2.0"))
-    _lock(repo / "pm", ("shared", "1.0"), ("manager-only", "3.0"))
-    app = _archive(cache, "app", "shared", "2.0")
-    pm = _archive(cache, "pm", "shared", "1.0")
-    pm_only = _archive(cache, "pm-only", "manager_only", "3.0")
-    stale = _archive(cache, "stale", "shared", "0.9")
-
-    prune_uv_cache_to_lock(cache, repo)
-
-    assert app.is_dir()
-    assert pm.is_dir()
-    assert pm_only.is_dir()
-    assert not stale.exists()
-    # Existing callers keep the original core-lock name helper's contract.
-    assert lock_package_names(repo) == {"shared"}
+    assert pruned == 6  # 3 archive buckets + 3 wheels-v7/pypi dirs
+    for kept_bucket in ("b-st", "b-wh", "b-pk", "b-mt", "b-eh"):
+        assert (cache / "archive-v0" / kept_bucket).is_dir()
+    for kept_wheel in ("setuptools", "wheel", "packaging", "my-tool", "ext-helper"):
+        assert (cache / "wheels-v7" / "pypi" / kept_wheel).is_dir()
+    for gone_bucket in ("b-pt", "b-ud", "b-st2"):
+        assert not (cache / "archive-v0" / gone_bucket).exists()
+    for gone_wheel in ("pytest", "unused-doc", "stale-pkg"):
+        assert not (cache / "wheels-v7" / "pypi" / gone_wheel).exists()
 
 
-@pytest.mark.parametrize("project", ["pyproject.toml", "pm/pyproject.toml"])
-def test_keeps_exact_build_system_requirements_outside_the_locks(tmp_path, project):
-    repo, cache = tmp_path / "repo", tmp_path / "cache"
-    _lock(repo, ("builder", "2.0"))
-    config = repo / project
-    config.parent.mkdir(parents=True, exist_ok=True)
-    config.write_text(
-        '[build-system]\nrequires = ["builder==1.0", "build-only==3.0"]\n', encoding="utf-8")
-    locked = _archive(cache, "locked", "builder", "2.0")
-    build = _archive(cache, "build", "builder", "1.0")
-    build_only = _archive(cache, "build-only", "build_only", "3.0")
-    stale = _archive(cache, "stale", "builder", "0.9")
-
-    prune_uv_cache_to_lock(cache, repo)
-
-    assert locked.is_dir()
-    assert build.is_dir()
-    assert build_only.is_dir()
-    assert not stale.exists()
+def _backend_cache(tmp_path: Path, requires_dist: str, requirement: str = "backend[ext]==1.0") -> tuple[Path, Path]:
+    """A repo whose only build requirement, *requirement*, names ``helper`` under *requires_dist*."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "uv.lock").write_text('[[package]]\nname = "runtime"\nversion = "1.0"\n', encoding="utf-8")
+    (repo / "pyproject.toml").write_text(f'[build-system]\nrequires = ["{requirement}"]\n', encoding="utf-8")
+    cache = tmp_path / "cache"
+    backend = cache / "archive-v0" / "b-backend" / "backend-1.0.dist-info"
+    backend.mkdir(parents=True)
+    (backend / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: backend\nVersion: 1.0\nRequires-Dist: helper>=1; {requires_dist}\n",
+        encoding="utf-8")
+    (cache / "archive-v0" / "b-helper" / "helper-1.0.dist-info").mkdir(parents=True)
+    return repo, cache
 
 
-@pytest.mark.parametrize("dist,locked", [("ruamel.yaml", "ruamel-yaml"), ("Jaraco.Classes", "jaraco_classes")])
-def test_normalizes_dotted_names_and_equivalent_versions(tmp_path, dist, locked):
-    repo, cache = tmp_path / "repo", tmp_path / "cache"
-    _lock(repo, (locked, "2.0"))
-    current = _archive(cache, "current", dist, "2.0.0")
-    stale = _archive(cache, "old", dist, "1.0")
-
-    prune_uv_cache_to_lock(cache, repo)
-
-    assert current.is_dir()
-    assert not stale.exists()
-
-
-@pytest.mark.parametrize("layout", ["no-marker", "invalid-version", "multiple-markers", "conflicting-metadata", "partial-metadata"])
-def test_unknown_archive_metadata_is_preserved(tmp_path, layout):
-    repo, cache = tmp_path / "repo", tmp_path / "cache"
-    _lock(repo, ("known", "2.0"))
-    version = "1.broken" if layout == "invalid-version" else "1.0"
-    bucket = _archive(cache, "unknown", "unknown", version)
-    info = bucket / f"unknown-{version}.dist-info"
-    if layout == "no-marker":
-        info.rename(bucket / "future-metadata-layout")
-    elif layout == "multiple-markers":
-        (bucket / "known-2.0.dist-info").mkdir()
-    elif layout == "conflicting-metadata":
-        (info / "METADATA").write_text("Name: known\nVersion: 2.0\n", encoding="utf-8")
-    elif layout == "partial-metadata":
-        (info / "METADATA").write_text("Name: unknown\n", encoding="utf-8")
+@pytest.mark.parametrize("marker, kept", [
+    ('extra != "test"', True),  # holds with no extra
+    ('sys_platform == "win32" or extra == "test"', True),  # another target may need it
+    ('extra == "ext"', True),  # the build requirement asks for [ext]
+    ('(extra == "test" or extra == "ext") and os_name == "nt"', True),
+    ('python_version ~= "3.11"', True),  # unparseable here: kept, the prune fails open
+    ('extra == "test"', False),
+    ('sys_platform != "cygwin" and extra == "check"', False),
+    ('extra == "test" or extra == "doc"', False),
+])
+def test_prune_keeps_a_build_dependency_unless_its_marker_needs_an_unrequested_extra(tmp_path, marker, kept):
+    """Greptile on #161256: a regex that only matched ``extra == '...'`` dropped dependencies whose
+    marker holds without one, and an offline editable rebuild then could not install the backend."""
+    repo, cache = _backend_cache(tmp_path, marker)
 
     prune_uv_cache_to_lock(cache, repo)
 
-    assert (bucket / "module.py").is_file()
+    assert (cache / "archive-v0" / "b-helper").is_dir() is kept
+    assert (cache / "archive-v0" / "b-backend").is_dir()
 
 
-@pytest.mark.platforms("posix")
-@pytest.mark.parametrize("index", ["wheels-v7/pypi/pkg", "wheels-v7/url/hash/pkg", "sdists-v10/git/hash/revision"])
-def test_pruning_invalidates_only_stale_wheel_pointers(tmp_path, index):
-    repo, cache = tmp_path / "repo", tmp_path / "cache"
-    _lock(repo, ("pkg", "2.0"))
-    stale = _archive(cache, "old", "pkg", "1.0")
-    current = _archive(cache, "current", "pkg", "2.0")
-    pointers = cache / index
-    pointers.mkdir(parents=True)
-    old_link, current_link = pointers / "1.0-py3-none-any", pointers / "2.0-py3-none-any"
-    old_link.symlink_to(os.path.relpath(stale, pointers), target_is_directory=True)
-    current_link.symlink_to(os.path.relpath(current, pointers), target_is_directory=True)
-    stale_http = old_link.with_name(old_link.name + ".http")
-    current_http = current_link.with_name(current_link.name + ".http")
-    stale_http.write_bytes(b"old HTTP cache pointer")
-    current_http.write_bytes(b"current HTTP cache pointer")
-    unknown = pointers / "future-format.msgpack"
-    unknown.write_bytes(b"unknown layout stays conservative")
+def test_prune_reads_a_bom_prefixed_pyproject(tmp_path):
+    """PM's other pyproject readers decode utf-8-sig; a BOM must not fail ``--exact-lock`` here."""
+    repo, cache = _backend_cache(tmp_path, 'extra == "ext"')
+    pyproject = repo / "pyproject.toml"
+    pyproject.write_bytes(b"\xef\xbb\xbf" + pyproject.read_bytes())
 
     prune_uv_cache_to_lock(cache, repo)
 
-    assert not stale.exists()
-    assert not old_link.is_symlink()
-    assert not stale_http.exists()
-    assert current_link.resolve() == current
-    assert current_http.read_bytes() == b"current HTTP cache pointer"
-    assert unknown.is_file()
-    assert prune_uv_cache_to_lock(cache, repo) == 0
+    assert (cache / "archive-v0" / "b-backend").is_dir()
+    assert (cache / "archive-v0" / "b-helper").is_dir()
 
 
-@pytest.mark.parametrize("requirement", ["builder>=1,<3", "builder==1.*", "builder @ https://example.invalid/builder.whl"])
-def test_unresolved_build_requirements_keep_all_cached_versions(tmp_path, requirement):
-    repo, cache = tmp_path / "repo", tmp_path / "cache"
-    _lock(repo, ("builder", "2.0"))
-    (repo / "pyproject.toml").write_text(
-        f'[build-system]\nrequires = ["{requirement}"]\n', encoding="utf-8")
-    candidate = _archive(cache, "candidate", "builder", "1.0")
-
-    prune_uv_cache_to_lock(cache, repo)
-
-    assert candidate.is_dir()
-
-
-@pytest.mark.platforms("posix")
-@pytest.mark.parametrize("linked", ["archive-v0", "wheels-v7", "wheels-v7/pypi", "sdists-v10"])
-def test_pruning_never_follows_cache_directory_links_into_the_provider(tmp_path, linked):
-    repo, cache, provider = tmp_path / "repo", tmp_path / "cache", tmp_path / "provider"
-    _lock(repo, ("keep", "2.0"))
-    _archive(provider, "old", "obsolete", "1.0")
-    (provider / "pypi/obsolete").mkdir(parents=True)
-    (provider / "pypi/obsolete/payload").write_bytes(b"provider bytes")
-    (provider / "dangling").symlink_to("missing")
-    before = {str(p.relative_to(provider)): os.readlink(p) if p.is_symlink() else p.read_bytes()
-              for p in provider.rglob("*") if p.is_file() or p.is_symlink()}
-    target = provider / "archive-v0" if linked == "archive-v0" else provider
-    link = cache / linked
-    link.parent.mkdir(parents=True, exist_ok=True)
-    link.symlink_to(target, target_is_directory=True)
-
-    assert prune_uv_cache_to_lock(cache, repo) == 0
-
-    after = {str(p.relative_to(provider)): os.readlink(p) if p.is_symlink() else p.read_bytes()
-             for p in provider.rglob("*") if p.is_file() or p.is_symlink()}
-    assert after == before
-
-
-@pytest.mark.parametrize("index", ["sdists-v9/pypi/pkg/hash/revision", "sdists-v10/git/hash/revision/settings"])
-def test_prunes_obsolete_built_wheels_without_dropping_required_wheels(tmp_path, index):
-    from tests.pm._fixtures import _wheel
-
-    repo, cache = tmp_path / "repo", tmp_path / "cache"
-    _lock(repo, ("pkg", "2.0"))
-    shard = cache / index
-    shard.mkdir(parents=True)
-    (shard / "metadata.msgpack").write_bytes(b"uv wheel metadata")
-    stale = _wheel(shard, "pkg", "1.0")
-    current = _wheel(shard, "pkg", "2.0")
-    unknown = shard / "unknown-format.whl"
-    unknown.write_bytes(b"unknown future wheel layout")
-    data = shard / "src/pkg-1.0-py3-none-any.whl"
-    data.parent.mkdir()
-    data.write_bytes(stale.read_bytes())
+@pytest.mark.parametrize("requirement, old_deps_kept", [
+    ("backend==2.0", False),
+    ("backend (==2.0)", False),
+    ("backend==2.0; python_version >= '3.8'", False),
+    ("backend>=1", True),  # a range reads every cached version: no PEP 440 matching here
+    ("backend==3.0", True),  # a pin with no cached match does too: the prune fails open
+])
+def test_prune_reads_a_pinned_build_dependency_from_its_own_cached_version(tmp_path, requirement, old_deps_kept):
+    """Greptile on #161256: a cache restored across a backend bump holds both versions, and the
+    old one's dependencies outlived the bump. ``helper==1.0`` checks the same for a transitive pin."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "uv.lock").write_text('[[package]]\nname = "runtime"\nversion = "1.0"\n', encoding="utf-8")
+    (repo / "pyproject.toml").write_text(f'[build-system]\nrequires = ["{requirement}"]\n', encoding="utf-8")
+    cache = tmp_path / "cache"
+    dists = {
+        "b-new": ("backend-2.0.dist-info", "helper==1.0"),
+        "b-local": ("backend-2.0+vendor.dist-info", "vendor-helper"),  # ==2.0 admits it, so uv may pick it
+        "b-vendor-helper": ("vendor_helper-1.0.dist-info",),
+        "b-old": ("backend-1.0.dist-info", "old-helper", "helper==1.0"),
+        "b-old-helper": ("old_helper-1.0.dist-info",),
+        "b-helper": ("helper-1.0.dist-info",),
+        "b-helper-old": ("helper-0.9.dist-info", "older-helper"),
+        "b-older-helper": ("older_helper-1.0.dist-info",),
+    }
+    for bucket, (dist_info, *requires) in dists.items():
+        path = cache / "archive-v0" / bucket / dist_info
+        path.mkdir(parents=True)
+        path.joinpath("METADATA").write_text(
+            "Metadata-Version: 2.1\n" + "".join(f"Requires-Dist: {req}\n" for req in requires), encoding="utf-8")
 
     prune_uv_cache_to_lock(cache, repo)
 
-    assert not stale.exists()
-    assert current.is_file()
-    assert unknown.is_file()
-    assert data.is_file(), "a package-data wheel inside an sdist source is not a cache artifact"
+    assert (cache / "archive-v0" / "b-old-helper").is_dir() is old_deps_kept
+    assert not (cache / "archive-v0" / "b-older-helper").exists()
+    assert (cache / "archive-v0" / "b-vendor-helper").is_dir()
+    for bucket in ("b-new", "b-local", "b-old", "b-helper", "b-helper-old"):  # every version of a kept name stays
+        assert (cache / "archive-v0" / bucket).is_dir()
+
+
+def test_a_pin_with_only_a_local_build_matching_still_reads_every_cached_version(tmp_path):
+    """``==2.0`` also admits ``2.0.0``, which no string match finds; a cached ``2.0+vendor`` must
+    not narrow the read to itself and prune what ``2.0.0`` needs (Sol S7 on #161256)."""
+    repo, cache = _backend_cache(tmp_path, 'extra == "test"', requirement="backend==2.0")
+    shutil.rmtree(cache / "archive-v0" / "b-backend")
+    for bucket, dist_info, dep in (("b-padded", "backend-2.0.0.dist-info", "padded-helper"),
+                                   ("b-local", "backend-2.0+vendor.dist-info", "vendor-helper")):
+        (cache / "archive-v0" / bucket / dist_info).mkdir(parents=True)
+        (cache / "archive-v0" / bucket / dist_info / "METADATA").write_text(f"Requires-Dist: {dep}\n", encoding="utf-8")
+        (cache / "archive-v0" / f"b-{dep}" / f"{dep.replace('-', '_')}-1.0.dist-info").mkdir(parents=True)
+
+    prune_uv_cache_to_lock(cache, repo)
+
+    assert (cache / "archive-v0" / "b-padded-helper").is_dir()
+    assert (cache / "archive-v0" / "b-vendor-helper").is_dir()
+
+
+def test_exact_lock_prune_runs_without_third_party_packages(tmp_path):
+    """CI's setup-pm post step runs ``pm.build_env --exact-lock`` from PM's empty command venv, so
+    the prune and its marker reading must import nothing outside the standard library."""
+    repo, cache = _backend_cache(tmp_path, 'os_name == "nt" or extra == "test"', requirement="backend==1.0")
+    stray = cache / "archive-v0" / "b-stray" / "stray-1.0.dist-info"
+    stray.mkdir(parents=True)
+
+    result = subprocess.run(
+        [sys.executable, "-S", "-m", "pm.build_env", "--exact-lock", "--cache", str(cache), "--lock-source", str(repo)],
+        cwd=REPO, capture_output=True, text=True, timeout=60, check=False,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (cache / "archive-v0" / "b-helper").is_dir()
+    assert not stray.parent.exists()
+
+
+def test_pruned_cache_supports_offline_editable_sync_with_build_backend_not_in_lock(tmp_path):
+    """End-to-end with real ``uv``: an editable project whose ``[build-system].requires``
+    package (and its transitive helper) are absent from ``uv.lock`` still rebuilds offline
+    after ``prune_uv_cache_to_lock``."""
+    uv = shutil.which("uv")
+    assert uv, "requires uv on PATH"
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    helper_whl = _write_wheel(
+        dist,
+        "mini-helper",
+        "1.0.0",
+        {"mini_helper.py": "TAG = 'from-helper'\n"},
+    )
+    backend_code = (
+        "import os, zipfile\n"
+        "import mini_helper\n"
+        "def build_editable(wheel_directory, config_settings=None, metadata_directory=None):\n"
+        "    name = 'editable_app-0.1.0-py3-none-any.whl'\n"
+        "    with zipfile.ZipFile(os.path.join(wheel_directory, name), 'w') as zf:\n"
+        "        zf.writestr('editable_app.pth', os.getcwd() + '\\n')\n"
+        "        zf.writestr('editable_app-0.1.0.dist-info/METADATA',\n"
+        "                    'Metadata-Version: 2.1\\nName: editable-app\\nVersion: 0.1.0\\n')\n"
+        "        zf.writestr('editable_app-0.1.0.dist-info/WHEEL',\n"
+        "                    'Wheel-Version: 1.0\\nGenerator: mini\\nRoot-Is-Purelib: true\\nTag: py3-none-any\\n')\n"
+        "        zf.writestr('editable_app-0.1.0.dist-info/RECORD', '')\n"
+        "    return name\n"
+        "build_wheel = build_editable\n"
+    )
+    backend_whl = _write_wheel(
+        dist,
+        "mini-backend",
+        "1.0.0",
+        {"mini_backend.py": backend_code},
+        requires_dist=("mini-helper==1.0.0",),
+    )
+    runtime_whl = _write_wheel(
+        dist,
+        "runtime-dep",
+        "1.0.0",
+        {"runtime_dep.py": "VALUE = 42\n"},
+    )
+    for pkg_name, whl in (
+        ("mini-helper", helper_whl),
+        ("mini-backend", backend_whl),
+        ("runtime-dep", runtime_whl),
+    ):
+        idx = dist / "simple" / pkg_name
+        idx.mkdir(parents=True)
+        digest = hashlib.sha256(whl.read_bytes()).hexdigest()
+        (idx / "index.html").write_text(
+            f'<a href="../../{whl.name}#sha256={digest}">{whl.name}</a>',
+            encoding="utf-8",
+        )
+
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "pyproject.toml").write_text(
+        "[build-system]\n"
+        'requires = ["mini-backend==1.0.0"]\n'
+        'build-backend = "mini_backend"\n'
+        "[project]\n"
+        'name = "editable-app"\n'
+        'version = "0.1.0"\n'
+        'requires-python = ">=3.11"\n'
+        'dependencies = ["runtime-dep==1.0.0"]\n',
+        encoding="utf-8",
+    )
+    (project / "editable_app.py").write_text("APP_OK = True\n", encoding="utf-8")
+
+    cache = tmp_path / "uv-cache"
+    env = {**os.environ, "UV_CACHE_DIR": str(cache), "UV_NO_CONFIG": "1", "UV_PYTHON_DOWNLOADS": "never"}
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(dist)))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    index_url = f"http://127.0.0.1:{server.server_port}/simple"
+    try:
+        locked = subprocess.run(
+            [uv, "lock", "--python", sys.executable, "--index-url", index_url],
+            env=env, cwd=project, capture_output=True, text=True, timeout=60, check=False,
+        )
+        assert locked.returncode == 0, locked.stderr
+        lock_text = (project / "uv.lock").read_text(encoding="utf-8")
+        assert 'name = "mini-backend"' not in lock_text
+        assert 'name = "mini-helper"' not in lock_text
+
+        warmed = subprocess.run(
+            [uv, "sync", "--python", sys.executable, "--frozen", "--index-url", index_url],
+            env=env, cwd=project, capture_output=True, text=True, timeout=60, check=False,
+        )
+        assert warmed.returncode == 0, warmed.stderr
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+    # Prune the cache as bundle staging does, then rebuild from a fresh workspace path
+    # (as Venv.apply does in environments/<gen>/workspace) so uv must invoke the build backend.
+    prune_uv_cache_to_lock(cache, project)
+    rebuild_workspace = tmp_path / "rebuild-workspace"
+    shutil.copytree(project, rebuild_workspace, ignore=shutil.ignore_patterns(".venv"))
+
+    rebuilt = subprocess.run(
+        [uv, "sync", "--python", sys.executable, "--frozen", "--offline", "--index-url", index_url],
+        env=env, cwd=rebuild_workspace, capture_output=True, text=True, timeout=60, check=False,
+    )
+    assert rebuilt.returncode == 0, rebuilt.stderr
+    py = rebuild_workspace / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    probe = subprocess.run(
+        [str(py), "-I", "-c", "import editable_app, runtime_dep; print(editable_app.APP_OK, runtime_dep.VALUE)"],
+        cwd=tmp_path, env=env, capture_output=True, text=True, check=True, timeout=30,
+    )
+    assert probe.stdout.strip() == "True 42"

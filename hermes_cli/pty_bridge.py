@@ -126,7 +126,7 @@ class PtyBridge:
         os.set_blocking(self._fd, False)
         # A selector, never select.select() (ValueError at fd >= FD_SETSIZE, #94928) or poll()
         # (macOS poll() reports a PTY master as POLLNVAL, so read() would spin).
-        from tools.environments.fd_wait import open_fd_waiter
+        from terminal_backends.fd_wait import open_fd_waiter
 
         self._waiter = open_fd_waiter(self._fd)
 
@@ -143,13 +143,13 @@ class PtyBridge:
         if not _PTY_AVAILABLE:
             if sys.platform.startswith("win"):
                 raise PtyUnavailableError("Pseudo-terminals are unavailable on this platform. "
-                                          "Hasu agent supports Windows only via WSL.")
+                                          "Haneka Agent supports Windows only via WSL.")
             raise PtyUnavailableError("The `ptyprocess` package is missing. "  # only other way _PTY_AVAILABLE is False
-                                      "Run hermes pm repair, then restart Hermes.")
+                                      "Run hermes pm repair, then restart Haneka Agent.")
         # env=None: callers own env policy (process_registry already sanitizes), so inherit via the
         # factory with exact preservation. Backfill TERM when missing/blank — CI often lacks it and
         # probes like `tput cols` then fail before winsize reads; explicit overrides are kept.
-        from tools.environments.local import build_subprocess_env
+        from terminal_backends.local import build_subprocess_env
         spawn_env = build_subprocess_env(scrub_secrets=False, inherit_profile_home=False) if env is None else env.copy()
         if not spawn_env.get("TERM"):
             spawn_env["TERM"] = "xterm-256color"

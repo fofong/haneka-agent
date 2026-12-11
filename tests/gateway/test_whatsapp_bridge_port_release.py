@@ -111,6 +111,7 @@ def _make_adapter(bridge_script: str, session_path: Path, port: int):
     adapter._bridge_log = None
     adapter._bridge_process = None
     adapter._reply_prefix = None
+    adapter._web_version_pin = None
     adapter._send_read_receipts = False
     adapter._dm_policy = adapter._group_policy = "pairing"
     adapter._allow_from = adapter._group_allow_from = set()
@@ -309,7 +310,7 @@ class TestListenerDiscovery:
 
     @linux
     # psutil's system-wide scan readlinks /proc/<pid>/exe of every process, which names files under
-    # the real Hasu home whenever a Hasu process runs on the box; it reads, never writes.
+    # the real Haneka home whenever a Haneka process runs on the box; it reads, never writes.
     @pytest.mark.allow_real_home_io
     def test_psutil_fallback_when_lsof_and_ss_missing(self, monkeypatch):
         """Neither lsof nor ss on PATH (the repo image ships neither): the psutil TCP scan still

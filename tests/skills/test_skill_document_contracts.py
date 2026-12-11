@@ -39,7 +39,7 @@ def test_required_document_and_credit(skill, contributor):
     metadata, _ = _document(skill)  # A corpus glob alone cannot catch a deleted skill.
     if contributor:
         assert contributor in metadata["author"]
-    assert not metadata["author"].startswith("Hasu agent")
+    assert not metadata["author"].startswith("Haneka Agent")
 
 
 @pytest.mark.parametrize("skill,references", [

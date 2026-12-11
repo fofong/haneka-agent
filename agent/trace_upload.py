@@ -1,4 +1,4 @@
-"""Upload a Hasu session transcript to Hugging Face as an agent trace, re-emitted in the **Claude Code
+"""Upload a Haneka session transcript to Hugging Face as an agent trace, re-emitted in the **Claude Code
 JSONL** shape the HF Agent Trace Viewer auto-detects (https://huggingface.co/docs/hub/agent-traces).
 Deterministic, zero LLM turns. Private by default: traces can carry prompts, tool output, local paths and
 secrets, so the dataset is created private and every text body passes the secret redactor (``force=True``)
@@ -14,6 +14,8 @@ import os
 import uuid
 from datetime import datetime, timezone, UTC
 from typing import Any, Dict, List, Optional, Tuple
+
+from hermes_platform.resolver.git import inspect_git
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +42,7 @@ class TraceRedactionError(RuntimeError):
     """Raised when a trace cannot be safely redacted before upload."""
 
 
-# --- Conversion: Hasu OpenAI-format messages -> Claude Code JSONL ---
+# --- Conversion: Haneka OpenAI-format messages -> Claude Code JSONL ---
 
 def _now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
@@ -109,7 +111,7 @@ def _tool_calls_to_blocks(tool_calls: Any, redact: bool) -> list[dict[str, Any]]
 
 
 def _git_branch(cwd: str) -> str:
-    if not cwd:
+    if not cwd or not inspect_git(cwd=cwd).usable:
         return ""
     try:
         import subprocess
@@ -225,16 +227,20 @@ def _do_upload(
 
 
 def load_session_messages(session_id: str, db_path=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """``(messages, meta)`` from SQLite; ``meta`` is ``{}`` when the session row is missing (a live, untitled
-    session may still have messages)."""
-    from hermes_state_registry import acquire, release_or_close
-    db = acquire(db_path or None)
+    """``(messages, meta)`` from the session store; ``meta`` carries the session's ``model`` and is ``{}`` when the
+    session row is missing (a live, untitled session may still have messages)."""
+    from pathlib import Path
+
+    from persistence_assembly import open_persistence, profile_scope
+
+    persistence = open_persistence(profile_scope(home=Path(db_path).parent) if db_path else profile_scope())
     try:
-        resolved = db.resolve_session_id(session_id) or session_id
-        meta = db.get_session(resolved) or {}
-        return db.get_messages_as_conversation(resolved), meta
+        resolved = persistence.sessions.resolve_id(session_id) or session_id
+        record = persistence.sessions.get(resolved)
+        messages = [m.as_openai_message() for m in persistence.messages.read_conversation(resolved)]
+        return messages, {"model": record.model} if record is not None else {}
     finally:
-        release_or_close(db)
+        persistence.close()
 
 
 def upload_session_trace(

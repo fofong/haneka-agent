@@ -1,4 +1,4 @@
-// Hasu shares %LOCALAPPDATA% and HKCU state with the unpackaged CLI/gateway,
+// Haneka shares %LOCALAPPDATA% and HKCU state with the unpackaged CLI/gateway,
 // so every MSIX the repo produces must opt out of write virtualisation and the
 // builder must request the restricted capability that permits it.
 import { execFileSync } from 'node:child_process'
@@ -55,17 +55,17 @@ function channelApp() {
 
 test('store, release, canary and channel MSIX manifests keep write virtualisation disabled', () => {
   const store = taggedApp('v0.27.1')
-  const canary = taggedApp('v0.27.1+canary.20260907T001800Z')
+  const canary = taggedApp('canary.20260907T001800Z-v0.27.1')
   fs.mkdirSync(path.join(canary, 'build'), { recursive: true })
   fs.copyFileSync(path.join(canary, 'assets/msix-manifest.xml'), path.join(canary, 'build/msix-manifest.xml'))
   const channel = channelApp()
   stageChannelManifest(channel, {
-    windowsVersion: '0.0.7.0', identity: { appNamePascal: 'HermesChannelab12', displayName: 'Hasu preview' }
+    windowsVersion: '0.0.7.0', identity: { appNamePascal: 'HermesChannelab12', displayName: 'Haneka preview' }
   })
   const manifests = {
     store: stageStoreManifest(store, 'v0.27.1'),
     release: stageReleaseManifest(taggedApp('v0.27.1'), 'v0.27.1'),
-    canary: stageReleaseManifest(canary, 'v0.27.1+canary.20260907T001800Z'),
+    canary: stageReleaseManifest(canary, 'canary.20260907T001800Z-v0.27.1'),
     channel: path.join(channel, 'build/msix-manifest.xml')
   }
   for (const [kind, file] of Object.entries(manifests)) {

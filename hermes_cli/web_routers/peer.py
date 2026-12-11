@@ -1,4 +1,4 @@
-"""Cloud peer access: ``/api/peer/...`` carries another Hasu agent's API calls to this agent's
+"""Cloud peer access: ``/api/peer/...`` carries another Haneka Agent's API calls to this agent's
 gateway api_server on loopback, so ``hermes peer`` can reach a hosted agent without its key.
 
 The bearer is a short-lived pass minted for this one agent, verified before this route runs
@@ -6,7 +6,7 @@ The bearer is a short-lived pass minted for this one agent, verified before this
 not listed is never forwarded, which keeps machine plumbing (``/api/cron/fire``, platform event
 intake, RoomLink grants, ``/health/detailed``) off this route. The request goes on with the
 API_SERVER_KEY the listener checks, which never leaves the machine, and with the pass holder's id
-in ``X-Hasu-Peer-Principal`` so jobs they create stay attributable. Every turn is credited to the
+in ``X-Haneka-Peer-Principal`` so jobs they create stay attributable. Every turn is credited to the
 pass holder. A messaging pass reaches only the agent's canonical Bot Chat, the one session every
 peer message lands in; a control pass has key-holder parity. Control actions are written to the
 dashboard-auth audit log. ``/api/peer/p/<profile>/...`` reaches one profile.
@@ -241,7 +241,7 @@ async def _outside_the_bot_chat(client: httpx.AsyncClient, base: str, key: str, 
     """The refusal for a messaging pass's request that would reach beyond the agent's canonical Bot
     Chat (other chats' titles and previews, turns in them, a session of its own), or None. A
     session id is checked by its title on the gateway itself, which keeps that title unique."""
-    from tools.bot_mode_probe import BOT_CHAT_TITLE
+    from bots.roster_probe import BOT_CHAT_TITLE
     if template == "api/sessions" and body is None:  # the listing: only the exact-title lookup
         titles = [value for name, value in query if name == "title"]
         return None if titles and all(title.strip() == BOT_CHAT_TITLE for title in titles) else _bot_chat_only()
@@ -329,7 +329,7 @@ async def peer_forward(request: Request, path: str):
                and not name.lower().startswith(("x-forwarded-", "x-hermes-peer-", "x-hasu-peer-"))
                and (name.lower() not in _CONTROL_ONLY or control)
                and (body is None or name.lower() not in _BODY_HEADERS)}
-    headers.update({"Authorization": f"Bearer {key}", "X-Hasu-Peer-Principal": principal.principal})
+    headers.update({"Authorization": f"Bearer {key}", "X-Haneka-Peer-Principal": principal.principal})
     if client_ip(request):
         headers["X-Forwarded-For"] = client_ip(request)
     if body is not None:

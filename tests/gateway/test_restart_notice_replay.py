@@ -17,7 +17,7 @@ import gateway.run as gateway_run
 from gateway.config import GatewayConfig, HomeChannel, Platform, PlatformConfig
 from gateway.platforms.base import SendResult
 
-ONLINE_NOTICE = "♻️ Gateway online — Hasu is back and ready."
+ONLINE_NOTICE = "♻️ Gateway online — Haneka is back and ready."
 
 
 def _adapter():

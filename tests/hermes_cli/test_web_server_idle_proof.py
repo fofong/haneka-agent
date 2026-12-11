@@ -41,7 +41,7 @@ def test_idle_proof_reads_the_real_cron_and_human_input_ledgers():
     """The probe must see a running cron job (invisible to the renderer) and a pending approval
     or open clarify request in the live process ledgers, not a renderer-published flag."""
     from cron import scheduler
-    from tools import approval
+    from approval import gate as approval
     from tui_gateway import server_requests
 
     assert idle_proof()["idle"] is True
@@ -55,7 +55,7 @@ def test_idle_proof_reads_the_real_cron_and_human_input_ledgers():
         with scheduler._running_lock:
             scheduler._running_job_ids.discard(scheduler._inflight_key("idle-proof-live-job"))
 
-    from tools.approval_gateway_wait import _ApprovalEntry
+    from approval.gateway_wait import _ApprovalEntry
 
     entry = _ApprovalEntry({"request_id": "idle-proof-approval"})
     with approval._lock:
@@ -175,7 +175,7 @@ def _probe_settled(port: int, settled, timeout: float = 20.0) -> tuple[int, dict
 
 def _probe(port: int, token: str | None = TOKEN) -> tuple[int, dict]:
     req = urllib.request.Request(f"http://127.0.0.1:{port}/api/health/idle",
-                                 headers={"X-Hasu-Session-Token": token} if token else {})
+                                 headers={"X-Haneka-Session-Token": token} if token else {})
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             return resp.status, json.loads(resp.read().decode())

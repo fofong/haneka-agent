@@ -3,7 +3,7 @@ name: fitness-nutrition
 description: "Workout planning, macros, and body metrics via wger/USDA."
 platforms: [linux, macos, windows]
 version: 1.0.0
-author: Hailey Marshall (haileymarshall), Hasu agent
+author: Hailey Marshall (haileymarshall), Haneka Agent
 authors:
   - haileymarshall
 license: MIT

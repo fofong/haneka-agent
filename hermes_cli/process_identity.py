@@ -1,13 +1,13 @@
 """Process identity: spawn tags, the machine-wide spawn ledger, the Windows job-object self-attach,
 and the POSIX owner-death supervisor.
 
-Four layers make every long-lived Hasu process positively identifiable, so reapers (``hermes
+Four layers make every long-lived Haneka Agent process positively identifiable, so reapers (``hermes
 update``, Desktop startup sweeps) never guess lineage from PPID archaeology or cmdline matching,
-and make every long-lived CHILD die with the Hasu process that owns it:
+and make every long-lived CHILD die with the Haneka Agent process that owns it:
 1. spawn tags (``HERMES_SPAWN`` env stamped by the spawner); 2. a ``(pid, create_time)`` ledger;
-3. Windows job-object self-attach with ``KILL_ON_JOB_CLOSE`` so the whole child tree dies with the
-root — no launcher→worker chains left holding ``.pyd`` locks; 4. on POSIX, one supervisor per
-Hasu process that reaps the owned children's process groups the moment Hasu dies.
+3. on Windows, a ``KILL_ON_JOB_CLOSE`` job every owned child is bound to, so the owned trees die
+with the owner — no launcher→worker chains left holding ``.pyd`` locks; 4. on POSIX, one supervisor per
+Haneka Agent process that reaps the owned children's process groups the moment Haneka Agent dies.
 """
 
 from __future__ import annotations
@@ -50,6 +50,9 @@ _IS_WINDOWS = platform.system() == "Windows"
 # Module-global job handle: must live exactly as long as this process so the
 # kernel closes it (and kills the job) when we die. Never close it manually.
 _JOB_HANDLE = None
+# The job every ``spawn_owned`` child is bound to on Windows; same lifetime rule as _JOB_HANDLE.
+_OWNED_JOB_HANDLE = None
+_OWNED_JOB_LOCK = threading.Lock()
 _LEDGER_LOCK = threading.Lock()
 
 
@@ -212,8 +215,8 @@ def parse_spawn_tag(raw: object) -> Optional[SpawnTag]:
 def spawned_by_this_process(pid: int) -> bool:
     """True when ``pid`` carries a spawn tag naming THIS process (pid and create time).
 
-    A shared daemon (one session or pid file every Hasu of this user can reach) is owned only by
-    the Hasu whose command actually started it: the CLI it ran was given ``spawn_env`` and the
+    A shared daemon (one session or pid file every Haneka Agent of this user can reach) is owned only by
+    the Haneka Agent whose command actually started it: the CLI it ran was given ``spawn_env`` and the
     daemon inherited it. A pid file proves what a process is, not who started it. Fails closed:
     an unreadable environment (another user, a race) is not ours."""
     import psutil
@@ -467,7 +470,7 @@ def _append_entry(entry: LedgerEntry) -> bool:
     """Prune dead entries and append ``entry`` — the ONLY ledger write path.
 
     Serialized under ``_LEDGER_LOCK`` and, across processes, an exclusive lock on a sidecar file
-    (every ``spawn_owned`` writes here, so concurrent Hasu processes otherwise dropped each
+    (every ``spawn_owned`` writes here, so concurrent Haneka Agent processes otherwise dropped each
     other's rows), with an atomic tmp+replace; no writer touches the file outside this function.
 
     See #91660.
@@ -480,12 +483,12 @@ def _append_entry(entry: LedgerEntry) -> bool:
             held.enter_context(_FileLock(path.with_name(path.name + ".lock"), timeout=_LEDGER_LOCK_TIMEOUT_S))
         except (RuntimeError, OSError):
             # Best-effort like the write itself: the thread lock is then the only guard, so a row another
-            # Hasu process writes meanwhile can be lost. Say so once where it shows (agent.log).
+            # Haneka Agent process writes meanwhile can be lost. Say so once where it shows (agent.log).
             global _ledger_lock_warned
             if not _ledger_lock_warned:
                 _ledger_lock_warned = True
                 logger.warning("spawn ledger lock unavailable (a stalled holder, or no file locks here); writing "
-                               "without it, so concurrent Hasu processes may drop each other's rows")
+                               "without it, so concurrent Haneka Agent processes may drop each other's rows")
             logger.debug("spawn ledger lock unavailable", exc_info=True)
         entries = _read_ledger_or_quarantine(path) or []
         # Drop malformed entries, our own stale entry, and provably dead pids.
@@ -512,7 +515,7 @@ def register_child(pid: int, purpose: str, *, project_root: Optional[Path] = Non
     """Record a CHILD process this process just spawned. Best-effort.
 
     Mirror of :func:`register_self` for children that cannot register themselves (stdio MCP
-    helpers: arbitrary ``npx``/binary servers never import Hasu code). Records the child's
+    helpers: arbitrary ``npx``/binary servers never import Haneka Agent code). Records the child's
     ``(pid, create_time)`` with THIS process as spawner, so a helper whose spawner is provably gone
     is a reapable orphan and one whose spawner is alive is never reaped.
     """
@@ -719,7 +722,9 @@ def reap_orphaned_mcp_helpers(*, project_root: Optional[Path] = None, kill_fn=No
     return reaped
 
 
-# Layer 3 — Windows job-object self-attach
+# Layer 3 — Windows job objects
+
+_CREATE_BREAKAWAY_FROM_JOB = 0x01000000  # spawn_owned strips it: an owned child stays in our jobs
 
 
 def _kill_process_tree_windows(proc) -> None:
@@ -753,10 +758,13 @@ def _kill_process_tree_windows(proc) -> None:
 
 
 def attach_self_to_kill_on_close_job() -> bool:
-    """Place this process in a job that dies (whole tree) when we die. Windows-only, idempotent.
+    """Place this process in a kill-on-close job of its own. Windows-only, idempotent.
 
-    ``BREAKAWAY_OK`` keeps children spawned with ``CREATE_BREAKAWAY_FROM_JOB`` (gateway relaunch
-    during update, detached watchers) escaping exactly as before.
+    The job carries ``BREAKAWAY_OK | SILENT_BREAKAWAY_OK``, so it never holds a child: plain
+    children leave it as they leave the job ``python.exe``'s launcher gives every interpreter (a
+    browser the dashboard opens must outlive the dashboard), and ``CREATE_BREAKAWAY_FROM_JOB``
+    children (gateway relaunch during update, detached watchers) escape exactly as before. A child
+    that must die with this process is owned through :func:`spawn_owned`.
     """
     global _JOB_HANDLE
     if not _IS_WINDOWS or _JOB_HANDLE is not None:
@@ -765,44 +773,17 @@ def attach_self_to_kill_on_close_job() -> bool:
         import ctypes
         from ctypes import wintypes
 
+        from hermes_cli.update_lock import new_kill_on_close_job
+
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
-        JOB_OBJECT_LIMIT_BREAKAWAY_OK = 0x0800
-        JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK = 0x1000
-        JobObjectExtendedLimitInformation = 9
-
-        class IO_COUNTERS(ctypes.Structure):
-            _fields_ = [(n, ctypes.c_ulonglong) for n in (
-                "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
-                "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
-
-        class JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
-            _fields_ = [
-                ("PerProcessUserTimeLimit", wintypes.LARGE_INTEGER), ("PerJobUserTimeLimit", wintypes.LARGE_INTEGER),
-                ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
-                ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
-                ("Affinity", ctypes.POINTER(wintypes.ULONG)), ("PriorityClass", wintypes.DWORD),
-                ("SchedulingClass", wintypes.DWORD),
-            ]
-
-        class JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
-            _fields_ = [
-                ("BasicLimitInformation", JOBOBJECT_BASIC_LIMIT_INFORMATION),
-                ("IoInfo", IO_COUNTERS),
-                *((n, ctypes.c_size_t) for n in (
-                    "ProcessMemoryLimit", "JobMemoryLimit", "PeakProcessMemoryUsed", "PeakJobMemoryUsed")),
-            ]
-
-        job = kernel32.CreateJobObjectW(None, None)
-        if not job:
-            return False
-        info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
-        info.BasicLimitInformation.LimitFlags = (
-            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK
-        )
-        ok = kernel32.SetInformationJobObject(job, JobObjectExtendedLimitInformation, ctypes.byref(info), ctypes.sizeof(info))
-        if not ok or not kernel32.AssignProcessToJobObject(job, kernel32.GetCurrentProcess()):
+        # Declared, or ctypes passes the 64-bit pseudo-handle -1 as a 32-bit int and the assign fails.
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        job = new_kill_on_close_job(0x0800 | 0x1000)  # BREAKAWAY_OK | SILENT_BREAKAWAY_OK
+        if not kernel32.AssignProcessToJobObject(job, kernel32.GetCurrentProcess()):
+            logger.debug("job object self-attach refused: winerror %s", ctypes.get_last_error())
             kernel32.CloseHandle(job)
             return False
         _JOB_HANDLE = job  # keep alive for the life of the process — never close
@@ -813,13 +794,52 @@ def attach_self_to_kill_on_close_job() -> bool:
         return False
 
 
+def _owned_children_job() -> int:
+    """Windows: the kill-on-close job holding this process's owned children, created once and
+    never closed: the kernel closes the handle when this process dies, killing every process still
+    in it. ``BREAKAWAY_OK`` only, so an owned child's descendants stay in it unless spawned with
+    ``CREATE_BREAKAWAY_FROM_JOB`` on purpose. Raises ``OSError``."""
+    global _OWNED_JOB_HANDLE
+    with _OWNED_JOB_LOCK:
+        if _OWNED_JOB_HANDLE is None:
+            from hermes_cli.update_lock import new_kill_on_close_job
+
+            _OWNED_JOB_HANDLE = new_kill_on_close_job(0x0800)  # JOB_OBJECT_LIMIT_BREAKAWAY_OK
+        return _OWNED_JOB_HANDLE
+
+
+def _spawn_owned_windows(argv, popen_kwargs) -> subprocess.Popen:
+    """Start ``argv`` suspended, bind it to :func:`_owned_children_job`, then resume it, so it runs
+    no instruction (and starts no descendant) outside the job. ``CREATE_BREAKAWAY_FROM_JOB`` is
+    dropped: an owned child never leaves this process's jobs, and every owned child must land in
+    the same job chain for the shared job to take it. A refused bind is logged and the child runs
+    unbound, as every Windows owned child did before."""
+    from hermes_cli.update_lock import CREATE_SUSPENDED
+
+    flags = (popen_kwargs.pop("creationflags", 0) & ~_CREATE_BREAKAWAY_FROM_JOB) | CREATE_SUSPENDED
+    proc = subprocess.Popen(argv, creationflags=flags, **popen_kwargs)
+    _bind_owned_child(proc)
+    return proc
+
+
+def _bind_owned_child(proc: subprocess.Popen) -> None:
+    """Windows: put the suspended ``proc`` in :func:`_owned_children_job`, then resume it."""
+    from hermes_cli.update_lock import assign_to_job, resume_suspended_child
+
+    try:
+        assign_to_job(_owned_children_job(), proc)
+    except OSError as exc:
+        logger.debug("owned child %s not bound to the owned-children job: %s", proc.pid, exc)
+    resume_suspended_child(proc)
+
+
 # Layer 4 — POSIX owner-death supervisor
 #
 # If this process dies without running its cleanup path (SIGKILL, OOM killer, crash, force-quit),
 # its long-lived children reparent to init or the nearest subreaper (systemd --user) and run
 # forever; macOS has no PR_SET_PDEATHSIG, and on Linux it fires when the spawning THREAD exits,
 # which kills children spawned from short-lived worker threads while the owner is alive. So ONE
-# supervisor per Hasu process (``process_supervisor.sh``) holds the read end of a pipe whose only
+# supervisor per Haneka Agent process (``process_supervisor.sh``) holds the read end of a pipe whose only
 # write end we hold: EOF means we died, by any cause, and it killpg()s every group still registered.
 # A registered group that was never unregistered IS the orphan set, so a clean exit that stopped its
 # children first ends with nothing to kill, and one that didn't takes them along.
@@ -832,7 +852,7 @@ def attach_self_to_kill_on_close_job() -> bool:
 # ``release_process_group_once_empty`` (survivors stay covered); ``release_process_groups`` hands a
 # group back on purpose. ``scripts/check_detached_spawns.py`` flags new detached spawns
 # (start_new_session / process_group / setsid / setpgid; its docstring lists what it misses). POSIX-only: Windows children die
-# through the layer-3 job object instead.
+# through the layer-3 owned-children job object instead.
 
 _supervisor = None  # Optional[subprocess.Popen]; tests rebind it
 _supervisor_lock = threading.Lock()
@@ -1077,10 +1097,11 @@ def spawn_owned(argv, *, purpose: str, **popen_kwargs) -> subprocess.Popen:
     supervisor, so the child and every descendant that stays in its group die the moment this
     process dies by any cause (SIGKILL, OOM, crash). The child is recorded in the spawn ledger under
     ``purpose``. After stopping it yourself, ``release_process_group_once_empty(proc.pid, proc=proc)``.
-    Windows: a plain ``Popen`` with the caller's kwargs (the layer-3 job object covers ownership).
+    Windows: the child is bound to this process's owned-children kill-on-close job before it runs,
+    so it and every descendant that stays in that job die the moment this process dies by any cause.
     """
     if os.name != "posix":
-        return subprocess.Popen(argv, **popen_kwargs)
+        return _spawn_owned_windows(argv, popen_kwargs)
     proc = subprocess.Popen(argv, start_new_session=True, **popen_kwargs)
     own_process_groups([proc.pid])
     register_child(proc.pid, purpose)

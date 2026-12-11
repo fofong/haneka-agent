@@ -1,4 +1,4 @@
-"""Shared migration guards for Hasu' native NeMo Relay ownership."""
+"""Shared migration guards for Haneka' native NeMo Relay ownership."""
 
 from __future__ import annotations
 

@@ -25,7 +25,7 @@ description: "1-3-1 decision briefs: problem, three options, one pick"
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Hasu loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Haneka loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # 1-3-1 Communication Rule

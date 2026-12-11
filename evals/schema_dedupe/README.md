@@ -58,7 +58,7 @@ that bypassed the stub) is an infra failure and is never written.
   every process still running from the cell directory is killed by PID at the end.
 - **A weak model can walk out of the workspace.** The sandbox moves HOME, it does not hide absolute paths:
   three qwen cells read the operator's real `~/.hermes` (read-only commands). Run from a scratch root that
-  does not sit under the real Hasu home when that matters.
+  does not sit under the real Haneka home when that matters.
 - **Dollar columns depend on provider cache warmth**, which depends on which arm's prefix was sent first
   and how recently. Compare tokens; treat dollars as the bill, not as an arm difference.
 

@@ -12,7 +12,7 @@ from tests.docker.conftest import docker_exec, docker_exec_sh, start_container
 def test_stage2_discovers_chromium_binary(
     built_image: str, container_name: str,
 ) -> None:
-    """The build bakes the full-browser path, not a shell or .so, and Hasu resolves it.
+    """The build bakes the full-browser path, not a shell or .so, and Haneka resolves it.
 
     Exercise it as the runtime user: an executable bit alone does not prove
     Chromium can load its shared libraries.
@@ -28,7 +28,7 @@ def test_stage2_discovers_chromium_binary(
     browser_path = r.stdout.strip()
     assert browser_path, "/etc/hermes/chromium-executable-path is empty"
 
-    # Hasu's own resolver (the launcher's binary) lands on the same build.
+    # Haneka's own resolver (the launcher's binary) lands on the same build.
     r = docker_exec(
         container_name,
         "/opt/hermes/.venv/bin/python", "-c",

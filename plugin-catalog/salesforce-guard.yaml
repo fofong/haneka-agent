@@ -17,7 +17,7 @@ capabilities:
 docs_url: https://github.com/sforceai/salesforce-release-guard/blob/da0a581c82b070680219a1adfb2f91815fba0581/README.md
 readme: false
 known_issues:
-  - Use a dedicated review profile. On deferred-tool Hasu clients, set tools.tool_search.enabled to off to expose native schemas; the guard remains enabled.
+  - Use a dedicated review profile. On deferred-tool Haneka clients, set tools.tool_search.enabled to off to expose native schemas; the guard remains enabled.
   - On Windows, use the documented short-folder route. Arbitrary deep paths are not verified supported.
 screenshots:
   - https://raw.githubusercontent.com/sforceai/salesforce-release-guard/da0a581c82b070680219a1adfb2f91815fba0581/docs/assets/comparison-desktop.png

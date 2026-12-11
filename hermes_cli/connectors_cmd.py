@@ -209,7 +209,7 @@ def _disconnect(args) -> int:
     if not args.yes:
         if not sys.stdin.isatty():
             _fail("Refusing to remove an account without confirmation. Pass --yes to confirm.")
-        answer = input(f"Remove {app} account {name}? This signs Hasu out of it. [y/N] ").strip().lower()
+        answer = input(f"Remove {app} account {name}? This signs Haneka out of it. [y/N] ").strip().lower()
         if answer not in ("y", "yes"):
             print("Nothing removed.")
             return 0

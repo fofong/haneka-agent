@@ -93,7 +93,7 @@ class TestFireworksDoctor:
         monkeypatch.setattr(httpx, "get", lambda *a, **k: types.SimpleNamespace(status_code=200))
         monkeypatch.setitem(
             sys.modules,
-            "model_tools",
+            "tools.schemas",
             types.SimpleNamespace(check_tool_availability=lambda *a, **k: ([], []), TOOLSET_REQUIREMENTS={}),
         )
         with contextlib.suppress(Exception):
@@ -137,7 +137,7 @@ class TestFireworksAuxiliary:
         assert client is not None
         headers = kwargs.get("default_headers", {})
         assert headers["HTTP-Referer"] == "https://hermes-agent.nousresearch.com"
-        assert headers["X-Title"] == "Hasu agent"
+        assert headers["X-Title"] == "Haneka Agent"
         assert kwargs["base_url"] == "https://api.fireworks.ai/inference/v1"
 
     def test_client_sends_hermes_user_agent(self, monkeypatch):

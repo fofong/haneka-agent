@@ -101,7 +101,7 @@ def _grant(home):
 
 
 def _headers(grant):
-    return {"X-Hasu-Gateway-Ticket": grant}
+    return {"X-Haneka-Gateway-Ticket": grant}
 
 
 def _refused(client, path, grant):

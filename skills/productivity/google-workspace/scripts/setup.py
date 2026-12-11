@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Google Workspace OAuth2 setup for Hasu agent.
+"""Google Workspace OAuth2 setup for Haneka Agent.
 
 Fully non-interactive — designed to be driven by the agent via terminal commands.
 The agent mediates between this script and the user (works on CLI, Telegram, Discord, etc.)
@@ -92,28 +92,28 @@ def _format_missing_scopes(missing_scopes: list[str]) -> str:
     return (
         "Token is valid but missing required Google Workspace scopes:\n"
         f"{bullets}\n"
-        "Run the Google Workspace setup again from this same Hasu profile to refresh consent."
+        "Run the Google Workspace setup again from this same Haneka profile to refresh consent."
     )
 
 
 def install_deps():
-    """Sync Hasu' declared Google extra, ready for the next process."""
+    """Sync Haneka' declared Google extra, ready for the next process."""
     if pm is None:
-        print("ERROR: Run this script in the Hasu environment; use hermes setup first.")
+        print("ERROR: Run this script in the Haneka environment; use hermes setup first.")
         return False
     try:
         pm.sync_venv(["google"], explicit=True)
     except Exception as exc:
         print(f"ERROR: Failed to install Google dependencies: {exc}")
         return False
-    print("Google dependencies synced. Restart Hasu, then rerun setup to continue OAuth.")
+    print("Google dependencies synced. Restart Haneka, then rerun setup to continue OAuth.")
     return True
 
 
 def _ensure_deps():
     """Let PM check imports and stop if activation needs a new process."""
     if pm is None:
-        print("ERROR: Run this script in the Hasu environment; use hermes setup first.")
+        print("ERROR: Run this script in the Haneka environment; use hermes setup first.")
         sys.exit(1)
     try:
         pm.ensure_import("google")
@@ -217,7 +217,7 @@ def check_auth(quiet: bool = False):
 
 
 def store_client_secret(path: str):
-    """Copy and validate client_secret.json to Hasu home."""
+    """Copy and validate client_secret.json to Haneka home."""
     src = Path(path).expanduser().resolve()
     if not src.exists():
         print(f"ERROR: File not found: {src}")
@@ -412,7 +412,7 @@ def revoke():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Google Workspace OAuth setup for Hasu")
+    parser = argparse.ArgumentParser(description="Google Workspace OAuth setup for Haneka")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true", help="Check if auth is valid (exit 0=yes, 1=no)")
     group.add_argument("--check-live", action="store_true", help="Check auth with a real API call (detects disabled_client)")

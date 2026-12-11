@@ -1,4 +1,4 @@
-"""Shared ANSI color utilities for Hasu CLI modules."""
+"""Shared ANSI color utilities for Haneka CLI modules."""
 
 import os
 import sys

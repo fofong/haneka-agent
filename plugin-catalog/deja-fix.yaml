@@ -7,7 +7,7 @@ description: >-
   every file it writes in a session is fingerprinted and judged by the next test
   or build run, or by the user saying "still broken". An edit that would recreate
   a failed version is stopped once, naming when it failed and why; a second try
-  goes through. Catches the same code reached by different edits, which Hasu'
+  goes through. Catches the same code reached by different edits, which Haneka'
   identical-call guard can't. /deja shows what is tracked. No model calls.
 
 maintainer: salch-cred

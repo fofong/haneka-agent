@@ -6,7 +6,7 @@ CLI, TUI, messaging gateway):
   token is connectors-only; later actions create none, and the free model is never selected
 - tool_search sends nothing to the portal or gateway and points the model at ``manage_connections``
 - ``nous.guest: false`` keeps the old answer: no tool, no account
-Driven through the fake NAS (``anon_portal``) with Hasu' real client code.
+Driven through the fake NAS (``anon_portal``) with Haneka' real client code.
 """
 
 import json
@@ -67,7 +67,7 @@ def test_first_hosted_action_creates_one_connectors_only_guest(nas, monkeypatch)
 
 def test_tool_search_without_an_identity_sends_nothing(nas, monkeypatch):
     from tools.connectors.tool import MANAGE_CONNECTIONS_SCHEMA
-    from tools.tool_search import dispatch_tool_search
+    from tools.deferral import dispatch_tool_search
 
     def no_client(**_):
         raise AssertionError("no gateway client may be built before an identity exists")

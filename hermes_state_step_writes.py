@@ -7,9 +7,10 @@ zero completed side effects. The keyed-once shape follows ``hermes_state_detache
 once, keyed by the event's unit id"); the table is additive DDL only (``CREATE TABLE IF NOT EXISTS``
 + ``add_column_if_missing``), never touching an existing kernel table. Steps are ordered within a
 checkpoint by ``step`` so a resume can scan forward from the last booked write. Gated by
-``database.step_writes`` (default off) or ``HERMES_STEP_WRITES``; with the gate off,
-:func:`run_step` is a transparent pass-through and recovery re-executes everything (the honest
-bare-run baseline the idempotency fixtures compare against).
+``database.step_writes`` (default ON since ``workflow_graph`` books through it) or
+``HERMES_STEP_WRITES``; with the gate explicitly off, :func:`run_step` is a transparent
+pass-through and recovery re-executes everything (the honest bare-run baseline the idempotency
+fixtures compare against).
 """
 
 from __future__ import annotations
@@ -32,9 +33,9 @@ _DB_LOCK = threading.Lock()
 class _Skipped:
     """Sentinel returned by :func:`run_step` when the step's prior write was found (zero re-run)."""
 
-    _instance: Optional["_Skipped"] = None
+    _instance: Optional[_Skipped] = None
 
-    def __new__(cls) -> "_Skipped":
+    def __new__(cls) -> _Skipped:
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
@@ -46,8 +47,8 @@ class _Skipped:
 SKIPPED = _Skipped()
 
 
-def _flag(name: str, config_path: tuple[str, str]) -> bool:
-    """``HERMES_*`` env wins, else the config gate (default off for every new ledger)."""
+def _flag(name: str, config_path: tuple[str, str], default: bool = True) -> bool:
+    """``HERMES_*`` env wins, else the config gate (``default`` when the key is absent)."""
     raw = os.environ.get(name)
     if raw is not None:
         return raw.strip().lower() not in {"", "0", "false", "no", "off"}
@@ -55,9 +56,9 @@ def _flag(name: str, config_path: tuple[str, str]) -> bool:
         from hermes_cli.config import load_config
 
         section = (load_config() or {}).get(config_path[0]) or {}
-        value = section.get(config_path[1], False)
+        value = section.get(config_path[1], default)
     except Exception:
-        return False
+        return default
     return (
         value.strip().lower() not in {"", "0", "false", "no", "off"}
         if isinstance(value, str)
@@ -66,9 +67,9 @@ def _flag(name: str, config_path: tuple[str, str]) -> bool:
 
 
 def step_writes_enabled(config: Optional[dict[str, Any]] = None) -> bool:
-    """Read the ``database.step_writes`` gate (env ``HERMES_STEP_WRITES`` overrides; default off)."""
+    """Read the ``database.step_writes`` gate (env ``HERMES_STEP_WRITES`` overrides; default on)."""
     if config is not None:
-        value = (config.get("database") or {}).get("step_writes", False)
+        value = (config.get("database") or {}).get("step_writes", True)
         return (
             value.strip().lower() not in {"", "0", "false", "no", "off"}
             if isinstance(value, str)
@@ -182,7 +183,7 @@ def step_write_hit(checkpoint_id: str, ns: str, step: int, node: str) -> bool:
     return has_step_write(derive_task_id(checkpoint_id, ns, step, node))
 
 
-def list_step_writes(checkpoint_id: str) -> List[dict[str, Any]]:
+def list_step_writes(checkpoint_id: str) -> list[dict[str, Any]]:
     """Every booked step of a checkpoint, ordered by ``step`` (resume scans forward from here)."""
     with _DB_LOCK, _transaction() as conn:
         rows = conn.execute(

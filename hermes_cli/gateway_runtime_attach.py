@@ -32,8 +32,8 @@ DISCOVER_TIMEOUT = 5.0
 # can start the gateway elevated (#152218), which trades gateway_other_session for gateway_elevated.
 SERVICE_SESSION_START_WARNING = (
     "warning: this is an elevated Windows session-0 login (e.g. an administrator OpenSSH login); unless a "
-    "registered Hasu Scheduled Task starts it, a gateway started here refuses the user's normal Hasu windows "
-    "(gateway_other_session). Start Hasu from a normal (non-administrator) window on this machine's desktop, "
+    "registered Haneka Scheduled Task starts it, a gateway started here refuses the user's normal Haneka windows "
+    "(gateway_other_session). Start Haneka from a normal (non-administrator) window on this machine's desktop, "
     "then attach without --start")
 
 
@@ -94,14 +94,16 @@ def attach_gateway(home: str | Path, *, start: bool, recover: bool = False, time
 
     ``start`` ensures the owner (a client's first launch); otherwise this only discovers it, except
     ``recover``, which re-ensures whenever the owner is not ready: crashed, ended by its idle exit,
-    stopped with ``hermes gateway stop``, or an older Hasu's gateway (ensure replaces that one). A
+    stopped with ``hermes gateway stop``, or an older Haneka's gateway (ensure replaces that one). A
     restart's after-turn wait is attachable as it is (#139041). ``timeout`` bounds an ensure; a
     discovery waits at most ``DISCOVER_TIMEOUT`` of it. A daemon this starts ends itself once idle.
     A failed mint (control socket I/O, a refused or changed grant) raises ``TicketUnavailable``.
     """
     from hermes_cli.gateway_runtime import (attachable, discover_gateway_endpoint, ensure_gateway_runtime,
-                                           gateway_profile_home)
+                                           gateway_profile_home, run_elsewhere_verdict)
 
+    if (refused := run_elsewhere_verdict(home)) is not None:  # as given: resolving may lead out of the root
+        return GatewayAttach(refused)
     home = gateway_profile_home(home)
     receipt = (ensure_gateway_runtime(home, timeout=timeout, idle_exit=True) if start
                else discover_gateway_endpoint(home, timeout=min(timeout, DISCOVER_TIMEOUT)))

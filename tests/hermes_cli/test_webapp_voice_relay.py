@@ -1,7 +1,7 @@
 """The Webapp relays voice instead of handing its tab provider keys.
 
 ``/api/audio/voice-config`` lets native Desktop call STT/TTS providers itself. A browser tab cannot:
-a provider without CORS (the Nous tool gateway Hasu Cloud routes speech through) refuses the
+a provider without CORS (the Nous tool gateway Haneka Cloud routes speech through) refuses the
 tab's fetch, so dictation failed with "Failed to fetch", and the response put the keys in the page.
 On the Webapp surface both directions resolve to relay, with no key in the body; native surfaces
 keep client-direct.
@@ -30,8 +30,8 @@ def voice_config(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("HERMES_HOME", str(home))
-    for name in ("hermes_cli.config", "tools.transcription_tools", "tools.tts_tool",
-                 "tools.voice_client_config"):
+    for name in ("hermes_cli.config", "speech.transcription.transcriber", "tools.tts_tool",
+                 "speech.voice.client_config"):
         if name in sys.modules:
             importlib.reload(sys.modules[name])
 
@@ -44,7 +44,7 @@ def voice_config(tmp_path, monkeypatch):
 
     def get(surface):
         monkeypatch.setattr(web_server.app.state, "ui_surface", surface, raising=False)
-        response = client.get("/api/audio/voice-config", headers={"X-Hasu-Session-Token": _TOKEN})
+        response = client.get("/api/audio/voice-config", headers={"X-Haneka-Session-Token": _TOKEN})
         assert response.status_code == 200, response.text
         return response
 

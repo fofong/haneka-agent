@@ -14,6 +14,7 @@ export const PROFILE_SCOPED_PREFIXES = [
   "/api/env",
   "/api/mcp",
   "/api/messaging/platforms",
+  "/api/messaging/catalog",
   "/api/messaging/telegram/onboarding",
   "/api/messaging/whatsapp/onboarding",
   // OAuth/account state is profile-owned too: status, login sessions, polling,
@@ -83,7 +84,7 @@ export function sameOriginRequestUrl(base: string, url: string): string {
   }
   if (!sameOrigin) {
     throw new Error(
-      `Refusing to send the Hasu session to ${url}: fetchJSON/authedFetch only call ` +
+      `Refusing to send the Haneka session to ${url}: fetchJSON/authedFetch only call ` +
         "this dashboard's own endpoints. Use plain fetch() for other hosts.",
     );
   }

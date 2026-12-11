@@ -1,4 +1,4 @@
-"""Guided tour (highlight + narrate UI elements) in the Hasu desktop GUI: ``start`` with no
+"""Guided tour (highlight + narrate UI elements) in the Haneka desktop GUI: ``start`` with no
 steps runs the app's own built-in tour (``preset`` quick or full); for a custom one the agent
 discovers targets (``action="targets"``), then highlights one step at a time (``show``) or hands
 over a step list the user pages (``start`` + ``steps``). Round-trips through the gateway
@@ -7,7 +7,6 @@ selector matched. Registered in ``desktop_ui`` and hidden from the model when to
 tour covers the whole screen, so "off" must mean the model is never told the tool exists rather
 than offered a call that fails."""
 
-import json
 from typing import Callable, Optional
 
 from tools import desktop_ui
@@ -28,7 +27,7 @@ def tour_tool(action: str = "", surface: Optional[str] = None, selector: Optiona
               preset: Optional[str] = None, callback: Optional[Callable] = None) -> str:
     """Dispatch one tour action to the desktop renderer and return its outcome."""
     if callback is None:
-        return tool_error("tour is only available in the Hasu desktop app.")
+        return tool_error("tour is only available in the Haneka desktop app.")
     verb = (action or "").strip().lower()
     if verb not in ACTIONS:
         return tool_error(f"action must be one of: {', '.join(ACTIONS)}.")
@@ -64,11 +63,7 @@ def tour_tool(action: str = "", surface: Optional[str] = None, selector: Optiona
     if not raw:
         return tool_error("The tour request timed out, or no GUI window answered. "
                           "For surface='preview' open a page in the preview pane first.")
-    # The renderer answers with a JSON object; pass it through, else wrap it.
-    try:
-        return json.dumps(json.loads(raw), ensure_ascii=False)
-    except (TypeError, ValueError):
-        return json.dumps({"text": str(raw)}, ensure_ascii=False)
+    return desktop_ui.passthrough_json(raw)
 
 
 _STEP_SCHEMA = {
@@ -94,7 +89,7 @@ TOUR_SCHEMA = {
     # without them the model guesses selectors on re-rendering UI.
     # See #95681.
     "description": (
-        "Run a guided desktop GUI tour: dim the screen, highlight elements, add popovers. Surfaces: 'app' (Hasu itself) "
+        "Run a guided desktop GUI tour: dim the screen, highlight elements, add popovers. Surfaces: 'app' (Haneka itself) "
         "or 'preview' (the page in the preview pane). A general look around "
         "the app is ONE call: action='start' with no steps runs the app's "
         "built-in tour (preset 'quick' or 'full', default full). For a "
@@ -117,7 +112,8 @@ TOUR_SCHEMA = {
             "surface": {
                 "type": "string",
                 "enum": list(SURFACES),
-                "description": "'app' (default) or 'preview'.",
+                "description": "'app' or 'preview'.",
+                "default": "app",
             },
             "selector": {
                 "type": "string",

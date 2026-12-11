@@ -3,15 +3,15 @@ repo: https://github.com/ashwanthbalakrishnan5/hermes-whatsapp-voice
 sha: 562572e4927f8c5216df414c786c30d0066a8054
 title: WhatsApp Voice Calls
 description: >-
-  Live voice calls with Hasu over WhatsApp, on the linked-device (personal number) setup most
-  Hasu users already have, with no WhatsApp Business account. Call your bot's number and talk to
-  your Hasu: the voice uses Hasu's own persona (a short briefing fetched from Hasu) and hands
-  real work to Hasu mid-call. Or let Hasu call you for things that matter: whatsapp_call_owner
+  Live voice calls with Haneka over WhatsApp, on the linked-device (personal number) setup most
+  Haneka users already have, with no WhatsApp Business account. Call your bot's number and talk to
+  your Haneka: the voice uses Haneka's own persona (a short briefing fetched from Haneka) and hands
+  real work to Haneka mid-call. Or let Haneka call you for things that matter: whatsapp_call_owner
   rings only the configured owner number (it has no destination parameter) and reports answered,
   no answer or declined, so the agent can fall back to another channel, including from cron. A short
   summary of each call arrives in WhatsApp, and each call keeps a record with timing metrics
   (hermes whatsapp-voice calls). Speech runs on Gemini Live (gemini-3.8-live by default), reusing the
-  Gemini key Hasu already has; every call setting (languages, pauses, timeouts, any Live setup
+  Gemini key Haneka already has; every call setting (languages, pauses, timeouts, any Live setup
   field) is configurable. Optional chat-session mode (context_mode: core_session, off by default)
   makes the call part of the owner's WhatsApp chat with Hermes. Setup is a dashboard tab (pairing QR,
   settings, test call) or an agent runbook skill.
@@ -23,18 +23,18 @@ description: >-
   plugin's data directory, and answers only the owner's number. During calls it streams audio to
   generativelanguage.googleapis.com with GOOGLE_API_KEY or GEMINI_API_KEY (read via get_secret), along
   with the persona briefing, the outgoing call's reason and ask_hermes results as text. It calls the
-  local api_server with API_SERVER_KEY for ask_hermes (a full Hasu turn with the owner's tools), the
+  local api_server with API_SERVER_KEY for ask_hermes (a full Haneka turn with the owner's tools), the
   persona briefing (at startup and after each call) and the post-call summary, a run that may write
-  to Hasu memory and whose result is sent to the owner on WhatsApp. The
+  to Haneka memory and whose result is sent to the owner on WhatsApp. The
   dashboard tab's backend saves only this plugin's settings (through hermes config set), starts and
   stops pairing, places test calls to the owner, and restarts the sidecar service (systemctl --user
   or launchctl). A pre_gateway_dispatch hook sends the owner's WhatsApp DM texts into an active
   chat-session call instead of a second text reply (slash commands, media, groups and other chats are
-  untouched). Chat-session mode (opt-in) also runs a loopback service inside Hasu's process that
+  untouched). Chat-session mode (opt-in) also runs a loopback service inside Haneka's process that
   reads the owner's WhatsApp DM session (system prompt, recent history, tool schemas) and sends it to
-  Gemini, runs only the tools listed in voice_tools through Hasu in that session, and writes the
-  call into that session. It never answers Hasu approval prompts: a command that needs approval is
-  denied during the call and the owner is told to ask again in the WhatsApp text chat; it imports private Hasu modules (listed in the repo's
+  Gemini, runs only the tools listed in voice_tools through Haneka in that session, and writes the
+  call into that session. It never answers Haneka approval prompts: a command that needs approval is
+  denied during the call and the owner is told to ask again in the WhatsApp text chat; it imports private Haneka modules (listed in the repo's
   CORE_PATCHES.md) and falls back to the default mode if they change. Optional recording
   (record_calls, off) saves the owner's side of each call as WAV in the plugin's data directory,
   locally only. An advanced voice_api_url setting can point the Live connection at another endpoint,

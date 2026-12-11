@@ -24,7 +24,7 @@ from hermes_cli.web_routers import uploads
 from hermes_constants import WEBAPP_ATTACHMENT_MAX_BYTES, mark_named_profile_deleted
 
 
-_SESSION_HEADER = "X-Hasu-Session-Token"
+_SESSION_HEADER = "X-Haneka-Session-Token"
 _BARRIER_TIMEOUT_SECONDS = 30
 
 
@@ -82,7 +82,7 @@ def test_browser_document_upload_remains_extractable_after_file_attach(
         from tests.gateway.test_canonical_file_attach_staged_sources import _attach, _authority_with_old_desktop_chat
         from tools.file_tools import read_file_tool
         from tools.terminal_tool import clear_task_env_overrides, register_task_env_overrides
-        from tools.terminal_tool_lifecycle import cleanup_vm
+        from terminal_backends.lifecycle import cleanup_vm
 
         home = tmp_path / "hermes-home"
         workspace = tmp_path / "workspace"

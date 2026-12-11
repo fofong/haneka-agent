@@ -379,7 +379,7 @@ def test_a_loose_registry_is_closed_on_read_without_a_write(tmp_path):
 
 @pytest.mark.platforms("posix")  # POSIX file modes
 def test_shared_group_home_keeps_group_access_and_setgid(tmp_path):
-    """The NixOS module runs Hasu with UMask 0007 under a setgid 2770 HERMES_HOME so
+    """The NixOS module runs Haneka with UMask 0007 under a setgid 2770 HERMES_HOME so
     hermes-group users share session fencing. Hardening against other users must only
     strip the 'other' bits: squashing to owner-only locks group members out of
     active_sessions.lock, and their CLI/gateway then run with no lease at all."""

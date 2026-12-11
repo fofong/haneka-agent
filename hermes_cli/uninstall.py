@@ -1,12 +1,14 @@
-"""Hasu agent Uninstaller."""
+"""Haneka Agent Uninstaller."""
 
 import os
 import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
 
 from hermes_constants import get_hermes_home
+from pm.filesystem import is_junction
 
 from hermes_cli._startup_fast import project_root_str
 from hermes_cli.colors import Colors, color
@@ -118,7 +120,7 @@ def find_shell_configs() -> list:
 
 
 def remove_path_from_shell_configs():
-    """Remove Hasu PATH entries from shell configuration files."""
+    """Remove Haneka PATH entries from shell configuration files."""
     removed_from = []
     for config_path in find_shell_configs():
         try:
@@ -130,8 +132,8 @@ def remove_path_from_shell_configs():
             skip_next = False
             
             for line in content.split('\n'):
-                # Skip the "# Hasu agent" comment and following line
-                if '# Hasu agent' in line or '# hermes-agent' in line:
+                # Skip the "# Haneka Agent" comment and following line
+                if '# Haneka Agent' in line or '# hermes-agent' in line:
                     skip_next = True
                     continue
                 if skip_next and ('hermes' in line.lower() and 'PATH' in line):
@@ -210,7 +212,7 @@ def remove_node_symlinks(hermes_home: Path) -> list:
     We check all candidate directories so that uninstall works regardless of
     how the install was done (e.g. a root FHS install that placed links in
     ``/usr/local/bin``, or an older install that used ``~/.local/bin`` before
-    the FHS fix).  Only symlinks that resolve into this Hasu home's ``node``
+    the FHS fix).  Only symlinks that resolve into this Haneka home's ``node``
     directory are removed — links the user has repointed elsewhere (nvm, fnm,
     etc.) are left untouched.
     """
@@ -368,7 +370,7 @@ _GATEWAY_SERVICE_REMOVERS = {
 
 
 def _hermes_path_markers(hermes_home: Path, *, include_managed_bin: bool = False) -> list[str]:
-    r"""Prefixes identifying Hasu-owned User-PATH entries (prefix match sweeps git\cmd, git\bin,
+    r"""Prefixes identifying Haneka-owned User-PATH entries (prefix match sweeps git\cmd, git\bin,
     node...). ``include_managed_bin`` adds ``<root>\bin`` (launchers + managed uv) — only when that
     dir is about to be deleted, so a keep-data uninstall keeps the working uv resolvable."""
     root = str(hermes_home).rstrip("\\/")
@@ -377,7 +379,7 @@ def _hermes_path_markers(hermes_home: Path, *, include_managed_bin: bool = False
 
 
 def remove_path_from_windows_registry(hermes_home: Path, *, include_managed_bin: bool = False) -> list[str]:
-    """Strip Hasu-owned entries from User-scope PATH in the registry (see ``_hermes_path_markers``)."""
+    """Strip Haneka-owned entries from User-scope PATH in the registry (see ``_hermes_path_markers``)."""
     markers = tuple(m.lower() for m in _hermes_path_markers(hermes_home, include_managed_bin=include_managed_bin))
 
     def edit(winreg, key, removed):
@@ -462,7 +464,7 @@ def remove_desktop_app_leftovers(*, full_uninstall: bool) -> list[Path]:
     Electron scatter, and the XDG cache dir on every platform. On a full
     uninstall the XDG data dir (``~/.local/share/hermes``) goes too.
 
-    Only well-known Hasu-named entries are touched — never a glob of the
+    Only well-known Haneka-named entries are touched — never a glob of the
     whole Library.
     """
     import sys as _sys
@@ -533,7 +535,7 @@ def remove_legacy_runtime_trees(hermes_home: Path) -> list[Path]:
 
 
 def remove_windows_bin_launchers(*, windows: bool | None = None) -> list[Path]:
-    """Delete the managed binary dir (the default Hasu root's ``bin``).
+    """Delete the managed binary dir (the default Haneka root's ``bin``).
 
     The dir holds only hermes-owned launcher copies (the relocatable venv's
     console scripts, staged onto PATH by first-run repair) — pm keeps uv in
@@ -642,18 +644,19 @@ def _uninstall_profile(profile) -> None:
 
 def run_data_uninstall(args):
     """Erase this home's data, preserving installed runtimes and sibling profiles."""
-    from hermes_cli.data_cleanup import plan_data_removal, remove_data
+    from hermes_cli.data_cleanup import guard_data_removal_home, plan_data_removal, remove_data
     from hermes_cli.gui_uninstall import desktop_userdata_dir
 
     home = get_hermes_home()
     try:
         userdata = getattr(args, "desktop_userdata", None)
+        guard_data_removal_home(home, get_project_root())
         plan = plan_data_removal(home, get_project_root(), Path(userdata) if userdata else desktop_userdata_dir())
     except (OSError, ValueError, RuntimeError) as exc:
         log_warn(str(exc))
         raise SystemExit(1) from exc
     if not plan.remove:
-        print(f"No Hasu user data found in {home}.")
+        print(f"No Haneka user data found in {home}.")
         return
     print("Data-only removal: installed code and other profiles stay intact.")
     print("Will remove:")
@@ -679,11 +682,11 @@ def run_data_uninstall(args):
     for path in removed:
         log_success(f"Removed {path}")
     if failed:
-        print("Hasu data was only partially removed. Surviving targets:")
+        print("Haneka data was only partially removed. Surviving targets:")
         for path, reason in failed:
             log_warn(f"{path}: {reason}")
         raise SystemExit(1)
-    log_success("Hasu data removed.")
+    log_success("Haneka data removed.")
 
 
 def run_gui_uninstall(args):
@@ -708,15 +711,15 @@ def run_gui_uninstall(args):
     skip_confirm = bool(getattr(args, "yes", False))
 
     print()
-    _print_box("│         ☤ Hasu Chat GUI Uninstaller                  │", Colors.MAGENTA)
+    _print_box("│         ☤ Haneka Chat GUI Uninstaller                  │", Colors.MAGENTA)
     print()
 
     if not summary["gui_installed"]:
-        print("No Hasu Chat GUI installation was found.")
+        print("No Haneka Chat GUI installation was found.")
         print(f"  Checked: {hermes_home}, and the standard app locations for this OS.")
         return
 
-    print(color("This removes the Chat GUI only. The Hasu agent stays installed.", Colors.CYAN))
+    print(color("This removes the Chat GUI only. The Haneka Agent stays installed.", Colors.CYAN))
     print()
     print(color("Will remove:", Colors.YELLOW, Colors.BOLD))
     for p in (*summary["source_built_artifacts"], *summary["packaged_app_paths"]):
@@ -728,7 +731,7 @@ def run_gui_uninstall(args):
     print()
     if agent_is_installed(hermes_home):
         print(color("Kept intact:", Colors.GREEN, Colors.BOLD))
-        print(f"  • The Hasu agent at {hermes_home / 'hermes-agent'}")
+        print(f"  • The Haneka Agent at {hermes_home / 'hermes-agent'}")
         print(f"  • Your config, sessions, and secrets under {hermes_home}")
         if (shared_modules := hermes_home / "hermes-agent" / "node_modules").exists():
             print(f"  • Shared workspace dependencies at {shared_modules}")
@@ -749,7 +752,7 @@ def run_gui_uninstall(args):
     print()
     _print_box("│            ✓ Chat GUI Uninstalled!                      │", Colors.GREEN)
     print()
-    print("The Hasu agent is still installed. Run 'hermes' to use the CLI,")
+    print("The Haneka Agent is still installed. Run 'hermes' to use the CLI,")
     print("or 'hermes uninstall' to remove the agent too.")
     print()
 
@@ -764,10 +767,15 @@ def run_uninstall(args):
     """
     _refuse_if_steward_owned()
 
-    project_root = get_project_root()
-    hermes_home = get_hermes_home()
+    from hermes_cli.data_cleanup import guard_data_removal_home, guard_whole_home_removal
 
+    project_root = get_project_root()
+    configured_home = get_hermes_home()
     full_flag = bool(getattr(args, "full", False))
+    # Keep-data mode still deletes under the home (node/, bin/uv, Windows git/), so every mode
+    # vets the home before its first step; the dry run reports the same refusal.
+    hermes_home = _guarded_home(
+        guard_whole_home_removal if full_flag else guard_data_removal_home, configured_home, project_root)
     if bool(getattr(args, "dry_run", False)):
         _print_uninstall_dry_run(
             project_root=project_root, hermes_home=hermes_home, full_uninstall=full_flag)
@@ -787,7 +795,7 @@ def run_uninstall(args):
         return
 
     print()
-    _print_box("│            ☤ Hasu agent Uninstaller                  │", Colors.MAGENTA)
+    _print_box("│            ☤ Haneka Agent Uninstaller                  │", Colors.MAGENTA)
     print()
 
     # Show what will be affected
@@ -828,6 +836,8 @@ def run_uninstall(args):
         return
 
     full_uninstall = (choice == "2")
+    if full_uninstall:
+        _guarded_home(guard_whole_home_removal, configured_home, project_root)
 
     # Full uninstall from the default profile: offer to remove named profiles too (gateway
     # services, alias wrappers, HERMES_HOME dirs) — otherwise they leave zombie services behind.
@@ -847,12 +857,12 @@ def run_uninstall(args):
     # Final confirmation
     print()
     if full_uninstall:
-        print(color("⚠️  WARNING: This will permanently delete ALL Hasu data!", Colors.RED, Colors.BOLD))
+        print(color("⚠️  WARNING: This will permanently delete ALL Haneka data!", Colors.RED, Colors.BOLD))
         print(color("   Including: configs, API keys, sessions, scheduled jobs, logs", Colors.RED))
         if remove_profiles:
             print(color(f"   Plus {n_profiles} profile(s): {profile_names}", Colors.RED))
     else:
-        print("This will remove the Hasu code but keep your configuration and data.")
+        print("This will remove the Haneka code but keep your configuration and data.")
 
     print()
     if not _confirm_yes("to confirm"):
@@ -863,6 +873,17 @@ def run_uninstall(args):
         remove_profiles=remove_profiles, named_profiles=named_profiles)
 
 
+def _guarded_home(guard, home: Path, project_root: Path) -> Path:
+    """``guard(home, project_root)``, or exit before anything is removed when it refuses."""
+    try:
+        return guard(home, project_root)
+    except (OSError, ValueError, RuntimeError) as exc:
+        log_warn(str(exc))
+        log_info(f"Nothing was removed. HERMES_HOME is {home}: check where it is set "
+                 "(shell profile, service environment, or a Haneka Agent .env file).")
+        raise SystemExit(1) from exc
+
+
 def _print_uninstall_dry_run(*, project_root: Path, hermes_home: Path, full_uninstall: bool) -> None:
     """Print the uninstall plan without stopping services or deleting files."""
     print()
@@ -870,18 +891,18 @@ def _print_uninstall_dry_run(*, project_root: Path, hermes_home: Path, full_unin
     print()
     print(color("Would inspect/remove:", Colors.YELLOW, Colors.BOLD))
     print("  • Gateway services and standalone gateway processes")
-    print("  • Hasu PATH entries from shell configs / Windows User PATH")
-    print("  • Hasu wrapper scripts and Hasu-managed node/npm/npx symlinks")
+    print("  • Haneka PATH entries from shell configs / Windows User PATH")
+    print("  • Haneka wrapper scripts and Haneka-managed node/npm/npx symlinks")
     print("  • Desktop Chat GUI artifacts")
     print(f"  • Code checkout: {project_root}")
     from hermes_cli.gui_uninstall import desktop_userdata_dir
     userdata = desktop_userdata_dir()
     if not full_uninstall:
-        print(f"  • Keep Hasu config/data: {hermes_home}")
+        print(f"  • Keep Haneka config/data: {hermes_home}")
         if userdata.exists():
             print(f"  • Keep desktop app data: {userdata}")
     else:
-        print(f"  • Hasu config/data: {hermes_home}")
+        print(f"  • Haneka config/data: {hermes_home}")
         if sys.platform == "darwin":
             print("  • macOS: dashboard/serve launchd jobs, Electron + setup caches")
         if userdata.exists():
@@ -904,16 +925,92 @@ def _remove_step(label: str, remove, success_fmt: str, none_msg: str) -> None:
         log_info(none_msg)
 
 
-def _rmtree_step(path: Path, *, indent: str = "", fully: bool = True) -> None:
-    """Best-effort ``rmtree`` with the shared success/warning lines."""
+def _rmtree(path: Path) -> None:
+    """``shutil.rmtree`` that also clears Windows read-only bits.
+
+    Git stores objects read-only, and the Windows installer puts the checkout
+    inside HERMES_HOME, so a plain rmtree of the home fails there with WinError 5.
+    """
+    if _is_windows():
+        from hermes_cli.fs_utils import rmtree_force
+        rmtree_force(path)
+    else:
+        shutil.rmtree(path)
+
+
+def _rmtree_step(path: Path, *, indent: str = "", fully: bool = True) -> bool:
+    """Best-effort ``rmtree`` with the shared success/warning lines.
+
+    Return whether ``path`` is gone afterwards, so callers that promise a
+    complete removal can refuse to report success.
+    """
     try:
         if path.exists():
-            shutil.rmtree(path)
+            _rmtree(path)
             log_success(f"{indent}Removed {path}")
     except Exception as e:
         log_warn(f"{indent}Could not {'fully ' if fully else ''}remove {path}: {e}")
         if fully:
             log_info("You may need to manually remove it")
+    return not (path.exists() or path.is_symlink())
+
+
+def _remove_default_data_preserving_profiles(hermes_home: Path) -> bool:
+    """Remove default-profile data while retaining ``profiles/``.
+
+    Return whether every targeted entry was removed so a partial full uninstall
+    cannot be reported as complete.  Named profiles stay in place even when a
+    sibling removal fails.
+    """
+    profiles_root = hermes_home / "profiles"
+    if not (profiles_root.exists() or profiles_root.is_symlink()):
+        return _rmtree_step(hermes_home)
+
+    try:
+        children = list(hermes_home.iterdir())
+    except OSError as e:
+        log_warn(f"Could not inspect {hermes_home}: {e}")
+        log_info("You may need to manually remove its default-profile data")
+        return False
+
+    failed = False
+    for child in children:
+        if child == profiles_root:
+            continue
+        try:
+            # lstat, as remove_data does: a stale gateway socket or FIFO is neither a file nor a directory.
+            mode = child.lstat().st_mode
+            if is_junction(child):
+                child.rmdir()  # the link itself, never its target
+            elif child.is_symlink() or not stat.S_ISDIR(mode):
+                if _is_windows() and stat.S_ISREG(mode):
+                    os.chmod(child, stat.S_IWRITE)
+                child.unlink()
+            else:
+                _rmtree(child)
+        except OSError as e:
+            failed = True
+            log_warn(f"Could not remove {child}: {e}")
+    if failed:
+        log_warn(f"Default-profile data was only partially removed from {hermes_home}")
+    else:
+        log_success(f"Removed default-profile data from {hermes_home}")
+    log_info(f"Preserved named profiles in {profiles_root}")
+    return not failed
+
+
+def _remove_home(hermes_home: Path, *, remove_profiles: bool) -> None:
+    """The full wipe's last step; named profiles stay unless the user opted in."""
+    log_info("Removing configuration and data...")
+    if not remove_profiles and _is_default_hermes_home(hermes_home):
+        removed_home = _remove_default_data_preserving_profiles(hermes_home)
+    else:
+        removed_home = _rmtree_step(hermes_home)
+    if not removed_home:
+        # The checkout and launchers are already gone: claiming success here
+        # would leave an orphaned home with no way to re-run the uninstall.
+        log_warn(f"Uninstall did not finish: Haneka Agent data is still present in {hermes_home}")
+        raise SystemExit(1)
 
 
 def _macos_cache_leftover_dirs() -> list[Path]:
@@ -921,10 +1018,10 @@ def _macos_cache_leftover_dirs() -> list[Path]:
     macOS. Chromium splits the desktop app's HTTP/script caches under ``~/Library/Caches``
     keyed by both the product name and the app id, and the Tauri setup binary does the
     same under its own pair of identifiers. ``gui_uninstall`` removes the userData dir
-    (``Application Support/Hasu``) but never these (#62209)."""
+    (``Application Support/Haneka``) but never these (#62209)."""
     caches = Path.home() / "Library" / "Caches"
     return [
-        caches / "Hasu",
+        caches / "Haneka",
         caches / "com.nousresearch.hermes",
         caches / "hermes-setup",
         caches / "com.nousresearch.hermes.setup",
@@ -1031,14 +1128,14 @@ def _perform_uninstall(
         (windows, "Removing PATH entries from Windows User environment...",
          lambda: remove_path_from_windows_registry(
              Path(os.path.expandvars(str(hermes_home))), include_managed_bin=sweep_managed_bin),
-         "Removed from User PATH: {}", "No Hasu-owned PATH entries in User environment"),
+         "Removed from User PATH: {}", "No Haneka-owned PATH entries in User environment"),
         (windows, "Removing HERMES_HOME / HERMES_GIT_BASH_PATH User env vars...",
          remove_hermes_env_vars_windows, "Removed User env var: {}", "No Hermes-set User env vars to remove"),
         (True, "Removing hermes command...", remove_wrapper_script, "Removed {}", "No wrapper script found"),
         (windows, "Removing Windows hermes launchers...",
          remove_windows_bin_launchers, "Removed {}", "No Windows hermes launchers found"),
-        (True, "Removing Hasu-managed node/npm/npx symlinks...",
-         lambda: remove_node_symlinks(hermes_home), "Removed {}", "No Hasu-managed node/npm/npx symlinks found"),
+        (True, "Removing Haneka-managed node/npm/npx symlinks...",
+         lambda: remove_node_symlinks(hermes_home), "Removed {}", "No Haneka-managed node/npm/npx symlinks found"),
     ):
         if on_this_platform:
             _remove_step(label, remove, success_fmt, none_msg)
@@ -1057,7 +1154,7 @@ def _perform_uninstall(
 
     # 3d. Per-user app leftovers outside HERMES_HOME: macOS Library caches/logs/
     #     browser-store/state entries, the XDG cache dir, and (full mode) the XDG
-    #     data dir. Only Hasu-named entries are touched (#62209).
+    #     data dir. Only Haneka-named entries are touched (#62209).
     log_info("Removing app caches and leftovers outside the install...")
     removed_leftovers = remove_desktop_app_leftovers(full_uninstall=full_uninstall)
     if removed_leftovers:
@@ -1094,7 +1191,7 @@ def _perform_uninstall(
 
     # 5. Optionally remove ~/.hermes/ data directory (and named profiles)
     if full_uninstall:
-        # 5a. Named profiles' homes live under <default>/profiles/ (swept by the rmtree below),
+        # 5a. Named profiles' homes live under <default>/profiles/ (kept below unless opted in),
         #     but their services + alias scripts live OUTSIDE the default root.
         for prof in named_profiles if remove_profiles else ():
             _uninstall_profile(prof)
@@ -1113,8 +1210,7 @@ def _perform_uninstall(
                 "Removing Electron and setup caches...",
                 lambda: _remove_each(_macos_cache_leftover_dirs(), _rmtree_if_exists), "Removed {}",
                 "No Electron or setup caches found")
-        log_info("Removing configuration and data...")
-        _rmtree_step(hermes_home)
+        _remove_home(hermes_home, remove_profiles=remove_profiles)
     else:
         log_info(f"Keeping configuration and data in {hermes_home}")
 
@@ -1139,7 +1235,7 @@ def _perform_uninstall(
     for line, col in _RELOAD_HINT[windows]:
         print(color(line, col) if col else line)
     print()
-    print("Thank you for using Hasu agent! ☤")
+    print("Thank you for using Haneka Agent! ☤")
     print()
 
 

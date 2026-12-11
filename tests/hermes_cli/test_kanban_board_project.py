@@ -1,6 +1,6 @@
 """Board→project scoping in kanban_db.
 
-A kanban board can be scoped to a first-class Hasu project so every task on
+A kanban board can be scoped to a first-class Haneka project so every task on
 it anchors to that project (deterministic worktree + branch). Covers the
 metadata round-trip and the create-time inheritance.
 """

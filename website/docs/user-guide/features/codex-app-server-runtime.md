@@ -5,9 +5,9 @@ sidebar_label: Codex App-Server Runtime
 
 # Codex App-Server Runtime
 
-Hasu can optionally hand `openai/*`, `openai-codex/*` and [named custom provider](#named-custom-providers) turns to the [Codex CLI app-server](https://github.com/openai/codex) instead of running its own tool loop. When enabled, terminal commands, file edits, sandboxing, and MCP tool calls all execute inside Codex's runtime — Hasu becomes the shell around it (sessions DB, slash commands, gateway, memory and skill review).
+Haneka Agent can optionally hand `openai/*`, `openai-codex/*` and [named custom provider](#named-custom-providers) turns to the [Codex CLI app-server](https://github.com/openai/codex) instead of running its own tool loop. When enabled, terminal commands, file edits, sandboxing, and MCP tool calls all execute inside Codex's runtime — Haneka Agent becomes the shell around it (sessions DB, slash commands, gateway, memory and skill review).
 
-This is **opt-in only**. Default Hasu behavior is unchanged unless you flip the flag. Hasu never auto-routes you onto this runtime. Weighing the two? [Hasu agent vs Codex](https://hermes-agent.nousresearch.com/compare/codex) compares model choice, platforms and pricing with sources.
+This is **opt-in only**. Default Hermes behavior is unchanged unless you flip the flag. Hermes never auto-routes you onto this runtime. Weighing the two? [Hermes Agent vs Codex](https://hermes-agent.nousresearch.com/compare/codex) compares model choice, platforms and pricing with sources.
 
 :::tip
 Not using OpenAI Codex? `hermes setup --portal` configures a non-Codex backend with Claude/Gemini/etc. in one step. See [Nous Portal](../../integrations/nous-portal.md).
@@ -17,10 +17,10 @@ Not using OpenAI Codex? `hermes setup --portal` configures a non-Codex backend w
 
 - Run OpenAI agent turns against your **ChatGPT subscription** (no API key required) using the same auth flow Codex CLI uses.
 - Use **Codex's own toolset and sandbox** — `shell` for terminal/read/write/search, `apply_patch` for structured edits, `update_plan` for planning, all running inside seatbelt/landlock sandboxing.
-- **Native Codex plugins** — Linear, GitHub, Gmail, Calendar, Canva, etc. — installed via `codex plugin` are auto-migrated and active in your Hasu session.
-- **Hasu' richer tools come along** — web_search, web_extract, vision, image generation, skills, and TTS work via an MCP callback. Codex calls back into Hasu for tools it doesn't have built in.
-- **Memory and skill nudges keep working** — Codex's events are projected into Hasu' message shape so the self-improvement loop sees a normal-looking transcript.
-- **Your Hasu persona rides along** — the composed system prompt (SOUL.md, MEMORY.md/USER.md, per-channel `system_prompt` overrides) is sent to the codex thread once as developer instructions when the thread starts, and Codex's built-in personality is disabled so it cannot compete with yours.
+- **Native Codex plugins** — Linear, GitHub, Gmail, Calendar, Canva, etc. — installed via `codex plugin` are auto-migrated and active in your Haneka Agent session.
+- **Haneka Agent' richer tools come along** — web_search, web_extract, vision, image generation, skills, and TTS work via an MCP callback. Codex calls back into Haneka Agent for tools it doesn't have built in.
+- **Memory and skill nudges keep working** — Codex's events are projected into Haneka Agent' message shape so the self-improvement loop sees a normal-looking transcript.
+- **Your Haneka Agent persona rides along** — the composed system prompt (SOUL.md, MEMORY.md/USER.md, per-channel `system_prompt` overrides) is sent to the codex thread once as developer instructions when the thread starts, and Codex's built-in personality is disabled so it cannot compete with yours.
 
 ## What tools the model actually has
 
@@ -28,19 +28,19 @@ This is the part most users want to know up front. When this runtime is on, the 
 
 ### 1. Codex's built-in toolset (always on)
 
-These ship with `codex app-server` itself — no Hasu involvement, no MCP, no plugins. All five are available the moment the runtime starts:
+These ship with `codex app-server` itself — no Haneka Agent involvement, no MCP, no plugins. All five are available the moment the runtime starts:
 
 - **`shell`** — runs arbitrary shell commands inside the sandbox. This is how the model reads files (`cat`, `head`, `tail`), writes them (`echo > foo`, heredocs), searches them (`find`, `rg`, `grep`), navigates directories (`ls`, `cd`), runs builds, manages processes, and anything else you'd do in bash.
 - **`apply_patch`** — applies a structured multi-file diff in Codex's patch format. The model uses this for non-trivial code edits (adding a function, refactoring across files); shell heredocs are still available for one-off writes.
-- **`update_plan`** — codex's internal todo / plan tracker. Equivalent of Hasu' `todo` tool, but managed entirely inside codex's runtime.
+- **`update_plan`** — codex's internal todo / plan tracker. Equivalent of Haneka Agent' `todo` tool, but managed entirely inside codex's runtime.
 - **`view_image`** — load a local image file into the conversation so the model can see it.
-- **`web_search`** — codex has its own built-in web search when configured. Hasu also exposes `web_search` (Firecrawl-backed) via the callback below; the model picks whichever it prefers.
+- **`web_search`** — codex has its own built-in web search when configured. Haneka Agent also exposes `web_search` (Firecrawl-backed) via the callback below; the model picks whichever it prefers.
 
 So **anything you'd do via terminal — read/write/search/find/run — codex does natively**. The sandbox profile (`:workspace` by default when you enable the runtime) controls what's writable.
 
 ### 2. Native Codex plugins (auto-migrated from your `codex plugin` install)
 
-When you enable the runtime, Hasu queries codex's `plugin/list` RPC and writes a `[plugins."<name>@openai-curated"]` entry for every plugin you have installed. The plugins themselves are managed by codex and authorized once via codex's own UI.
+When you enable the runtime, Haneka Agent queries codex's `plugin/list` RPC and writes a `[plugins."<name>@openai-curated"]` entry for every plugin you have installed. The plugins themselves are managed by codex and authorized once via codex's own UI.
 
 Examples (the ones the OpenClaw thread highlighted as "YouTube-video-worthy"):
 
@@ -56,26 +56,26 @@ What's NOT migrated:
 - Plugins you haven't installed yet — install them in Codex first.
 - ChatGPT app marketplace entries (`app/list`) — these are already enabled inside codex by virtue of your account auth.
 
-### 3. Hasu tool callback (MCP server, registered in `~/.codex/config.toml`)
+### 3. Haneka Agent tool callback (MCP server, registered in `~/.codex/config.toml`)
 
-Hasu registers itself as an MCP server so codex can call back for tools codex doesn't ship with. Available via the callback:
+Haneka Agent registers itself as an MCP server so codex can call back for tools codex doesn't ship with. Available via the callback:
 
 - **`web_search`** / **`web_extract`** — Firecrawl-backed; tends to be cleaner than scraping for structured content.
 - **`vision_analyze`** — call a separate vision model to inspect an image (different from codex's `view_image` which loads it into the conversation).
-- **`image_generate`** — image generation through Hasu' image_gen plugin chain.
-- **`skill_view` / `skills_list`** — read from Hasu' skill library.
-- **`text_to_speech`** — TTS through Hasu' configured provider.
+- **`image_generate`** — image generation through Haneka Agent' image_gen plugin chain.
+- **`skill_view` / `skills_list`** — read from Haneka Agent' skill library.
+- **`text_to_speech`** — TTS through Haneka Agent' configured provider.
 
-When the model wants one of these, codex spawns the `hermes_tools_mcp_server` subprocess via stdio MCP, the call is dispatched through `model_tools.handle_function_call()` (same code path as Hasu' default runtime), and the result is returned to codex like any other MCP response.
+When the model wants one of these, codex spawns the `hermes_tools_mcp_server` subprocess via stdio MCP, the call is dispatched through `tools.calls.handle_function_call()` (same code path as Haneka Agent' default runtime), and the result is returned to codex like any other MCP response.
 
 ### What's NOT available on this runtime
 
-These four Hasu tools require the running AIAgent context (mid-loop state) to dispatch, and a stateless MCP callback can't drive them. Switch back to the default runtime (`/codex-runtime auto`) when you need any of them:
+These four Haneka Agent tools require the running AIAgent context (mid-loop state) to dispatch, and a stateless MCP callback can't drive them. Switch back to the default runtime (`/model --runtime auto`) when you need any of them:
 
 - **`delegate_task`** — spawn subagents
-- **`memory`** — Hasu' persistent memory store
+- **`memory`** — Haneka Agent' persistent memory store
 - **`session_search`** — cross-session search
-- **`todo`** — Hasu' todo store (codex's `update_plan` is the in-runtime equivalent)
+- **`todo`** — Haneka Agent' todo store (codex's `update_plan` is the in-runtime equivalent)
 
 ## Workflow features (`/goal`, kanban, cron)
 
@@ -83,7 +83,7 @@ These four Hasu tools require the running AIAgent context (mid-loop state) to di
 
 **Works on this runtime.** Goals persist in `state_meta` keyed by session id, the continuation prompt feeds back as a normal user message through `run_conversation()`, and codex executes the next turn natively. The goal judge runs via the auxiliary client (configured via `auxiliary.goal_judge` in config.yaml), independent of which runtime is active. The judge's "blocked, needs user input" verdict is a clean escape if codex stalls on approvals.
 
-**One thing to be aware of:** each continuation prompt is a fresh codex turn, which means codex re-evaluates command approval policy from scratch. If you're doing a long-running goal with lots of writes, expect more approval prompts than you'd see on a single in-session task. Set `default_permissions = ":workspace"` (which Hasu does automatically when you enable the runtime) so simple workspace writes don't require prompting.
+**One thing to be aware of:** each continuation prompt is a fresh codex turn, which means codex re-evaluates command approval policy from scratch. If you're doing a long-running goal with lots of writes, expect more approval prompts than you'd see on a single in-session task. Set `default_permissions = ":workspace"` (which Haneka Agent does automatically when you enable the runtime) so simple workspace writes don't require prompting.
 
 ### Kanban (multi-agent worktree dispatch)
 
@@ -92,14 +92,14 @@ These four Hasu tools require the running AIAgent context (mid-loop state) to di
 What works inside a codex-runtime worker:
 - Codex's full toolset (shell, apply_patch, update_plan, view_image, web_search) — the worker does its actual task work natively
 - The migrated codex plugins — Linear, GitHub, etc.
-- The Hasu tool callback for web, vision, image_gen, skills, TTS
+- The Haneka Agent tool callback for web, vision, image_gen, skills, TTS
 
 What also works because the MCP callback exposes them:
 - **`kanban_complete` / `kanban_request_review` / `kanban_request_changes` / `kanban_block` / `kanban_comment` / `kanban_heartbeat`** — the worker handoff tools. These read `HERMES_KANBAN_TASK` from env (set by the dispatcher), gate access correctly, and write to the per-board SQLite DB pinned by `HERMES_KANBAN_DB`. Without these in the callback, a worker on this runtime could do its task but couldn't report back, hanging until the dispatcher's timeout.
 - **`kanban_show` / `kanban_list`** — read-only board queries for the worker to check its own context.
 - **`kanban_create` / `kanban_unblock` / `kanban_link`** — orchestrator-only operations. Available for orchestrator agents running on the codex runtime that need to dispatch new tasks.
 
-The kanban tools are gated by `HERMES_KANBAN_TASK` env var the dispatcher sets — that var is propagated to the codex subprocess (codex inherits env) and from there to the spawned `hermes-tools` MCP server subprocess. So the tools see the right task id and gate correctly. For Codex app-server workers, Hasu also passes narrow app-server sandbox overrides when `HERMES_KANBAN_TASK` is present: keep `workspace-write` sandboxing, add the **board DB directory plus every Kanban path the dispatcher pinned** as extra writable roots (`HERMES_KANBAN_WORKSPACES_ROOT`, `HERMES_KANBAN_WORKSPACE`, legacy `HERMES_KANBAN_ROOT` — deduplicated, DB-dir first), and keep network disabled by default. This avoids the brittle `:danger-no-sandbox` workaround while letting `kanban_complete` / `kanban_block` update the board DB **and** letting workers write reports/artifacts under workspace mounts that live outside the DB directory (e.g. `/media/.../kanban-workspaces/...` on a separate drive — [issue #27941](https://github.com/NousResearch/hermes-agent/issues/27941)).
+The kanban tools are gated by `HERMES_KANBAN_TASK` env var the dispatcher sets — that var is propagated to the codex subprocess (codex inherits env) and from there to the spawned `hermes-tools` MCP server subprocess. So the tools see the right task id and gate correctly. For Codex app-server workers, Hermes also passes narrow app-server sandbox overrides when `HERMES_KANBAN_TASK` is present: keep `workspace-write` sandboxing, add the **board DB directory plus every Kanban path the dispatcher pinned** as extra writable roots (`HERMES_KANBAN_WORKSPACES_ROOT`, `HERMES_KANBAN_WORKSPACE`, legacy `HERMES_KANBAN_ROOT` — deduplicated, DB-dir first), and keep network disabled by default. This avoids the brittle `:danger-no-sandbox` workaround while letting `kanban_complete` / `kanban_block` update the board DB **and** letting workers write reports/artifacts under workspace mounts that live outside the DB directory (e.g. `/media/.../kanban-workspaces/...` on a separate drive — [issue #27941](https://github.com/NousResearch/hermes-agent/issues/27941)).
 
 ### Cron jobs
 
@@ -107,7 +107,7 @@ The kanban tools are gated by `HERMES_KANBAN_TASK` env var the dispatcher sets �
 
 ## Trade-offs
 
-|  | Hasu default runtime | Codex app-server (opt-in) |
+|  | Haneka Agent default runtime | Codex app-server (opt-in) |
 |---|---|---|
 | `delegate_task` subagents | yes | not available — needs agent loop context |
 | `memory`, `session_search`, `todo` | yes | not available — needs agent loop context |
@@ -124,7 +124,7 @@ The kanban tools are gated by `HERMES_KANBAN_TASK` env var the dispatcher sets �
 | Codex sandbox (seatbelt/landlock, profiles) | — | yes (Codex built-in) |
 | ChatGPT subscription auth | — | yes (via `openai-codex` provider) |
 | Model selection (`model.default`, `/model`) | yes | yes — sent on `thread/start` and every `turn/start`, so a mid-session `/model` applies to the next turn; a `-900k` variant goes out as its base slug (codex applies the extended window itself), and on codex's own provider an `openai/` prefix is dropped |
-| Reasoning effort and `/fast` | yes | yes — an explicit `reasoning_effort` (clamped to what the model accepts; `ultra` goes out as codex's own Ultra mode on models whose ladder reaches `max`; disabled reasoning goes out as `none`) and `/fast` ride on `turn/start`; without a Hasu setting, codex's own configured defaults apply |
+| Reasoning effort and `/fast` | yes | yes — an explicit `reasoning_effort` (clamped to what the model accepts; `ultra` goes out as codex's own Ultra mode on models whose ladder reaches `max`; disabled reasoning goes out as `none`) and `/fast` ride on `turn/start`; without a Haneka Agent setting, codex's own configured defaults apply |
 | Native Codex plugins (Linear, GitHub, etc.) | — | yes (auto-migrated) |
 | User MCP servers | yes | yes (auto-migrated to codex) |
 | Memory + skill review (background) | yes | yes (via item projection) |
@@ -163,9 +163,9 @@ uses:
    ```bash
    codex login                  # writes tokens to ~/.codex/auth.json
    ```
-   Hasu' own `hermes auth add openai-codex` writes to `~/.hermes/auth.json` — that's a separate session. **Run `codex login` separately** if you haven't.
+   Haneka Agent' own `hermes auth add openai-codex` writes to `~/.hermes/auth.json` — that's a separate session. **Run `codex login` separately** if you haven't.
 
-   <a id="named-custom-providers"></a>**Or: a named custom provider.** A `providers.<name>` entry in Hasu config can use this runtime when the **same name** is defined as a Codex provider. Hasu config:
+   <a id="named-custom-providers"></a>**Or: a named custom provider.** A `providers.<name>` entry in Haneka Agent config can use this runtime when the **same name** is defined as a Codex provider. Haneka Agent config:
 
    ```yaml
    providers:
@@ -190,23 +190,23 @@ uses:
    wire_api = "responses"
    ```
 
-   Hasu sends only `model` and `modelProvider = "my-gateway"` on `thread/start`; codex resolves `base_url` and reads the key from `env_key` in its own environment. **Hasu never forwards the API key**, so `MY_GATEWAY_API_KEY` must be present in the process environment Hasu runs in — `~/.hermes/.env` is loaded at startup and provider credentials are inherited by the codex subprocess. Auxiliary calls (titles, compression, memory review) still use Hasu' own `providers.my-gateway` entry.
+   Haneka Agent sends only `model` and `modelProvider = "my-gateway"` on `thread/start`; codex resolves `base_url` and reads the key from `env_key` in its own environment. **Haneka Agent never forwards the API key**, so `MY_GATEWAY_API_KEY` must be present in the process environment Haneka Agent runs in — `~/.hermes/.env` is loaded at startup and provider credentials are inherited by the codex subprocess. Auxiliary calls (titles, compression, memory review) still use Haneka Agent' own `providers.my-gateway` entry.
 
-   Caveats: the name after `custom:` is the `providers:` config key and must match the `[model_providers.<name>]` table name exactly — if it does not exist on the codex side, codex reports an unknown provider rather than silently using the Hasu endpoint. Anonymous `provider: custom` (a bare `base_url`) is not eligible: it has no stable name to hand to codex, so it stays on Hasu' standard runtime.
+   Caveats: the name after `custom:` is the `providers:` config key and must match the `[model_providers.<name>]` table name exactly — if it does not exist on the codex side, codex reports an unknown provider rather than silently using the Haneka Agent endpoint. Anonymous `provider: custom` (a bare `base_url`) is not eligible: it has no stable name to hand to codex, so it stays on Haneka Agent' standard runtime.
 
-3. **(Optional) Install the Codex plugins you want.** When you enable the runtime, Hasu auto-migrates whichever curated plugins you've already installed via Codex CLI:
+3. **(Optional) Install the Codex plugins you want.** When you enable the runtime, Haneka Agent auto-migrates whichever curated plugins you've already installed via Codex CLI:
    ```bash
    codex plugin marketplace add openai-curated
    # then via codex's TUI, install Linear / GitHub / Gmail / etc.
    ```
-   Hasu will discover them and write `[plugins."<name>@openai-curated"]` entries to `~/.codex/config.toml` automatically.
+   Haneka Agent will discover them and write `[plugins."<name>@openai-curated"]` entries to `~/.codex/config.toml` automatically.
 
 ## Enabling
 
-In a Hasu session:
+In a Haneka Agent session:
 
 ```
-/codex-runtime codex_app_server
+/model --runtime codex_app_server
 ```
 
 That command:
@@ -214,24 +214,24 @@ That command:
 - Persists `model.openai_runtime: codex_app_server` to your config.yaml.
 - Migrates user MCP servers from `~/.hermes/config.yaml` to `~/.codex/config.toml`.
 - **Discovers and migrates installed native Codex plugins** (Linear, GitHub, Gmail, Calendar, Canva, etc.) by querying Codex's `plugin/list` RPC.
-- **Registers Hasu' own tools as an MCP server** so the codex subprocess can call back for tools codex doesn't ship with.
+- **Registers Haneka Agent' own tools as an MCP server** so the codex subprocess can call back for tools codex doesn't ship with.
 - **Writes `default_permissions = ":workspace"`** so the sandbox allows writes within the workspace without prompting for every operation.
 - Tells you what was migrated. Takes effect on the **next** session — the current cached agent keeps the prior runtime so prompt caches stay valid.
 
-Synonyms: `/codex-runtime on`, `/codex-runtime off`, `/codex-runtime auto`.
+Synonyms: `/model --runtime on`, `/model --runtime off`, `/model --runtime auto`.
 
 To check current state without changing anything:
 ```
-/codex-runtime
+/model --runtime
 ```
 
 You can also set it manually in `~/.hermes/config.yaml`:
 ```yaml
 model:
-  openai_runtime: codex_app_server   # default is "auto" (= Hasu runtime)
+  openai_runtime: codex_app_server   # default is "auto" (= Haneka Agent runtime)
 ```
 
-If the Hasu process cannot resolve `codex` from `PATH` — typical for gateway services,
+If the Haneka Agent process cannot resolve `codex` from `PATH` — typical for gateway services,
 cron and Kanban workers, or a desktop-bundled CLI — and the first turn fails with
 `No such file or directory: 'codex'`, point the runtime at the executable explicitly:
 
@@ -241,18 +241,18 @@ model:
   codex_bin: /Applications/Codex.app/Contents/Resources/codex   # default: "codex" from PATH
 ```
 
-`model.codex_bin` is used everywhere Hasu spawns codex: the `/codex-runtime` availability
+`model.codex_bin` is used everywhere Haneka Agent spawns codex: the `/model --runtime` availability
 check, native plugin discovery during migration, and the long-lived app-server subprocess.
 The value is a single executable path, not a shell command — no quoting or extra arguments.
 
 ## Self-improvement loop (memory + skill nudges)
 
-Hasu' background self-improvement fires on counter thresholds:
+Haneka Agent' background self-improvement fires on counter thresholds:
 
 - Every 10 user prompts → a forked review agent looks at the conversation and decides whether anything should be saved to memory.
 - Every 10 tool iterations within a single turn → same idea but for skills (`skill_manage` writes).
 
-**Both keep working on the codex runtime.** The codex path projects each completed `commandExecution` / `fileChange` / `mcpToolCall` / `dynamicToolCall` item into a synthetic `assistant tool_call` + `tool` result message, so by the time the review runs it sees the same shape it sees on the default Hasu runtime.
+**Both keep working on the codex runtime.** The codex path projects each completed `commandExecution` / `fileChange` / `mcpToolCall` / `dynamicToolCall` item into a synthetic `assistant tool_call` + `tool` result message, so by the time the review runs it sees the same shape it sees on the default Haneka Agent runtime.
 
 How the wiring stays equivalent:
 
@@ -264,13 +264,13 @@ How the wiring stays equivalent:
 | Skill trigger (`_iters_since_skill >= _skill_nudge_interval`) | computed after the loop | computed after the codex turn |
 | `_spawn_background_review(messages_snapshot=..., review_memory=..., review_skills=...)` | called when either trigger fires | called identically when either trigger fires |
 
-One detail: the review fork itself needs to call Hasu' agent-loop tools (`memory`, `skill_manage`), which require Hasu' own dispatch. So when the parent agent is on `codex_app_server`, the review fork is **downgraded to `codex_responses`** — same OAuth credentials, same `openai-codex` provider, but talks to OpenAI's Responses API directly so Hasu owns the loop and the agent-loop tools work. This is invisible to the user.
+One detail: the review fork itself needs to call Haneka Agent' agent-loop tools (`memory`, `skill_manage`), which require Haneka Agent' own dispatch. So when the parent agent is on `codex_app_server`, the review fork is **downgraded to `codex_responses`** — same OAuth credentials, same `openai-codex` provider, but talks to OpenAI's Responses API directly so Haneka Agent owns the loop and the agent-loop tools work. This is invisible to the user.
 
 Net effect: enable the codex runtime and your memory + skill nudges keep firing exactly as they would otherwise.
 
 ## How approvals work
 
-Codex requests approval before executing commands or applying patches. These get translated into Hasu' standard "Dangerous Command" prompt:
+Codex requests approval before executing commands or applying patches. These get translated into Haneka Agent' standard "Dangerous Command" prompt:
 
 ```
 ╭───────────────────────────────────────╮
@@ -290,26 +290,26 @@ Codex requests approval before executing commands or applying patches. These get
 - **Allow for this session** → Codex won't re-prompt for similar commands.
 - **Deny** → command is rejected; Codex continues in read-only mode.
 
-For `apply_patch` (file edit) approvals, Hasu shows a summary of what changed (`1 add, 1 update: src/new.py, src/old.py`) when codex provides the data via the corresponding `fileChange` item.
+For `apply_patch` (file edit) approvals, Haneka Agent shows a summary of what changed (`1 add, 1 update: src/new.py, src/old.py`) when codex provides the data via the corresponding `fileChange` item.
 
 ## Permission profiles
 
 Codex has three built-in permission profiles:
 - `:read-only` — no writes; every shell command requires approval
-- `:workspace` — writes within the current workspace allowed without prompts (Hasu' default when you enable the runtime)
+- `:workspace` — writes within the current workspace allowed without prompts (Haneka Agent' default when you enable the runtime)
 - `:danger-no-sandbox` — no sandbox at all (don't use this unless you understand it)
 
-You can override the default in `~/.codex/config.toml` outside Hasu' managed block:
+You can override the default in `~/.codex/config.toml` outside Haneka Agent' managed block:
 
 ```toml
 default_permissions = ":read-only"
 ```
 
-(Hasu will preserve your override on re-migration as long as it lives outside the `# managed by hermes-agent` markers.)
+(Haneka Agent will preserve your override on re-migration as long as it lives outside the `# managed by hermes-agent` markers.)
 
 ## Auxiliary tasks and ChatGPT subscription token cost
 
-When this runtime is on with the `openai-codex` provider, **auxiliary tasks (title generation, context compression, vision auto-detect, the background self-improvement review fork) also flow through your ChatGPT subscription by default**, because Hasu' auxiliary client uses the main provider/model when no per-task override is set.
+When this runtime is on with the `openai-codex` provider, **auxiliary tasks (title generation, context compression, vision auto-detect, the background self-improvement review fork) also flow through your ChatGPT subscription by default**, because Haneka Agent' auxiliary client uses the main provider/model when no per-task override is set.
 
 This isn't specific to `codex_app_server` — it's true for the existing `codex_responses` path too — but it's more visible here because you're explicitly opting in for the subscription billing.
 
@@ -331,11 +331,11 @@ auxiliary:
     model: google/gemini-3-flash-preview
 ```
 
-The self-improvement review fork inherits the main runtime via `_current_main_runtime()` and Hasu downgrades it from `codex_app_server` to `codex_responses` automatically (so the fork can actually call `memory` and `skill_manage` — Hasu' own agent-loop tools). That fork still uses your subscription auth unless you've routed aux tasks elsewhere.
+The self-improvement review fork inherits the main runtime via `_current_main_runtime()` and Haneka Agent downgrades it from `codex_app_server` to `codex_responses` automatically (so the fork can actually call `memory` and `skill_manage` — Haneka Agent' own agent-loop tools). That fork still uses your subscription auth unless you've routed aux tasks elsewhere.
 
 ## Editing `~/.codex/config.toml` safely
 
-Hasu wraps everything it manages between two marker comments:
+Haneka Agent wraps everything it manages between two marker comments:
 
 ```toml
 # managed by hermes-agent — `hermes codex-runtime migrate` regenerates this section
@@ -347,16 +347,16 @@ default_permissions = ":workspace"
 # end hermes-agent managed section
 ```
 
-Anything **outside** that block is yours. Re-running migration (via `/codex-runtime codex_app_server`, whenever you toggle the runtime on, or `hermes codex-runtime migrate`) replaces the managed block in place but preserves user content above and below it verbatim. This means you can:
+Anything **outside** that block is yours. Re-running migration (via `/model --runtime codex_app_server`, whenever you toggle the runtime on, or `hermes codex-runtime migrate`) replaces the managed block in place but preserves user content above and below it verbatim. This means you can:
 
-- Add your own MCP servers Hasu doesn't know about
+- Add your own MCP servers Haneka Agent doesn't know about
 - Override `default_permissions` to `:read-only` if you prefer to be prompted
 - Configure codex-only options (model, providers, otel, etc.)
 - Add user-defined permission profiles in `[permissions.<name>]` tables
 
 Anything you add **inside** the managed block will get clobbered on the next migration. If you need a tweak that requires editing the managed block, file an issue and we'll add the knob.
 
-**Same-name servers.** If your own `[mcp_servers.<name>]` table (outside the block) uses the same name as a server in Hasu' `mcp_servers`, your table wins: Hasu skips its projection for that name instead of emitting a second `[mcp_servers.<name>]` header (which is invalid TOML and would stop codex from starting). The migration report lists such names under "Kept N user-owned MCP server(s)". To let Hasu manage the server, delete your table and re-run the migration. The rendered file is parsed as TOML before it replaces `config.toml`; an unparsable result is reported and the existing file is left untouched.
+**Same-name servers.** If your own `[mcp_servers.<name>]` table (outside the block) uses the same name as a server in Haneka Agent' `mcp_servers`, your table wins: Haneka Agent skips its projection for that name instead of emitting a second `[mcp_servers.<name>]` header (which is invalid TOML and would stop codex from starting). The migration report lists such names under "Kept N user-owned MCP server(s)". To let Haneka Agent manage the server, delete your table and re-run the migration. The rendered file is parsed as TOML before it replaces `config.toml`; an unparsable result is reported and the existing file is left untouched.
 
 ### Running the migration from a script
 
@@ -367,11 +367,11 @@ hermes codex-runtime migrate --json     # machine-readable report (migrated, pre
 hermes -p work codex-runtime migrate    # a named profile's mcp_servers
 ```
 
-This is the same migration `/codex-runtime codex_app_server` runs; it is idempotent, writes atomically, and exits non-zero when the report contains errors. It writes `$CODEX_HOME/config.toml` when `CODEX_HOME` is set (see below), otherwise `~/.codex/config.toml`.
+This is the same migration `/model --runtime codex_app_server` runs; it is idempotent, writes atomically, and exits non-zero when the report contains errors. It writes `$CODEX_HOME/config.toml` when `CODEX_HOME` is set (see below), otherwise `~/.codex/config.toml`.
 
 ## Multi-profile / multi-tenant setups
 
-By default, Hasu points the codex subprocess at `~/.codex/` regardless of which Hasu profile is active. This means `hermes -p work` and `hermes -p personal` share the same Codex auth, plugins, and config. For most users this is the right behavior — it matches what running `codex` CLI directly would do.
+By default, Haneka Agent points the codex subprocess at `~/.codex/` regardless of which Haneka Agent profile is active. This means `hermes -p work` and `hermes -p personal` share the same Codex auth, plugins, and config. For most users this is the right behavior — it matches what running `codex` CLI directly would do.
 
 If you want per-profile Codex isolation (separate auth, separate installed plugins, separate config), set `CODEX_HOME` explicitly per profile. The cleanest way is to point at a directory under your `HERMES_HOME`:
 
@@ -386,7 +386,7 @@ We don't auto-scope this because moving an existing user's `~/.codex/` would sil
 
 ## HOME environment variable passthrough
 
-Hasu does NOT rewrite `HOME` when spawning the codex app-server subprocess (we use `os.environ.copy()` and only overlay `CODEX_HOME` and `RUST_LOG`). This means:
+Haneka Agent does NOT rewrite `HOME` when spawning the codex app-server subprocess (we use `os.environ.copy()` and only overlay `CODEX_HOME` and `RUST_LOG`). This means:
 
 - Commands codex runs via its `shell` tool see the real user `HOME` and find `~/.gitconfig`, `~/.gh/`, `~/.aws/`, `~/.npmrc`, etc. correctly.
 - Codex's internal state stays isolated through `CODEX_HOME` (which points at `~/.codex/` by default).
@@ -395,11 +395,11 @@ This matches the boundary OpenClaw arrived at after some early experimentation: 
 
 ## MCP server migration
 
-Hasu' `mcp_servers` config is auto-translated to the TOML format Codex expects. The migration runs every time you enable the runtime and is idempotent — re-runs replace the managed section but preserve any user-edited Codex config.
+Haneka Agent' `mcp_servers` config is auto-translated to the TOML format Codex expects. The migration runs every time you enable the runtime and is idempotent — re-runs replace the managed section but preserve any user-edited Codex config.
 
 What translates:
 
-| Hasu (`config.yaml`) | Codex (`config.toml`) |
+| Haneka Agent (`config.yaml`) | Codex (`config.toml`) |
 |---|---|
 | `command` + `args` + `env` | stdio transport |
 | `url` + `headers` | streamable_http transport |
@@ -412,19 +412,19 @@ What's not migrated:
 
 ## Native Codex plugin migration
 
-Plugins installed via `codex plugin` (Linear, GitHub, Gmail, Calendar, Canva, etc.) are discovered through Codex's `plugin/list` RPC. For each plugin where `installed: true`, Hasu writes a `[plugins."<name>@openai-curated"]` block enabling it in your Hasu session.
+Plugins installed via `codex plugin` (Linear, GitHub, Gmail, Calendar, Canva, etc.) are discovered through Codex's `plugin/list` RPC. For each plugin where `installed: true`, Haneka Agent writes a `[plugins."<name>@openai-curated"]` block enabling it in your Haneka Agent session.
 
-This means: when your friend says "I have Calendar and GitHub set up in my Codex CLI" and they enable Hasu' codex runtime, Hasu activates those automatically. No re-configuration needed.
+This means: when your friend says "I have Calendar and GitHub set up in my Codex CLI" and they enable Haneka Agent' codex runtime, Haneka Agent activates those automatically. No re-configuration needed.
 
 What's NOT migrated:
 - Plugins you haven't installed yet — install them in Codex first.
 - Plugins where codex reports `availability != AVAILABLE` (broken install, expired OAuth, removed from marketplace, etc.). These are skipped to avoid writing config that would fail at activation time.
 - ChatGPT app marketplace entries (the per-account `app/list` results — these are already enabled inside codex by virtue of your account auth).
-- Plugin OAuth — you authorize each plugin once in Codex itself; Hasu doesn't touch credentials.
+- Plugin OAuth — you authorize each plugin once in Codex itself; Haneka Agent doesn't touch credentials.
 
-## Hasu tool callback (the new MCP server)
+## Haneka Agent tool callback (the new MCP server)
 
-Codex's built-in toolset covers shell/file ops/patches but doesn't have web search, vision, image generation, etc. To keep those usable in a codex turn, Hasu registers itself as an MCP server in `~/.codex/config.toml`:
+Codex's built-in toolset covers shell/file ops/patches but doesn't have web search, vision, image generation, etc. To keep those usable in a codex turn, Haneka Agent registers itself as an MCP server in `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.hermes-tools]
@@ -435,43 +435,43 @@ startup_timeout_sec = 30.0
 tool_timeout_sec = 600.0
 ```
 
-When the model calls `web_search` (or another exposed Hasu tool), codex spawns the `hermes_tools_mcp_server` subprocess via stdio, the request is dispatched through `model_tools.handle_function_call()`, and the result is projected back to codex like any other MCP response.
+When the model calls `web_search` (or another exposed Haneka Agent tool), codex spawns the `hermes_tools_mcp_server` subprocess via stdio, the request is dispatched through `tools.calls.handle_function_call()`, and the result is projected back to codex like any other MCP response.
 
 **Tools available via the callback:** `web_search`, `web_extract`, `vision_analyze`, `image_generate`, `skill_view`, `skills_list`, `text_to_speech`.
 
-**Tools NOT available:** `delegate_task`, `memory`, `session_search`, `todo`, and the browser tools. These need the running AIAgent context to dispatch (mid-loop state) and a stateless MCP callback can't drive them. Use the default Hasu runtime (`/codex-runtime auto`) when you need these.
+**Tools NOT available:** `delegate_task`, `memory`, `session_search`, `todo`, and the browser tools. These need the running AIAgent context to dispatch (mid-loop state) and a stateless MCP callback can't drive them. Use the default Haneka Agent runtime (`/model --runtime auto`) when you need these.
 
 ## Disabling
 
 Switch back at any time:
 
 ```
-/codex-runtime auto
+/model --runtime auto
 ```
 
 Effective on the next session. The Codex managed block stays in `~/.codex/config.toml` so you can re-enable later without losing config — or remove it manually if you prefer.
 
 ## Limitations
 
-This runtime is **opt-in beta**. Working as of Hasu agent 2026.5 + Codex CLI 0.130.0:
+This runtime is **opt-in beta**. Working as of Haneka Agent 2026.5 + Codex CLI 0.130.0:
 
 - Multi-turn conversations
-- `commandExecution` and `fileChange` (apply_patch) approvals via Hasu UI
+- `commandExecution` and `fileChange` (apply_patch) approvals via Haneka Agent UI
 - MCP tool calls (verified against `@modelcontextprotocol/server-filesystem` and the new `hermes-tools` callback)
 - Native Codex plugin migration (verified against Linear / GitHub / Calendar inventory)
 - Deny/cancel paths
 - Toggle on/off cycle
 - Memory and skill nudge counters (verified live via integration tests)
-- Hasu web_search through codex (verified live: "OpenAI Codex CLI – Getting Started" returned end-to-end)
+- Haneka Agent web_search through codex (verified live: "OpenAI Codex CLI – Getting Started" returned end-to-end)
 
 Known limitations:
 
-- **Hasu auth and codex auth are separate sessions.** You need both `codex login` AND `hermes auth add openai-codex` for the cleanest UX (the runtime uses codex's session for the LLM call). This is a deliberate design choice in Hasu' `_import_codex_cli_tokens` — Hasu won't share OAuth state with codex CLI to avoid clobbering each other on token refresh.
-- **`delegate_task`, `memory`, `session_search`, `todo` are unavailable on this runtime.** They need the running AIAgent context which a stateless MCP callback can't provide. Use `/codex-runtime auto` when you need these.
-- **No inline patch preview in approval prompts when codex doesn't track the changeset.** Codex's `fileChange` approval params don't always carry the changeset. Hasu caches the data from the corresponding `item/started` notification when possible, but if approval arrives before the item has streamed, the prompt falls back to whatever `reason` codex provides.
-- **`fallback_providers` fail over only on quota and rate-limit failures.** When a codex app-server turn fails with a billing / usage-limit / rate-limit error, Hasu switches to the configured [fallback provider](./fallback-providers.md) and retries the same turn on it; auth failures (`codex login` expired), turn timeouts and unknown-model errors do not fail over on this runtime and surface as the turn's error instead.
-- **Prior Hasu history is seeded only into a thread codex starts from scratch.** A codex thread that codex hands back via `thread/resume` already holds the conversation. When no resumable thread exists — the session ran on another provider before `/model` switched to openai-codex, codex could not resume the stored thread, or the running thread was retired — the new thread's `developerInstructions` carry Hasu' system prompt followed by the session's prior turns (user and assistant text, tool names, tool-result previews; the most recent ~32K characters). When the composed prompt changes mid-session (for example `/personality` in the TUI or Desktop), the next turn retires the running thread and starts a new one carrying the updated prompt plus that same history seed.
-- **The codex thread itself does survive a restart.** After each committed turn Hasu stores the codex thread id on the session row (`codex_thread_id` in the session's `model_config`, `hermes sessions` / `state.db`). The next agent built for that same Hasu session — a later `/api/sessions/{id}/chat` request, or the first turn after the API server or gateway restarts — issues `thread/resume` for the stored id before `turn/start`, so the model keeps its own memory of the earlier turns (that is why no history seed is sent on resume). When codex cannot hand the thread back (its rollout was deleted, `CODEX_HOME` changed, the previous app-server was killed while still writing it), Hasu fails closed: it drops the stored id, starts a fresh thread and shows one line — `Codex thread could not be resumed; starting a new one.` — on the status rail of the surface you are on (CLI, TUI/Desktop, messaging gateway). A `/new` session never resumes an older thread.
+- **Haneka Agent auth and codex auth are separate sessions.** You need both `codex login` AND `hermes auth add openai-codex` for the cleanest UX (the runtime uses codex's session for the LLM call). This is a deliberate design choice in Haneka Agent' `_import_codex_cli_tokens` — Haneka Agent won't share OAuth state with codex CLI to avoid clobbering each other on token refresh.
+- **`delegate_task`, `memory`, `session_search`, `todo` are unavailable on this runtime.** They need the running AIAgent context which a stateless MCP callback can't provide. Use `/model --runtime auto` when you need these.
+- **No inline patch preview in approval prompts when codex doesn't track the changeset.** Codex's `fileChange` approval params don't always carry the changeset. Haneka Agent caches the data from the corresponding `item/started` notification when possible, but if approval arrives before the item has streamed, the prompt falls back to whatever `reason` codex provides.
+- **`fallback_providers` fail over only on quota and rate-limit failures.** When a codex app-server turn fails with a billing / usage-limit / rate-limit error, Haneka Agent switches to the configured [fallback provider](./fallback-providers.md) and retries the same turn on it; auth failures (`codex login` expired), turn timeouts and unknown-model errors do not fail over on this runtime and surface as the turn's error instead.
+- **Prior Haneka Agent history is seeded only into a thread codex starts from scratch.** A codex thread that codex hands back via `thread/resume` already holds the conversation. When no resumable thread exists — the session ran on another provider before `/model` switched to openai-codex, codex could not resume the stored thread, or the running thread was retired — the new thread's `developerInstructions` carry Haneka Agent' system prompt followed by the session's prior turns (user and assistant text, tool names, tool-result previews; the most recent ~32K characters). When the composed prompt changes mid-session (for example `/personality` in the TUI or Desktop), the next turn retires the running thread and starts a new one carrying the updated prompt plus that same history seed.
+- **The codex thread itself does survive a restart.** After each committed turn Haneka Agent stores the codex thread id on the session row (`codex_thread_id` in the session's `model_config`, `hermes sessions` / `state.db`). The next agent built for that same Haneka Agent session — a later `/api/sessions/{id}/chat` request, or the first turn after the API server or gateway restarts — issues `thread/resume` for the stored id before `turn/start`, so the model keeps its own memory of the earlier turns (that is why no history seed is sent on resume). When codex cannot hand the thread back (its rollout was deleted, `CODEX_HOME` changed, the previous app-server was killed while still writing it), Haneka Agent fails closed: it drops the stored id, starts a fresh thread and shows one line — `Codex thread could not be resumed; starting a new one.` — on the status rail of the surface you are on (CLI, TUI/Desktop, messaging gateway). A `/new` session never resumes an older thread.
 - **Sub-second cancellation isn't guaranteed.** Mid-stream interrupts (Ctrl+C while codex is responding) are sent via `turn/interrupt`, but if codex has already flushed the final message, you get the response anyway.
 
 If you find a bug, [open an issue](https://github.com/NousResearch/hermes-agent/issues) with the output of `hermes logs --since 5m`. Mention `codex-runtime` in the title so it's easy to triage.
@@ -479,7 +479,7 @@ If you find a bug, [open an issue](https://github.com/NousResearch/hermes-agent/
 ## Architecture
 
 ```
-                ┌─── Hasu shell (CLI / TUI / gateway) ───┐
+                ┌─── Haneka Agent shell (CLI / TUI / gateway) ───┐
                 │  sessions DB · slash commands · memory   │
                 │  & skill review · cron · session pickers │
                 └──┬──────────────────────────────────────┬┘
@@ -508,7 +508,7 @@ If you find a bug, [open an issue](https://github.com/NousResearch/hermes-agent/
         │   │  │    canva, ...)       │     │
         │   │  └─ hermes-tools ───────┼─────────────────┐
         │   │       (callback to     │     │           │
-        │   │        Hasu' richer  │     │           │
+        │   │        Haneka Agent' richer  │     │           │
         │   │        tools)          │     │           │
         │   └─────────────────────────┘     │           │
         └──────────────────────────────────┘           │

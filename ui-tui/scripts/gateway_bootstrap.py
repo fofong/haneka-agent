@@ -4,7 +4,7 @@ the attach ``hermes gateway attach`` runs. The child is a client, never an agent
 ``--start`` ensures the owner (first launch). A reconnect discovers only, except ``--recover``
 (a bounded slot, ``@hermes/shared/gateway-client`` ``OWNER_RECOVERY_LIMIT`` per window) re-ensures whenever the
 owner is not ready: it crashed, ended by its idle exit, was stopped with ``hermes gateway stop``
-while this TUI was open, or an older Hermes's gateway answers (ensure replaces that one). Main's TUI
+while this TUI was open, or an older Haneka Agent's gateway answers (ensure replaces that one). Main's TUI
 ran its own sidecar and never depended on an external daemon, so an open TUI comes back on its own.
 """
 import contextlib
@@ -37,20 +37,24 @@ def bootstrap(start: bool, recover: bool = False) -> dict:
     try:
         activate_dependencies(python_root())
     except NoCommittedEnvironment as exc:
-        # Only a missing generation is terminal. An I/O error reading the install state (OSError)
+        # Only a missing or unloadable generation is terminal. An I/O error reading the install state (OSError)
         # or a damaged record (RuntimeError) reaches the ordinary failure path below, which the
         # client retries: a one-off read error must not end the TUI's gateway for its lifetime.
         raise ImportError(f"dependency environment unavailable: {exc}") from exc
     from hermes_constants import get_hermes_home
     from hermes_cli.gateway_client import gateway_ws_target
-    from hermes_cli.gateway_runtime import GatewayDiscovery
+    from hermes_cli.gateway_runtime import DEFAULT_ENSURE_TIMEOUT, GatewayDiscovery
     from hermes_cli.gateway_runtime_attach import (GatewayAttach, TicketUnavailable, attach_gateway,
                                                    failure_message, scrub_client_launch_env)
 
     scrub_client_launch_env()
-    # The same attach `hermes gateway attach` runs; Ink keeps its own 30 s start budget.
+    # The same attach `hermes gateway attach` runs, with the cold-boot budget every client gets. Explicit,
+    # so it stays hard: Ink kills this helper at a fixed time (localGatewayBootstrap.ts) and needs the
+    # verdict before then. The home goes in as the environment names it: attach asks whether a plugin
+    # runs the profile elsewhere before it resolves the path, and resolving a link can lead out of the
+    # Haneka Agent root, past its marker.
     try:
-        attached = attach_gateway(get_hermes_home().resolve(), start=start, recover=recover, timeout=30)
+        attached = attach_gateway(get_hermes_home(), start=start, recover=recover, timeout=DEFAULT_ENSURE_TIMEOUT)
     except TicketUnavailable as exc:
         # Attachable, then no ticket: the verdict `hermes gateway attach` reports. Ink echoes only its
         # `gateway inaccessible:` lines inline, the refusal's repair command among them.
@@ -73,7 +77,7 @@ if __name__ == "__main__":
     # timeouts), DiscoveryError, bad JSON and rejected grants (ValueError), malformed reply shapes.
     # Anything else still exits 1, with a traceback.
     except ImportError as exc:
-        # This interpreter cannot load Hermes at all: no reconnect fixes that, so name it
+        # This interpreter cannot load Haneka Agent at all: no reconnect fixes that, so name it
         # (Ink stops retrying on this verdict: isTerminalBootstrapFailure).
         print(f"gateway unavailable: bootstrap_dependencies\n{exc}\n{BOOTSTRAP_REMEDY}", file=sys.stderr)
         raise SystemExit(1)

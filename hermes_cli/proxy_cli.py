@@ -171,7 +171,7 @@ def _setup_mint_tokens(console: Console, args: argparse.Namespace):
         if sys.stdin.isatty():
             console.print(
                 "[yellow]⚠[/yellow]  --rotate-tokens will invalidate proxy "
-                "tokens in every running Hasu sandbox.  They will start 401-ing against upstreams until restarted."
+                "tokens in every running Haneka sandbox.  They will start 401-ing against upstreams until restarted."
             )
             if _prompt("Type 'rotate' to confirm: ") != "rotate":
                 console.print("[yellow]Cancelled.[/yellow]")
@@ -471,6 +471,16 @@ def format_status_text(*, show_tokens: bool = False) -> str:
     elif bool(proxy_cfg.get("enabled")) and not (status.pid and status.listening):
         lines.extend(["", "Next: run `hermes egress start` before launching Docker sandboxes."])
     return "\n".join(lines)
+
+
+def egress_status_section() -> str:
+    """:func:`format_status_text` when the egress proxy is enabled or set up, else ``""`` (``/status``)."""
+    # Cheap file checks first: /status runs this for every user, most of whom never set egress up.
+    state = ip._proxy_state_dir_ro()
+    set_up = (state / "proxy.yaml").exists() and (state / "ca.crt").exists()
+    if not (set_up or bool((load_config().get("proxy") or {}).get("enabled"))):
+        return ""
+    return format_status_text()
 
 
 def cmd_status(args: argparse.Namespace) -> int:

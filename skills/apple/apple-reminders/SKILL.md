@@ -2,7 +2,7 @@
 name: apple-reminders
 description: "Apple Reminders via remindctl: add, list, complete."
 version: 1.0.0
-author: Hasu agent
+author: Haneka Agent
 license: MIT
 platforms: [macos]
 metadata:

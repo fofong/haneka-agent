@@ -12,7 +12,7 @@ BS = chr(92)
 
 def _isolate_hermes_root(tmp_path, monkeypatch):
     """The credential roots are module constants resolved at import; point them at a temp home
-    so the denylist build never scans the machine's real Hasu profiles."""
+    so the denylist build never scans the machine's real Haneka profiles."""
     hermes_home = tmp_path / "hermes-home"
     monkeypatch.setattr(base, "_HERMES_HOME", hermes_home)
     monkeypatch.setattr(base, "_HERMES_ROOT", hermes_home)

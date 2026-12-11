@@ -93,5 +93,5 @@ case "$1" in
         ;;
 esac
 
-# Hermes subcommand pass-through.
+# Haneka Agent subcommand pass-through.
 drop hermes "$@"

@@ -3,10 +3,10 @@ repo: https://github.com/XimilalaXiang/hermes-soniox
 sha: 79f8d1dec5fcdc75e22ec34e857e5b4e2b8828bf
 description: >-
   Native BYOK Soniox text-to-speech and asynchronous speech-to-text providers with configurable
-  languages and voices, automatic STT language detection, and Hasu voice-bubble support.
+  languages and voices, automatic STT language detection, and Haneka voice-bubble support.
   Disclosure — TTS sends reply text and synthesis settings to tts-rt.soniox.com; STT uploads audio,
   optional language hints, and optional prompt context to api.soniox.com, then best-effort deletes
-  the remote transcription and uploaded file. SONIOX_API_KEY is resolved through Hasu' active-profile
+  the remote transcription and uploaded file. SONIOX_API_KEY is resolved through Haneka' active-profile
   secret scope. No telemetry, shell commands, background processes, or stored credentials.
 maintainer: XimilalaXiang
 tier: community

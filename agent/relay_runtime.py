@@ -1,4 +1,4 @@
-"""Profile-scoped NeMo Relay runtimes owned by the Hasu agent core."""
+"""Profile-scoped NeMo Relay runtimes owned by the Haneka Agent core."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ class _Lazy:
 def _new_scope_op_executor() -> Any:
     # Daemon workers: a wedged call abandoned at timeout cannot block interpreter exit;
     # ``Future.result(timeout=...)`` still bounds callers when every worker is wedged.
-    from tools.daemon_pool import DaemonThreadPoolExecutor
+    from agent.daemon_pool import DaemonThreadPoolExecutor
     return DaemonThreadPoolExecutor(max_workers=8, thread_name_prefix="relay-scope-op")
 
 
@@ -69,7 +69,7 @@ _scope_op_executor = _SCOPE_OP_EXECUTOR.get
 
 
 def runtime_metadata(runtime_id: str, **extra: Any) -> dict[str, Any]:
-    """Return the scope metadata that stamps every Hasu-owned Relay scope."""
+    """Return the scope metadata that stamps every Haneka-owned Relay scope."""
     return {RUNTIME_SCHEMA_KEY: RUNTIME_SCHEMA_VERSION, RUNTIME_INSTANCE_KEY: runtime_id, **extra}
 
 
@@ -118,7 +118,7 @@ def pop_relay_scope(relay: Any, handle: Any, *, output: Any = None, metadata: An
 def pop_relay_scope_if_top(relay: Any, handle: Any, *, output: Any = None, metadata: Any = None) -> bool:
     """Pop ``handle`` only while it is the top of the scope stack; return whether it was popped.
 
-    Two concurrent Hasu turns in one session share a physical stack, so the first turn to
+    Two concurrent Haneka turns in one session share a physical stack, so the first turn to
     finish may find the sibling's live scope above its own. Popping through it would close the
     sibling's scope and letting the binding raise ("scope handle is not at the top of the
     stack") logs a traceback per overlap (#115471). The skipped scope is reclaimed by the
@@ -183,12 +183,12 @@ def _report_requires_managed_execution(report: Any) -> bool:
     """Return whether a Relay plugin-host report enables any static or dynamic plugin.
 
     Relay owns the report contract. An unfamiliar report stays fail-safe by
-    retaining Hasu managed execution instead of silently bypassing plugins.
+    retaining Haneka managed execution instead of silently bypassing plugins.
     """
 
     def keep_enabled() -> bool:
         logger.warning(
-            "Hasu could not determine whether the Relay plugin configuration is empty; keeping managed "
+            "Haneka could not determine whether the Relay plugin configuration is empty; keeping managed "
             "execution enabled"
         )
         return True
@@ -223,7 +223,7 @@ def _report_requires_managed_execution(report: Any) -> bool:
 
 @dataclass
 class RelaySession:
-    """One isolated Relay scope stack owned by a Hasu session."""
+    """One isolated Relay scope stack owned by a Haneka session."""
 
     session_id: str
     parent_session_id: str = ""
@@ -277,7 +277,7 @@ class RelayOperationLease:
         """Run cleanup while this lease still owns the runtime lifetime."""
         with self._lock:
             if self._runtime is None:
-                raise RuntimeError("Hasu Relay operation lease is released")
+                raise RuntimeError("Haneka Relay operation lease is released")
             return self._runtime._run_in_session_untracked(session, callback, *args, **kwargs)
 
     def release(self) -> None:
@@ -295,7 +295,7 @@ class _ProcessRelayPluginConfiguration:
         self._lock = threading.RLock()
         self._owners: set[int] = set()
         self._state = _RelayPluginConfigurationState.UNINITIALIZED
-        self._relay: Any = None  # set while a Hasu-owned configuration is active
+        self._relay: Any = None  # set while a Haneka-owned configuration is active
         self._activation: Any = None
 
     def acquire(self, owner: Any, relay: Any) -> _RelayPluginConfigurationState:
@@ -307,7 +307,7 @@ class _ProcessRelayPluginConfiguration:
                 if self._state is _RelayPluginConfigurationState.ACTIVE:
                     logger.info(
                         "The Relay plugin host is active process-wide and applies to all profiles hosted by this "
-                        "Hasu process. Configuration files: %s",
+                        "Haneka process. Configuration files: %s",
                         "; ".join(_activation_config_paths(self._activation)) or "none reported",
                     )
             self._owners.add(id(owner))
@@ -321,11 +321,11 @@ class _ProcessRelayPluginConfiguration:
             self._activation = None
             if _is_relay_host_conflict(exc):
                 logger.warning(
-                    "A process-global Relay plugin configuration is already active outside Hasu native "
-                    "ownership; leaving it unchanged and disabling Hasu-managed Relay middleware for this process"
+                    "A process-global Relay plugin configuration is already active outside Haneka native "
+                    "ownership; leaving it unchanged and disabling Haneka-managed Relay middleware for this process"
                 )
                 return _RelayPluginConfigurationState.FOREIGN
-            logger.warning("Hasu Relay plugin initialization failed: %s", exc, exc_info=True)
+            logger.warning("Haneka Relay plugin initialization failed: %s", exc, exc_info=True)
             return _RelayPluginConfigurationState.FAILED
         self._relay = relay
         return _RelayPluginConfigurationState.ACTIVE
@@ -334,7 +334,7 @@ class _ProcessRelayPluginConfiguration:
         """Return a terminal state when the process cannot take ownership; None to proceed."""
         if self._relay is not None and not self._clear_active():
             logger.warning(
-                "Hasu Relay plugin cleanup is still pending; refusing to replace the process-global configuration"
+                "Haneka Relay plugin cleanup is still pending; refusing to replace the process-global configuration"
             )
             return _RelayPluginConfigurationState.FAILED
         return None
@@ -386,7 +386,7 @@ class _ProcessRelayPluginConfiguration:
             try:
                 step()
             except Exception:
-                logger.warning("Hasu Relay plugin %s failed", what, exc_info=True)
+                logger.warning("Haneka Relay plugin %s failed", what, exc_info=True)
                 return False
         self._relay = self._activation = None
         return True
@@ -454,7 +454,7 @@ class RelayRuntime:
             self._execution_consumers.discard(consumer)
 
     def managed_execution_enabled(self) -> bool:
-        """Return whether a Hasu-managed consumer needs the Relay pipeline."""
+        """Return whether a Haneka-managed consumer needs the Relay pipeline."""
         with self._execution_consumers_lock:
             return bool(self._execution_consumers)
 
@@ -539,7 +539,7 @@ class RelayRuntime:
                 )
             except Exception:
                 logger.warning(
-                    "Hasu Relay segment close failed (session=%s segment=%d); abandoning the old segment span",
+                    "Haneka Relay segment close failed (session=%s segment=%d); abandoning the old segment span",
                     session.session_id, session.segment - 1, exc_info=True,
                 )
             scope_metadata = runtime_metadata(
@@ -549,7 +549,7 @@ class RelayRuntime:
                 self._open_session_scope(session, scope_metadata, resolve_parent=False)
             except Exception:
                 logger.warning(
-                    "Hasu Relay segment open failed (session=%s segment=%d); keeping the prior scope handle",
+                    "Haneka Relay segment open failed (session=%s segment=%d); keeping the prior scope handle",
                     session.session_id, session.segment, exc_info=True,
                 )
 
@@ -593,7 +593,7 @@ class RelayRuntime:
             return self._sessions.get(session_id)
 
     def get_session(self, session_id: str) -> RelaySession | None:
-        """Return an active Hasu Relay session without creating one."""
+        """Return an active Haneka Relay session without creating one."""
         with self._sessions_lock:
             session = None if self._closing else self._sessions.get(str(session_id or ""))
         if session is None:
@@ -605,9 +605,9 @@ class RelayRuntime:
         """Copy the current context and overlay the session's saved Relay vars (a copy: re-entrant from callbacks)."""
         with session.lock:
             if session.closing and not allow_closing:
-                raise RuntimeError("Hasu Relay session is closing")
+                raise RuntimeError("Haneka Relay session is closing")
             if session.context is None or session.handle is None:
-                raise RuntimeError("Hasu Relay session context is unavailable")
+                raise RuntimeError("Haneka Relay session context is unavailable")
             relay_context = session.context.copy()
         context = contextvars.copy_context()
         for variable, value in relay_context.items():
@@ -677,7 +677,7 @@ class RelayRuntime:
         """Admit one Relay call while keeping process plugins alive."""
         with self._sessions_lock:
             if self._closing:
-                raise RuntimeError("Hasu Relay runtime is shutting down")
+                raise RuntimeError("Haneka Relay runtime is shutting down")
             self._active_operations += 1
             self._operations_idle.clear()
 
@@ -702,7 +702,7 @@ class RelayRuntime:
         return RelayOperationLease(self)
 
     def apply_tool_request_intercepts(self, *, session_id: str, tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
-        """Apply Relay request rewriting before Hasu authorizes a tool call."""
+        """Apply Relay request rewriting before Haneka authorizes a tool call."""
         request_intercepts = getattr(getattr(self.relay, "tools", None), "request_intercepts", None)
         managed = self.managed_execution_enabled() and callable(request_intercepts)
         session = self.ensure_session({"session_id": session_id}) if managed else None
@@ -734,10 +734,10 @@ class RelayRuntime:
                 pop_relay_scope(self.relay, top, output=orphan_output, metadata=metadata)
                 drained += 1
             except Exception:
-                logger.warning("Hasu Relay orphaned scope drain failed", exc_info=True)
+                logger.warning("Haneka Relay orphaned scope drain failed", exc_info=True)
                 break
         if drained:
-            logger.warning("Hasu Relay drained %d orphaned scope(s) before closing %s", drained, handle)
+            logger.warning("Haneka Relay drained %d orphaned scope(s) before closing %s", drained, handle)
         try:
             pop_relay_scope(self.relay, handle, output=output, metadata=metadata)
             return None
@@ -793,7 +793,7 @@ class RelayRuntime:
                 del self._sessions[session_id]
             self._forget_subagent(session_id)
         if failure:
-            logger.warning("Hasu Relay session %s closed with errors: %s", session_id, failure)
+            logger.warning("Haneka Relay session %s closed with errors: %s", session_id, failure)
 
     def shutdown(self) -> None:
         """Close core scopes and release process plugin configuration."""
@@ -814,7 +814,7 @@ class RelayRuntime:
         except Exception:
             with self._sessions_lock:
                 self._shutdown_started = False
-            logger.warning("Hasu Relay deferred shutdown could not start", exc_info=True)
+            logger.warning("Haneka Relay deferred shutdown could not start", exc_info=True)
 
     def _finish_shutdown(self) -> None:
         try:
@@ -832,7 +832,7 @@ class RelayRuntime:
         except Exception:
             with self._sessions_lock:
                 self._shutdown_started = False
-            logger.warning("Hasu Relay shutdown failed", exc_info=True)
+            logger.warning("Haneka Relay shutdown failed", exc_info=True)
             return
         with self._sessions_lock:
             self._shutdown_complete.set()
@@ -861,7 +861,7 @@ RelayHost = RelayRuntime | NoopRelayRuntime
 
 
 class RelayHostRegistry:
-    """Own exactly one Relay host for each canonical Hasu profile."""
+    """Own exactly one Relay host for each canonical Haneka profile."""
 
     def __init__(self) -> None:
         self._lock = threading.RLock()
@@ -876,7 +876,7 @@ class RelayHostRegistry:
             try:
                 host = RelayRuntime(profile_key=key)
             except Exception as exc:
-                logger.warning("Hasu Relay runtime initialization failed", exc_info=True)
+                logger.warning("Haneka Relay runtime initialization failed", exc_info=True)
                 host = NoopRelayRuntime(profile_key=key, reason=str(exc))
             self._hosts[key] = host
             return host
@@ -911,7 +911,7 @@ class ConversationLease:
 
 @dataclass
 class RelayTurnContext:
-    """Runtime-only context for one Hasu turn or top-level task."""
+    """Runtime-only context for one Haneka turn or top-level task."""
 
     lease: ConversationLease
     turn_id: str
@@ -930,7 +930,7 @@ _CURRENT_TURN: contextvars.ContextVar[RelayTurnContext | None] = contextvars.Con
     "hermes_relay_turn", default=None
 )
 
-# >0 while the native pipeline is mid-dispatch of a Hasu tool/LLM callback. Nested managed
+# >0 while the native pipeline is mid-dispatch of a Haneka tool/LLM callback. Nested managed
 # execution there is structurally broken (the pipeline binds its Futures to the OUTER call's
 # loop, blocked inside the synchronous callback), so resolve_execution_context() bypasses Relay.
 # A ContextVar so the marker follows copy_context() into worker threads / per-thread loops.
@@ -951,11 +951,11 @@ def managed_callback_guard():
 
 
 def _warn_on_error(what: str, callback: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-    """Run fail-open telemetry work: log ``Hasu Relay <what> failed`` and return None on error."""
+    """Run fail-open telemetry work: log ``Haneka Relay <what> failed`` and return None on error."""
     try:
         return callback(*args, **kwargs)
     except Exception:
-        logger.warning("Hasu Relay %s failed", what, exc_info=True)
+        logger.warning("Haneka Relay %s failed", what, exc_info=True)
         return None
 
 
@@ -977,7 +977,7 @@ def _flag_open_session(session: RelaySession, flag: str) -> None:
 
 
 class RelaySessionCoordinator:
-    """Own semantic conversation and turn lifetimes for Hasu core."""
+    """Own semantic conversation and turn lifetimes for Haneka core."""
 
     def __init__(self, registry: RelayHostRegistry = HOST_REGISTRY) -> None:
         self.registry = registry
@@ -998,7 +998,7 @@ class RelaySessionCoordinator:
             try:
                 callback(host, context)
             except Exception:
-                logger.warning("Hasu Relay session initializer failed: %s", name, exc_info=True)
+                logger.warning("Haneka Relay session initializer failed: %s", name, exc_info=True)
 
     def acquire_conversation(
         self,
@@ -1052,7 +1052,7 @@ class RelaySessionCoordinator:
         metadata: dict[str, Any] | None = None,
     ) -> RelayTurnContext:
         if lease.released:
-            raise RuntimeError("Hasu Relay conversation lease is released")
+            raise RuntimeError("Haneka Relay conversation lease is released")
         turn = RelayTurnContext(lease=lease, turn_id=turn_id, task_id=task_id)
         key = (lease.profile_key, lease.session_id)
         with self._active_turns_lock:
@@ -1060,7 +1060,7 @@ class RelaySessionCoordinator:
                 # One physical scope stack per session; concurrent turns' sibling scopes would not close LIFO.
                 turn.relay_enabled = False
                 logger.warning(
-                    "Skipping Relay instrumentation for concurrent Hasu turn %s in session %s",
+                    "Skipping Relay instrumentation for concurrent Haneka turn %s in session %s",
                     turn_id, lease.session_id,
                 )
             else:
@@ -1132,7 +1132,7 @@ class RelaySessionCoordinator:
             turn.lease.session, turn.handle, output={"outcome": outcome}, failure_label="turn scope close failed",
         )
         if failure:
-            logger.warning("Hasu Relay turn finalization failed: %s", failure)
+            logger.warning("Haneka Relay turn finalization failed: %s", failure)
 
     @_fail_open("deferred session close")
     def _consume_deferred_close(self, lease: ConversationLease) -> None:
@@ -1214,7 +1214,7 @@ class RelaySessionCoordinator:
                 # Stack-owned: if the newest handle cannot close even after drain, older ones cannot either.
                 for pending_request_id, pending_handle in logical_calls:
                     turn.logical_llm_calls.setdefault(pending_request_id, pending_handle)
-            logger.warning("Hasu Relay logical LLM finalization failed: %s", failure)
+            logger.warning("Haneka Relay logical LLM finalization failed: %s", failure)
             break
 
     @staticmethod
@@ -1276,7 +1276,7 @@ def resolve_execution_context(session_id: str) -> tuple[RelayRuntime | None, Rel
     # still records the tool-level event.
     if _MANAGED_CALLBACK_DEPTH.get() > 0 or not relay_instrumentation_enabled():
         # A managed Relay callback is already executing on this logical call path (e.g. the native
-        # ``tools.execute`` pipeline is mid-dispatch of a Hasu tool). Nested managed execution here is
+        # ``tools.execute`` pipeline is mid-dispatch of a Haneka tool). Nested managed execution here is
         # structurally impossible: the native pipeline binds its Futures to the OUTER call's event loop,
         # which is blocked inside the synchronous tool callback until the tool returns. A nested managed LLM
         # call (the vision_analyze auxiliary path) therefore awaits a foreign-loop Future that can never
@@ -1298,7 +1298,7 @@ def resolve_execution_context(session_id: str) -> tuple[RelayRuntime | None, Rel
 
 
 def apply_tool_request_intercepts(*, session_id: str, tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
-    """Return Relay-rewritten arguments at Hasu's authorization boundary."""
+    """Return Relay-rewritten arguments at Haneka's authorization boundary."""
     runtime = get_runtime(create=False) if session_id else None
     if runtime is None:
         return args
@@ -1317,7 +1317,7 @@ def _is_relay_wrapped_callback_error(relay_error: BaseException, callback_error:
 
 
 def get_runtime(*, create: bool = True, profile_key: str | None = None) -> RelayRuntime | None:
-    """Return the Relay host for the active Hasu profile."""
+    """Return the Relay host for the active Haneka profile."""
     host = HOST_REGISTRY.for_profile(profile_key, create=create)
     return host if isinstance(host, RelayRuntime) else None
 
@@ -1360,11 +1360,11 @@ def _explicit_plugins_toml() -> Path | None:
         with config_path.open("rb") as config_file:
             config = tomllib.load(config_file)
         if "dynamic_plugins" in config:
-            raise ValueError("Hasu [[dynamic_plugins]] records are unsupported; use Relay [[plugins.dynamic]] records")
+            raise ValueError("Haneka [[dynamic_plugins]] records are unsupported; use Relay [[plugins.dynamic]] records")
         return config_path
     except Exception as exc:
         raise _RelayPluginConfigurationLoadError(
-            f"Hasu Relay plugin configuration could not be loaded from {config_path}; continuing without Relay plugins"
+            f"Haneka Relay plugin configuration could not be loaded from {config_path}; continuing without Relay plugins"
         ) from exc
 
 

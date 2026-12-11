@@ -1,12 +1,12 @@
 ---
 sidebar_position: 4
 title: "Memory Providers"
-description: "外部记忆提供者插件 — Honcho、OpenViking、Mem0、Hindsight、Holographic、RetainDB、ByteRover、Supermemory"
+description: "外部记忆提供者插件 — Honcho、OpenViking、Mem0、Hindsight、Holographic、Supermemory、ByteRover、RetainDB"
 ---
 
 # Memory Providers
 
-Hasu agent 内置 8 个外部记忆提供者插件，为 Agent 提供跨会话的持久化知识，超越内置的 MEMORY.md 和 USER.md。同一时间只能激活**一个**外部提供者——内置记忆始终与其并行工作。
+外部记忆提供者插件，为 Agent 提供跨会话的持久化知识，超越内置的 MEMORY.md 和 USER.md。同一时间只能激活**一个**外部提供者——内置记忆始终与其并行工作。
 
 ## 快速开始
 
@@ -22,12 +22,12 @@ hermes memory off        # 禁用外部提供者
 
 ```yaml
 memory:
-  provider: openviking   # 或 honcho, mem0, hindsight, holographic, retaindb, byterover, supermemory
+  provider: openviking   # 或 honcho, mem0, hindsight, holographic, supermemory, byterover, retaindb
 ```
 
 ## 工作原理
 
-当记忆提供者激活时，Hasu 会自动：
+当记忆提供者激活时，Haneka Agent 会自动：
 
 1. **注入提供者上下文**到系统 prompt（提示词）中（提供者已知的内容）
 2. **在每轮对话前预取相关记忆**（后台非阻塞）
@@ -43,7 +43,7 @@ memory:
 ### Honcho
 
 :::info 插件目录
-Honcho 由 [Plastic Labs](https://github.com/plastic-labs/honcho/tree/main/hermes-plugin-honcho) 维护，从[插件目录](./plugins.md)安装，不再随 Hasu 内置。它就是之前内置的同一个提供者：工具、配置文件和 `hermes honcho` 命令都没有变化。
+Honcho 由 [Plastic Labs](https://github.com/plastic-labs/honcho/tree/main/hermes-plugin-honcho) 维护，从[插件目录](./plugins.md)安装，不再随 Haneka Agent 内置。它就是之前内置的同一个提供者：工具、配置文件和 `hermes honcho` 命令都没有变化。
 :::
 
 AI 原生的跨会话用户建模，具备辩证推理、会话范围上下文注入、语义搜索和持久化结论。基础上下文现在包含会话摘要以及用户表示和 peer card，使 Agent 能感知已讨论的内容。
@@ -146,15 +146,15 @@ hermes memory setup        # 选择 "honcho" — 运行 Honcho 专属的安装�
 
 **多 peer 配置：**
 
-Honcho 将对话建模为 peer 之间的消息交换——每个 Hasu profile 对应一个用户 peer 加一个 AI peer，共享同一个 workspace。workspace 是共享环境：用户 peer 在各 profile 间全局共享，每个 AI peer 拥有独立身份。每个 AI peer 从自身的观察中独立构建表示/card，因此 `coder` profile 保持代码导向，而 `writer` profile 针对同一用户保持编辑导向。
+Honcho 将对话建模为 peer 之间的消息交换——每个 Haneka Agent profile 对应一个用户 peer 加一个 AI peer，共享同一个 workspace。workspace 是共享环境：用户 peer 在各 profile 间全局共享，每个 AI peer 拥有独立身份。每个 AI peer 从自身的观察中独立构建表示/card，因此 `coder` profile 保持代码导向，而 `writer` profile 针对同一用户保持编辑导向。
 
 映射关系：
 
 | 概念 | 含义 |
 |---------|-----------|
-| **Workspace** | 共享环境。同一 workspace 下的所有 Hasu profile 共享同一用户身份。 |
+| **Workspace** | 共享环境。同一 workspace 下的所有 Haneka Agent profile 共享同一用户身份。 |
 | **用户 peer**（`peerName`） | 人类用户。在 workspace 内跨 profile 共享。 |
-| **AI peer**（`aiPeer`） | 每个 Hasu profile 一个。host key `hermes` → 默认；其他 profile 使用 `hermes.<profile>`。 |
+| **AI peer**（`aiPeer`） | 每个 Haneka Agent profile 一个。host key `hermes` → 默认；其他 profile 使用 `hermes.<profile>`。 |
 | **Observation** | 每个 peer 的开关，控制 Honcho 从哪些消息中建模。`directional`（默认，全部开启）或 `unified`（单一观察者池）。 |
 
 ### 新建 profile，创建新 Honcho peer
@@ -171,7 +171,7 @@ hermes profile create coder --clone
 hermes honcho sync
 ```
 
-扫描所有 Hasu profile，为没有 host 块的 profile 创建 host 块，从默认 `hermes` 块继承设置，并提前创建新的 AI peer。幂等操作——跳过已有 host 块的 profile。
+扫描所有 Haneka Agent profile，为没有 host 块的 profile 创建 host 块，从默认 `hermes` 块继承设置，并提前创建新的 AI peer。幂等操作——跳过已有 host 块的 profile。
 
 ### 每个 profile 的 observation 配置
 
@@ -263,7 +263,7 @@ hermes honcho sync
 
 #### 从内置 Honcho 升级
 
-早期 Hasu 版本内置了 Honcho。如果某个 profile 仍配置 `memory.provider: honcho`，Hasu 会在下次启动或运行 `hermes update` 时自动安装插件目录中的插件——你的 `~/.honcho/config.json`（或 `$HERMES_HOME/honcho.json`）、host 块、peer 和会话映射都按原样读取，记忆不会丢失。如需手动安装，或启动时机器无法联网，请运行 `hermes plugins install honcho`。
+早期 Haneka Agent 版本内置了 Honcho。如果某个 profile 仍配置 `memory.provider: honcho`，Haneka Agent 会在下次启动或运行 `hermes update` 时自动安装插件目录中的插件——你的 `~/.honcho/config.json`（或 `$HERMES_HOME/honcho.json`）、host 块、peer 和会话映射都按原样读取，记忆不会丢失。如需手动安装，或启动时机器无法联网，请运行 `hermes plugins install honcho`。
 
 
 ---
@@ -275,7 +275,7 @@ hermes honcho sync
 | | |
 |---|---|
 | **适合场景** | 具有结构化浏览功能的自托管知识管理 |
-| **依赖** | 独立部署的 OpenViking 服务器；通过 `hermes memory setup` 准备 Hasu 端依赖 |
+| **依赖** | 独立部署的 OpenViking 服务器；通过 `hermes memory setup` 准备 Haneka Agent 端依赖 |
 | **数据存储** | 自托管（本地或云端） |
 | **费用** | 免费（开源，AGPL-3.0） |
 
@@ -283,19 +283,19 @@ hermes honcho sync
 
 **安装：**
 ```bash
-# 使用独立部署的 OpenViking 服务器，不要安装到 Hasu 的依赖环境
+# 使用独立部署的 OpenViking 服务器，不要安装到 Haneka Agent 的依赖环境
 openviking-server init
 openviking-server doctor
 openviking-server
 
-# 然后配置 Hasu
+# 然后配置 Haneka Agent
 hermes memory setup    # 选择 "openviking"
 # 或手动配置：
 hermes config set memory.provider openviking
 echo "OPENVIKING_ENDPOINT=http://localhost:1933" >> ~/.hermes/.env
 ```
 
-当端点为本地地址且没有进程在监听时，Hasu 会在后台启动 `openviking-server`。该服务器会获得你的模型提供商密钥（供其嵌入和 VLM 模型使用）、你的 `HOME` 与 `OPENVIKING_CONFIG_FILE`，但绝不会获得机器人、网关或中继令牌，也不会获得 Hasu 的 `PYTHONPATH`。服务器需要的其他设置请写入 `ov.conf`。
+当端点为本地地址且没有进程在监听时，Haneka Agent 会在后台启动 `openviking-server`。该服务器会获得你的模型提供商密钥（供其嵌入和 VLM 模型使用）、你的 `HOME` 与 `OPENVIKING_CONFIG_FILE`，但绝不会获得机器人、网关或中继令牌，也不会获得 Haneka Agent 的 `PYTHONPATH`。服务器需要的其他设置请写入 `ov.conf`。
 
 **主要特性：**
 - 分层上下文加载：L0（约 100 tokens）→ L1（约 2k）→ L2（完整）
@@ -370,7 +370,7 @@ echo "HINDSIGHT_API_KEY=your-key" >> ~/.hermes/.env
 | `auto_retain` | `true` | 自动保留对话轮次 |
 | `auto_recall` | `true` | 每轮对话前自动召回记忆 |
 | `retain_async` | `true` | 在服务器上异步处理保留操作 |
-| `retain_context` | `conversation between Hasu agent and the User` | 保留记忆的上下文标签 |
+| `retain_context` | `conversation between Haneka Agent and the User` | 保留记忆的上下文标签 |
 | `retain_tags` | — | 应用于保留记忆的默认标签；与每次工具调用的标签合并 |
 | `retain_source` | — | 附加到保留记忆的可选 `metadata.source` |
 | `retain_user_prefix` | `User` | 自动保留的对话记录中用户轮次前的标签 |
@@ -417,57 +417,27 @@ hermes config set memory.provider holographic
 
 ---
 
-### RetainDB
+### ByteRover 与 RetainDB（Hermes Labs）
 
-云端记忆 API，具备混合搜索（向量 + BM25 + 重排序）、7 种记忆类型和增量压缩。
+:::caution Hermes Labs 插件：不提供支持
+ByteRover 和 RetainDB 曾内置于 Hermes，现在作为 [Hermes Labs](https://github.com/NousResearch/hermes-labs-plugins) 插件从插件目录安装：由 Nous Research 构建，**不提供支持**，今后很可能不再维护，欢迎社区修复。已配置 `memory.provider: byterover` 或 `retaindb` 的 profile 会自动安装该插件，并收到一次性提示。
+:::
 
-| | |
-|---|---|
-| **适合场景** | 已使用 RetainDB 基础设施的团队 |
-| **依赖** | RetainDB 账号 + API key |
-| **数据存储** | RetainDB Cloud |
-| **费用** | $20/月 |
+**ByteRover**：通过外部 `brv` CLI 实现持久化记忆（分层知识树 + 分层检索），本地优先，可选云端同步（`BRV_API_KEY`）。工具：`brv_query`、`brv_curate`、`brv_status`。
 
-**工具：** `retaindb_profile`（用户 profile）、`retaindb_search`（语义搜索）、`retaindb_context`（任务相关上下文）、`retaindb_remember`（带类型和重要性的存储）、`retaindb_forget`（删除记忆）
-
-**安装：**
 ```bash
-hermes memory setup    # 选择 "retaindb"
-# 或手动配置：
-hermes config set memory.provider retaindb
-echo "RETAINDB_API_KEY=your-key" >> ~/.hermes/.env
-```
-
----
-
-### ByteRover
-
-通过 `brv` CLI 实现持久化记忆——具备分层知识树和分层检索（模糊文本 → LLM 驱动搜索）。本地优先，可选云端同步。
-
-| | |
-|---|---|
-| **适合场景** | 希望使用可移植、本地优先记忆和 CLI 的开发者 |
-| **依赖** | ByteRover CLI（`npm install -g byterover-cli` 或[安装脚本](https://byterover.dev)） |
-| **数据存储** | 本地（默认）或 ByteRover Cloud（可选同步） |
-| **费用** | 免费（本地）或 ByteRover 定价（云端） |
-
-**工具：** `brv_query`（搜索知识树）、`brv_curate`（存储事实/决策/模式）、`brv_status`（CLI 版本 + 树状统计）
-
-**安装：**
-```bash
-# 先安装 CLI
-curl -fsSL https://byterover.dev/install.sh | sh
-
-# 然后配置 Hasu
-hermes memory setup    # 选择 "byterover"
-# 或手动配置：
+npm install -g byterover-cli          # brv CLI（需单独安装）
+hermes plugins install byterover
 hermes config set memory.provider byterover
 ```
 
-**主要特性：**
-- 自动预压缩提取（在上下文压缩丢弃内容前保存洞察）
-- 知识树存储于 `$HERMES_HOME/byterover/`（profile 范围隔离）
-- SOC2 Type II 认证的云端同步（可选）
+**RetainDB**：云端记忆 API（付费 RetainDB 账号，`RETAINDB_API_KEY`；自托管实例用 `RETAINDB_BASE_URL`），混合搜索覆盖 7 种记忆类型。
+
+```bash
+hermes plugins install retaindb
+hermes config set memory.provider retaindb
+echo "RETAINDB_API_KEY=your-key" >> ~/.hermes/.env
+```
 
 ---
 
@@ -533,7 +503,7 @@ Base URL 优先级为 `supermemory.json` → `SUPERMEMORY_BASE_URL` → `https:/
 - 失败的轮次写入会重试（至少一次语义）：下一轮、会话结束、`/reset` 或关闭时
 - 端到端自托管路由——SDK 和探测请求使用同一配置端点
 - 在第一轮及可配置间隔注入 profile 事实
-- **Profile 范围容器**——在 `container_tag` 中使用 `{identity}`（例如 `hermes-{identity}` → `hermes-coder`），按 Hasu profile 隔离记忆
+- **Profile 范围容器**——在 `container_tag` 中使用 `{identity}`（例如 `hermes-{identity}` → `hermes-coder`），按 Haneka Agent profile 隔离记忆
 - **多容器模式**——启用 `enable_custom_container_tags` 并配置 `custom_containers` 列表，让 Agent 跨命名容器读写。自动操作（同步、预取）保持在主容器上。
 
 <details>
@@ -563,9 +533,9 @@ Base URL 优先级为 `supermemory.json` → `SUPERMEMORY_BASE_URL` → `https:/
 | **Mem0** | 云端 | 付费 | 3 | `mem0ai` | 服务端 LLM 提取 |
 | **Hindsight** | 云端/本地 | 免费/付费 | 3 | `hindsight-client` | 知识图谱 + reflect 合成 |
 | **Holographic** | 本地 | 免费 | 2 | 无 | HRR 代数 + 信任评分 |
-| **RetainDB** | 云端 | $20/月 | 5 | `requests` | 增量压缩 |
-| **ByteRover** | 本地/云端 | 免费/付费 | 3 | `brv` CLI | 预压缩提取 |
 | **Supermemory** | 云端/自托管 | 免费/付费 | 4 | `supermemory` | 上下文隔离 + 会话图谱导入 + 多容器 |
+| **ByteRover**（Hermes Labs，不提供支持） | 本地/云端 | 免费/付费 | 3 | `hermes plugins install byterover` + `brv` CLI | 预压缩提取 |
+| **RetainDB**（Hermes Labs，不提供支持） | 云端 | 付费 | 10 | `hermes plugins install retaindb` | 增量压缩 |
 
 ## Profile 隔离
 
@@ -575,6 +545,8 @@ Base URL 优先级为 `supermemory.json` → `SUPERMEMORY_BASE_URL` → `https:/
 - **配置文件提供者**（Honcho、Mem0、Hindsight、Supermemory）将配置存储在 `$HERMES_HOME/` 中，每个 profile 拥有独立凭证
 - **云端提供者**（RetainDB）自动派生 profile 范围的项目名称
 - **环境变量提供者**（OpenViking）通过每个 profile 的 `.env` 文件配置
+
+ByteRover 和 RetainDB 没有找到维护者，因此移入 [Hermes Labs](https://github.com/NousResearch/hermes-labs-plugins) 仓库（由 Nous Research 构建，不提供支持）。`hermes update` 或下一次 Agent 启动会为配置了它们的 profile 安装插件目录中的插件，并提示一次它现在是不受支持的 Hermes Labs 插件。你的配置、数据目录和密钥保持不变。
 
 ## 构建记忆提供者
 

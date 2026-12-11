@@ -2,7 +2,7 @@
  * C2 core: a reply is painted ONCE inside its bubble, whatever tool round
  * the turn ends on.
  *
- * Report: "Hasu Desktop sometimes duplicates the same agent output twice
+ * Report: "Haneka Desktop sometimes duplicates the same agent output twice
  * consecutively within a single message bubble, with no line break or UI
  * elements between them."
  *

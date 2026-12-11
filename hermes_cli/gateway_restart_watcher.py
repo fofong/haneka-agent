@@ -2,7 +2,7 @@
 
 The watcher runs as ``python -c <source> <old_pid> <respawn argv…>`` on whatever interpreter the
 updater runs on (the bare store Python after the package-manager handoff), so the source imports
-only stdlib-safe Hasu modules. It respawns the gateway once the old one is gone: on POSIX it
+only stdlib-safe Haneka modules. It respawns the gateway once the old one is gone: on POSIX it
 waits as long as that takes (a busy gateway's work is never killed on a timer), judging "gone" by
 the old process's ``(pid, start time)`` so a reused PID never holds it.
 """

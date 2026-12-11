@@ -2,7 +2,7 @@ name: ball
 repo: https://github.com/getaskclaw/hermes-ball
 sha: c6214c6d3b787a8a0be70bea42d3c98982e15f54
 description: >-
-  Estimates which Hasu chats are waiting on you and what the AI asked (/ball; Matrix: !ball). Heuristic; misses happen. Reads inbound messages (never stored) and, read-only, Hasu' state.db (non-public schema); stores short AI-reply excerpts in local SQLite. Optional LLM judge sends reply tails to your active model.
+  Estimates which Haneka chats are waiting on you and what the AI asked (/ball; Matrix: !ball). Heuristic; misses happen. Reads inbound messages (never stored) and, read-only, Haneka' state.db (non-public schema); stores short AI-reply excerpts in local SQLite. Optional LLM judge sends reply tails to your active model.
 maintainer: getaskclaw
 tier: community
 category: general

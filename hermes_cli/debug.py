@@ -1,4 +1,4 @@
-"""``hermes debug`` debug tools for Hasu agent."""
+"""``hermes debug`` debug tools for Haneka Agent."""
 
 import contextlib
 import datetime
@@ -122,7 +122,7 @@ def _best_effort_sweep_expired_pastes() -> None:
 _PRIVACY_NOTICE = """\
 ⚠️  This uploads a debug SUMMARY to a PUBLIC paste service (anyone with the
     link can read it). The summary is built from an allowlist and contains:
-  • Hasu, Python and OS versions, and the install kind
+  • Haneka, Python and OS versions, and the install kind
   • Names of connected platforms and configured built-in toolsets
   • Which config.yaml keys are set (key names only, never values)
   • Counts of warnings/errors by logger, exception class and HTTP status
@@ -255,7 +255,7 @@ def _primary_log_path(log_name: str) -> Optional[Path]:
 # share`; a bare "(file not found)" would read as "the app logged nothing" and misdirect triage.
 _CLIENT_SIDE_LOGS = {
     "desktop": (
-        "written by Hasu Desktop on the machine running the app, not by this "
+        "written by Haneka Desktop on the machine running the app, not by this "
         "backend. If the desktop connects to a remote/docker/SSH backend, collect "
         "it on that client machine")}
 
@@ -560,12 +560,12 @@ def run_debug_share(args):
         print(f"⚠️  {len(dpaste_urls)} of {len(result.urls)} upload(s) fell back to "
               f"dpaste.com: those pastes stay public for {expiry} day(s) and CANNOT be "
               "deleted with `hermes debug delete`.\n"
-              "\nShare these links with the Hasu team for support.")
+              "\nShare these links with the Haneka team for support.")
         print(_FULL_LOGS_HINT)
     else:
         print(f"\n⏱  Pastes will auto-delete in {result.auto_delete_seconds // 3600} hours.\n"
               "To delete now:  hermes debug delete <url>\n"
-              "\nShare these links with the Hasu team for support.")
+              "\nShare these links with the Haneka team for support.")
         print(_FULL_LOGS_HINT)
 
 
@@ -576,7 +576,7 @@ _FULL_LOGS_HINT = ("If support needs the full logs, run `hermes debug share --no
 _NOUS_PRIVACY_NOTICE = """\
 ⚠️  --nous: This uploads your debug bundle to Nous-INTERNAL storage (AWS S3),
     NOT a public paste service. The following is included:
-  • System info (OS, Python/Hasu version, provider, which API keys are
+  • System info (OS, Python/Haneka version, provider, which API keys are
     configured — NOT the actual keys)
   • Full agent.log, gateway.log, and desktop.log (up to 512 KB each — likely
     contains conversation content, tool outputs, and file paths), plus

@@ -52,6 +52,7 @@ def _make_adapter():
     adapter._bridge_log = None
     adapter._bridge_process = None
     adapter._reply_prefix = None
+    adapter._web_version_pin = None
     adapter._send_read_receipts = False
     adapter._dm_policy = adapter._group_policy = "pairing"
     adapter._allow_from = adapter._group_allow_from = set()
@@ -594,6 +595,7 @@ class TestNoCredsPreflight:
         adapter.platform = Platform.WHATSAPP
         adapter.config = MagicMock()
         adapter._bridge_port = 19877
+        adapter._web_version_pin = None
         bridge = tmp_path / "bridge.js"
         bridge.write_text("// stub", encoding="utf-8")
         adapter._bridge_script = str(bridge)
@@ -628,7 +630,7 @@ class TestNamedConnectFailures:
     @pytest.mark.parametrize("aiohttp_module, lazy_allowed, cause, retryable", [
         (None, False, "lazy installs are disabled", False),
         # Installed but this process could not adopt it: final would exit the gateway 78 instead of restarting.
-        (None, True, "sms installed; restart Hasu to activate it", True),
+        (None, True, "sms installed; restart Haneka to activate it", True),
         (types.ModuleType("aiohttp"), True, "incomplete install", False),  # a shadowing aiohttp.py has no __path__
     ])
     async def test_missing_aiohttp_is_named_and_final_only_when_pm_cannot_install(

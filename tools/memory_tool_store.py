@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from utils import atomic_write_text
-from tools.threat_patterns import first_threat_message as _first_threat_message
+from approval.threat_patterns import first_threat_message as _first_threat_message
 
 logger = logging.getLogger("tools.memory_tool")
 
@@ -24,6 +24,12 @@ MEMORY_BLOCK_HEADERS = {
     "memory": "MEMORY (your personal notes)", "user": "USER PROFILE (who the user is)"}
 
 ENTRY_DELIMITER = "\n§\n"
+
+# Epistemic state prefixes (PLAN-COGNITIVE-OPT-V1 P0-1): entries are plain text — the drift
+# guard forbids frontmatter — so state lives in an inline prefix. VERIFIED is the default
+# (no prefix); a marked entry tells the recall consumer to distrust it and re-verify first.
+ENTRY_STATES = ("STALE", "CONFLICTED", "FALSIFIED", "SUPERSEDED", "VERIFIED")
+_ENTRY_STATE_RE = re.compile(r"^\[(STALE|CONFLICTED|FALSIFIED|SUPERSEDED)\]\s*")
 
 
 def _scan_memory_content(content: str) -> Optional[str]:
@@ -225,8 +231,8 @@ class MemoryStore:
         Threat hits are replaced by a ``[BLOCKED: …]`` placeholder in the SNAPSHOT only;
         live lists keep the raw text so the user can see and remove poisoned entries
         (dropping them silently would hide the attack)."""
-        from tools.threat_patterns import scan_for_threats
-        from tools.hosted_tool_policy import host_feature_enabled
+        from approval.threat_patterns import scan_for_threats
+        from tools.context import host_feature_enabled
         if not host_feature_enabled("builtin_memory"):
             return  # hosted: this profile's MEMORY.md/USER.md are never the agent's
 
@@ -277,7 +283,7 @@ class MemoryStore:
         raw_fd = os.open(lock_path, flags, 0o600)
         try:
             # The creation mode is filtered through the process umask and does
-            # not repair a lock left loose by an older Hasu process. Tighten
+            # not repair a lock left loose by an older Haneka process. Tighten
             # the opened inode before acquiring the lock so both cases are
             # owner-only. Operating on the fd avoids a path-swap window.
             if hasattr(os, "fchmod"):
@@ -361,7 +367,7 @@ class MemoryStore:
         convention) — e.g. the full text a replace overwrote (#117952). ANY dict the closure
         returns is passed through verbatim and nothing is persisted: error dicts, or the
         success payload of a read-only closure (``resolve_entry``, ``resolve_batch_entries``)."""
-        from tools.hosted_tool_policy import host_feature_enabled
+        from tools.context import host_feature_enabled
         if not host_feature_enabled("builtin_memory"):
             return {"success": False, "error": "Memory is not available to a hosted agent."}
         path = self._path_for(target)
@@ -467,6 +473,36 @@ class MemoryStore:
                 "patched_entry_before": before, "patched_entry_after": after}
         return self._mutate(target, _apply)
 
+    def mark(self, target: str, old_text: str, state: str,
+             matched_entry: Optional[str] = None) -> dict[str, Any]:
+        """Set the epistemic state prefix on the entry containing *old_text*. *state* is one
+        of ``ENTRY_STATES``; ``VERIFIED`` clears any existing prefix (the default state).
+        Prefix-only edit: the entry body is preserved verbatim."""
+        state = (state or "").strip().upper()
+        if not old_text.strip():
+            return _error("old_text cannot be empty.", "missing_old_text")
+        if state not in ENTRY_STATES:
+            return _error(f"Unknown state '{state}'. Use one of: {', '.join(ENTRY_STATES)}.", "invalid_args")
+
+        def _apply(entries, limit):
+            idx = self._locate(entries, old_text.strip(), "mark", matched_entry)
+            if isinstance(idx, dict):
+                return idx
+            before = entries[idx]
+            body = _ENTRY_STATE_RE.sub("", before)
+            after = body if state == "VERIFIED" else f"[{state}] {body}"
+            if after == before:
+                return self._success_response(target, f"Entry already marked {state}.")
+            marked = entries[:idx] + [after] + entries[idx + 1:]
+            new_total = len(ENTRY_DELIMITER.join(marked))
+            if new_total > limit:
+                return self._failure_with_entries(target, (
+                    f"Marking {_over_limit(new_total, limit)}. Shorten or remove other stale entries "
+                    f"first (see current_entries below), then retry."))
+            return marked, f"Entry marked {state}.", {
+                "marked_entry_before": before, "marked_entry_after": after}
+        return self._mutate(target, _apply)
+
     def remove(self, target: str, old_text: str, matched_entry: Optional[str] = None) -> dict[str, Any]:
         """Remove the entry containing old_text substring."""
         if not old_text.strip():
@@ -533,8 +569,8 @@ class MemoryStore:
             if content not in working:  # idempotent -- skip duplicate, don't fail the batch
                 working.append(content)
             return None, None, "none", None
-        if act not in ("replace", "remove", "patch"):
-            return f"{pos}: unknown action. Use add, patch, or remove.", None, "invalid_args", None
+        if act not in ("replace", "remove", "patch", "mark"):
+            return f"{pos}: unknown action. Use add, patch, mark, or remove.", None, "invalid_args", None
         if not old_text.strip():
             return f"{pos}: old_text is required.", None, "missing_old_text", None
         if act == "replace" and not content:
@@ -543,6 +579,9 @@ class MemoryStore:
         if act == "patch" and not content.strip():
             return (f"{pos}: content is required — set this operation object's own 'content' to the new "
                     f"text for the old_text span. {PATCH_DROP_HINT}"), None, "missing_content", None
+        if act == "mark" and content.strip().upper() not in ENTRY_STATES:
+            return (f"{pos}: content is required — the state to set "
+                    f"({'|'.join(ENTRY_STATES)})."), None, "missing_content", None
         if matched_entry is not None:
             idx = _pinned_index(working, matched_entry)
             if idx is None:
@@ -556,6 +595,11 @@ class MemoryStore:
                 miss = _no_match_error(working, old_text, act)
                 return f"{pos}: {miss['error']}", miss.get("closest_entries"), "no_match", None
         previous_content = working[idx]
+        if act == "mark":
+            state = content.strip().upper()
+            body = _ENTRY_STATE_RE.sub("", previous_content)
+            working[idx:idx + 1] = [body if state == "VERIFIED" else f"[{state}] {body}"]
+            return None, previous_content, "none", None
         if act != "patch":
             working[idx:idx + 1] = [content] if act == "replace" else []
             return None, previous_content, "none", None
@@ -673,10 +717,17 @@ class MemoryStore:
                 "note": "Write saved. This update is complete — do not repeat it."}
 
     def _render_block(self, target: str, entries: list[str]) -> str:
-        """System prompt block: header + usage indicator + entries ("" when empty)."""
+        """System prompt block: header + usage indicator + entries ("" when empty). A legend
+        line is added only when some entry carries an epistemic state prefix, so the model
+        reads the prefixes correctly instead of treating them as part of the fact."""
         if not entries:
             return ""
         content, sep = ENTRY_DELIMITER.join(entries), "═" * 46
+        if any(_ENTRY_STATE_RE.match(e) for e in entries):
+            content = ("[EPISTEMIC STATES] Entries prefixed [STALE]/[CONFLICTED]/[FALSIFIED]/"
+                       "[SUPERSEDED] are NOT verified current — re-check them against the live "
+                       "environment before acting on them. Unprefixed entries are VERIFIED.\n"
+                       + content)
         title = MEMORY_BLOCK_HEADERS["user" if target == "user" else "memory"]
         return f"{sep}\n{title} [{self._usage_pct(target, len(content))}]\n{sep}\n{content}"
 

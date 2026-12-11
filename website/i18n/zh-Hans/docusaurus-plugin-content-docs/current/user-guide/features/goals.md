@@ -1,18 +1,18 @@
 ---
 sidebar_position: 16
 title: "持久目标"
-description: "设置一个持续目标，让 Hasu 跨轮次持续工作直到完成。我们对 Ralph loop 的实现。"
+description: "设置一个持续目标，让 Haneka Agent 跨轮次持续工作直到完成。我们对 Ralph loop 的实现。"
 ---
 
 # 持久目标（`/goal`）
 
-`/goal` 为 Hasu 设置一个跨轮次持续存在的目标。每轮结束后，一个轻量级裁判模型会检查目标是否已被助手的最新回复满足。若未满足，Hasu 会自动将一条续行 prompt（提示词）注入同一会话并继续工作——直到目标达成、你暂停或清除目标，或者轮次预算耗尽为止。
+`/goal` 为 Haneka Agent 设置一个跨轮次持续存在的目标。每轮结束后，一个轻量级裁判模型会检查目标是否已被助手的最新回复满足。若未满足，Haneka Agent 会自动将一条续行 prompt（提示词）注入同一会话并继续工作——直到目标达成、你暂停或清除目标，或者轮次预算耗尽为止。
 
-这是我们对 **Ralph loop** 的实现，直接受 Eric Traut（OpenAI）在 [Codex CLI 0.128.0 的 `/goal`](https://github.com/openai/codex) 中的启发。核心思路——跨轮次保持目标存活、不达成不停止——源自他们。此处的实现是独立的，并已适配 Hasu 的架构。
+这是我们对 **Ralph loop** 的实现，直接受 Eric Traut（OpenAI）在 [Codex CLI 0.128.0 的 `/goal`](https://github.com/openai/codex) 中的启发。核心思路——跨轮次保持目标存活、不达成不停止——源自他们。此处的实现是独立的，并已适配 Haneka Agent 的架构。
 
 ## 适用场景
 
-当你希望 Hasu 自主迭代、无需每轮重新提示时，使用 `/goal`：
+当你希望 Haneka Agent 自主迭代、无需每轮重新提示时，使用 `/goal`：
 
 - "修复 `src/` 中的所有 lint 错误，并验证 `ruff check` 通过"
 - "从仓库 Y 移植功能 X，包含测试，并让 CI 变绿"
@@ -30,9 +30,9 @@ description: "设置一个持续目标，让 Hasu 跨轮次持续工作直到完
 你将看到：
 
 1. **目标已接受** — `⊙ Goal set (20-turn budget): <your goal>`
-2. **第 1 轮运行** — Hasu 开始工作，就像你发送了一条普通消息一样。
+2. **第 1 轮运行** — Haneka Agent 开始工作，就像你发送了一条普通消息一样。
 3. **裁判运行** — 轮次结束后，裁判模型判定 `done` 或 `continue`。
-4. **若需要则触发循环** — 若为 `continue`，你将看到 `↻ Continuing toward goal (1/20): <judge's reason>`，Hasu 自动执行下一步。
+4. **若需要则触发循环** — 若为 `continue`，你将看到 `↻ Continuing toward goal (1/20): <judge's reason>`，Haneka Agent 自动执行下一步。
 5. **终止** — 最终你会看到 `✓ Goal achieved: <reason>` 或 `⏸ Goal paused — N/20 turns used`。
 
 ## 命令
@@ -47,26 +47,26 @@ description: "设置一个持续目标，让 Hasu 跨轮次持续工作直到完
 
 在 CLI 及所有 gateway 平台（Telegram、Discord、Slack、Matrix、Signal、WhatsApp、SMS、iMessage、Webhook、API server 以及 Web 控制台）上行为完全一致。
 
-## 目标进行中追加条件：`/subgoal`
+## 目标进行中追加条件：`/goal add`
 
-目标激活期间，你可以使用 `/subgoal <text>` 追加额外的验收条件，而不会重置循环。每次调用会向目标的子目标列表添加一个编号条目；下一轮 agent 看到的**续行 prompt** 包含原始目标以及一个"用户在循环中途追加的额外条件"块，**裁判 prompt** 也会被重写，使裁判在判定时必须考虑所有子目标——只有原始目标**和**所有子目标均满足时，目标才会被标记为完成。
+目标激活期间，你可以使用 `/goal add <text>` 追加额外的验收条件，而不会重置循环。每次调用会向目标的子目标列表添加一个编号条目；下一轮 agent 看到的**续行 prompt** 包含原始目标以及一个"用户在循环中途追加的额外条件"块，**裁判 prompt** 也会被重写，使裁判在判定时必须考虑所有子目标——只有原始目标**和**所有子目标均满足时，目标才会被标记为完成。
 
 | 命令 | 功能 |
 |---|---|
-| `/subgoal <text>` | 向活跃目标追加一个新条件。需要有活跃的 `/goal`。 |
-| `/subgoal`（无参数） | 显示当前编号子目标列表。 |
-| `/subgoal remove <N>` | 删除第 N 个子目标（从 1 开始计数）。 |
-| `/subgoal clear` | 删除所有子目标，但保留原始目标。 |
+| `/goal add <text>` | 向活跃目标追加一个新条件。需要有活跃的 `/goal`。 |
+| `/goal subgoals` | 显示当前编号子目标列表。 |
+| `/goal remove <N>` | 删除第 N 个子目标（从 1 开始计数）。 |
+| `/goal remove all` | 删除所有子目标，但保留原始目标。 |
 
-子目标与目标一起持久化存储在 `SessionDB.state_meta` 中，因此在 `/resume` 后依然有效。设置新的 `/goal <text>` 会替换目标并清空子目标列表；`/goal clear` 同样如此。
+子目标与目标一起持久化存储在会话存储的 `state_meta` 中，因此在 `/resume` 后依然有效。设置新的 `/goal <text>` 会替换目标并清空子目标列表；`/goal clear` 同样如此。
 
-当你启动一个循环（"修复失败的测试"）后，中途发现还需要"为刚修复的 bug 添加回归测试"时，使用此功能——`/subgoal add a regression test` 可在不中断运行循环的情况下收紧成功条件。
+当你启动一个循环（"修复失败的测试"）后，中途发现还需要"为刚修复的 bug 添加回归测试"时，使用此功能——`/goal add a regression test` 可在不中断运行循环的情况下收紧成功条件。
 
 ## 行为细节
 
 ### 裁判
 
-每轮结束后，Hasu 会调用一个辅助模型，传入：
+每轮结束后，Haneka Agent 会调用一个辅助模型，传入：
 
 - 持续目标文本
 - agent 最新的最终回复（最后约 4 KB 文本）
@@ -76,11 +76,11 @@ description: "设置一个持续目标，让 Hasu 跨轮次持续工作直到完
 
 ### 失败开放语义
 
-若裁判出错（网络抖动、响应格式错误、辅助客户端不可用），Hasu 将判定视为 `continue`——损坏的裁判不会阻塞进度。**轮次预算**才是真正的兜底机制。
+若裁判出错（网络抖动、响应格式错误、辅助客户端不可用），Haneka Agent 将判定视为 `continue`——损坏的裁判不会阻塞进度。**轮次预算**才是真正的兜底机制。
 
 ### 轮次预算
 
-默认为 20 个续行轮次（`config.yaml` 中的 `goals.max_turns`）。预算耗尽时，Hasu 自动暂停并告知你如何继续：
+默认为 20 个续行轮次（`config.yaml` 中的 `goals.max_turns`）。预算耗尽时，Haneka Agent 自动暂停并告知你如何继续：
 
 ```
 ⏸ Goal paused — 20/20 turns used. Use /goal resume to keep going, or /goal clear to stop.
@@ -98,11 +98,11 @@ agent 正在运行时，`/goal status`、`/goal pause` 和 `/goal clear` 可以�
 
 ### 持久化
 
-目标状态存储在 `SessionDB.state_meta` 中，以 `goal:<session_id>` 为键。这意味着 `/resume` 可以从你离开的地方继续——设置目标、合上笔记本、明天回来、执行 `/resume`，目标依然完好如初（活跃、暂停或已完成）。
+目标状态存储在会话存储的 `state_meta` 中，以 `goal:<session_id>` 为键。这意味着 `/resume` 可以从你离开的地方继续——设置目标、合上笔记本、明天回来、执行 `/resume`，目标依然完好如初（活跃、暂停或已完成）。
 
 ### Prompt 缓存
 
-续行 prompt 是一条以用户角色追加到历史记录中的普通消息。它**不会**修改系统 prompt、切换工具集，也不会以任何使 Hasu prompt 缓存失效的方式改动对话。运行一个 20 轮目标，在缓存层面与 20 轮普通对话的开销相同。
+续行 prompt 是一条以用户角色追加到历史记录中的普通消息。它**不会**修改系统 prompt、切换工具集，也不会以任何使 Haneka Agent prompt 缓存失效的方式改动对话。运行一个 20 轮目标，在缓存层面与 20 轮普通对话的开销相同。
 
 ## 配置
 
@@ -110,7 +110,7 @@ agent 正在运行时，`/goal status`、`/goal pause` 和 `/goal clear` 可以�
 
 ```yaml
 goals:
-  # Hasu 自动暂停并要求你执行 /goal resume 之前的最大续行轮次。
+  # Haneka Agent 自动暂停并要求你执行 /goal resume 之前的最大续行轮次。
   # 默认 20。若想要更紧凑的循环可降低此值；
   # 长时间重构可适当提高。
   max_turns: 20
@@ -136,25 +136,25 @@ You: /goal Create four files /tmp/note_{1..4}.txt, one per turn, each containing
 
   ⊙ Goal set (20-turn budget): Create four files /tmp/note_{1..4}.txt, one per turn, each containing its number as text
 
-Hasu: Creating /tmp/note_1.txt now.
+Haneka Agent: Creating /tmp/note_1.txt now.
   💻 echo "1" > /tmp/note_1.txt   (0.1s)
   I've created /tmp/note_1.txt with the content "1". I'll continue with the remaining files on the next turn as you specified.
 
   ↻ Continuing toward goal (1/20): Only 1 of 4 files has been created; 3 files remain.
 
-Hasu: [Continuing toward your standing goal]
+Haneka Agent: [Continuing toward your standing goal]
   💻 echo "2" > /tmp/note_2.txt   (0.1s)
   Created /tmp/note_2.txt. Two more to go.
 
   ↻ Continuing toward goal (2/20): 2 of 4 files created; 2 remain.
 
-Hasu: [Continuing toward your standing goal]
+Haneka Agent: [Continuing toward your standing goal]
   💻 echo "3" > /tmp/note_3.txt   (0.1s)
   Created /tmp/note_3.txt.
 
   ↻ Continuing toward goal (3/20): 3 of 4 files created; 1 remains.
 
-Hasu: [Continuing toward your standing goal]
+Haneka Agent: [Continuing toward your standing goal]
   💻 echo "4" > /tmp/note_4.txt   (0.1s)
   All four files have been created: /tmp/note_1.txt through /tmp/note_4.txt, each containing its number.
 
@@ -177,4 +177,4 @@ You: _
 
 ## 致谢
 
-`/goal` 是 Hasu 对 **Ralph loop** 模式的实现。面向用户的设计——跨轮次保持目标存活、不达成不停止，以及创建/暂停/恢复/清除控制——由 OpenAI Codex 团队的 Eric Traut 在 [Codex CLI 0.128.0](https://github.com/openai/codex) 中推广并落地。我们的实现是独立的（中央 `CommandDef` 注册表、`SessionDB.state_meta` 持久化、辅助客户端裁判、gateway 侧的适配器 FIFO 续行），但这个想法源自他们。功劳归于应得之人。
+`/goal` 是 Haneka Agent 对 **Ralph loop** 模式的实现。面向用户的设计——跨轮次保持目标存活、不达成不停止，以及创建/暂停/恢复/清除控制——由 OpenAI Codex 团队的 Eric Traut 在 [Codex CLI 0.128.0](https://github.com/openai/codex) 中推广并落地。我们的实现是独立的（中央 `CommandDef` 注册表、会话存储 `state_meta` 持久化、辅助客户端裁判、gateway 侧的适配器 FIFO 续行），但这个想法源自他们。功劳归于应得之人。

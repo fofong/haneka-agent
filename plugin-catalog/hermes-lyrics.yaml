@@ -2,7 +2,7 @@ name: hermes-lyrics
 repo: https://github.com/amitamit10/hermes-lyrics
 sha: 12c318d21ede7674b69512bfc3204cd866d950b4
 title: Lyrics
-description: 'Time-synced lyrics for the song playing on Spotify: a Hasu Desktop page that highlights and centres the current line as the song plays, click any line to seek, with a per-user sync offset. Lyrics from the public LRCLIB API; playback through the official spotify plugin.'
+description: 'Time-synced lyrics for the song playing on Spotify: a Haneka Desktop page that highlights and centres the current line as the song plays, click any line to seek, with a per-user sync offset. Lyrics from the public LRCLIB API; playback through the official spotify plugin.'
 maintainer: amitamit10
 tier: community
 category: desktop

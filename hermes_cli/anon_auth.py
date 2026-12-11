@@ -112,11 +112,11 @@ ANON_TERMINAL_CODES = frozenset({
 ANON_UNREACHABLE_CODES = frozenset({ANON_UNREACHABLE, ANON_SERVER_ERROR})
 
 # Copy per code: what happened, then the one honest way forward. The free MODEL is never "off":
-# what is unavailable is using Hasu without signing in, and signing in is free.
+# what is unavailable is using Haneka without signing in, and signing in is free.
 _SIGNIN_IS_FREE = "Signing in is free."
 ANON_FAILURE_COPY = {
     ANON_GATE_CLOSED: f"This version can't be used without a Nous account. {_SIGNIN_IS_FREE}",
-    ANON_GATE_PAUSED: f"Using Hasu without signing in is paused for a moment. {_SIGNIN_IS_FREE}",
+    ANON_GATE_PAUSED: f"Using Haneka without signing in is paused for a moment. {_SIGNIN_IS_FREE}",
     ANON_RATE_LIMITED: "Lots of people are getting started right now. Try again in {wait}. "
                        "Signing in is free and skips the wait.",
     ANON_POW_REQUIRED: "The Nous server asked for a proof of work, but that isn't implemented in your "
@@ -213,6 +213,19 @@ def free_inference_active(state: Any = None) -> bool:
     surface of the install runs on it. *state* defaults to the profile's."""
     state = current_nous_state() if state is None else state
     return is_guest_state(state) and state.get(WELCOME_CLAIM_FLAG) is True and guest_allowed()
+
+
+def own_trial_active(profile_only: bool = False) -> bool:
+    """:func:`free_inference_active` for readiness checks. ``profile_only`` reads this profile's own
+    auth.json only: a named profile must not look ready on the default profile's trial
+    (``current_nous_state`` falls back to the root store)."""
+    if not profile_only:
+        return free_inference_active()
+    from hermes_cli.auth import _load_auth_store, _provider_state_in
+    try:
+        return free_inference_active(_provider_state_in(_load_auth_store(), "nous") or {})
+    except OSError:  # unreadable store: ``_load_auth_store`` already logged it
+        return False
 
 
 def trial_model() -> str:
@@ -448,13 +461,13 @@ def exchange_anon_jwt(
 def apply_exchange_to_state(state: dict[str, Any], exchanged: dict[str, Any]) -> None:
     """Write a fresh exchange result into a guest state in place: an inference token (token, expiry,
     routing) into the state itself, a connectors-only one into ``connectors_token`` beside it."""
-    from hermes_cli.auth_nous import _validate_nous_inference_url_from_network
+    from hermes_cli.auth_nous import _nous_jwt_deadline, _validate_nous_inference_url_from_network
     access_token = exchanged["access_token"]
     claims = _decode_jwt_claims(access_token)
     now = datetime.now(UTC)
-    exp = claims.get("exp")
-    if isinstance(exp, (int, float)):
-        expires_at = datetime.fromtimestamp(float(exp), tz=UTC)
+    deadline = _nous_jwt_deadline(claims, now.isoformat())
+    if deadline is not None:
+        expires_at = datetime.fromtimestamp(deadline, tz=UTC)
     else:
         expires_at = now + timedelta(seconds=int(exchanged.get("expires_in") or 900))
     if is_connectors_only(access_token):
@@ -619,7 +632,7 @@ def _reconcile_and_provision(*, timeout_seconds: float, force: bool = False,
                              welcome_claim: bool = False) -> Optional[dict[str, Any]]:
     """The lifecycle body, run under profile lock THEN shared lock (the documented order).
 
-    1. The shared store is the identity of record for this Hasu root. If it holds an identity
+    1. The shared store is the identity of record for this Haneka root. If it holds an identity
        that differs from the profile's, the profile adopts it (a stale guest never outlives a
        sibling profile's sign-in, and never overwrites it).
     2. Otherwise the profile's own identity stands.
@@ -728,7 +741,7 @@ def refresh_guest_state(state: dict[str, Any], client: httpx.Client, *, purpose:
     if purpose == "inference" and not free_inference_active(state):
         # The one place a guest's inference token is minted: only the welcome trial on the desktop's
         # local backend carries one. Not terminal: the guest stays for connectors.
-        raise AuthError("Hasu is not logged into Nous Portal.", provider="nous", code="nous_auth_missing")
+        raise AuthError("Haneka is not logged into Nous Portal.", provider="nous", code="nous_auth_missing")
     anon_token = state.get("anon_token")
     if not isinstance(anon_token, str) or not anon_token:
         raise AnonCredentialDead(ANON_FAILURE_COPY[ANON_CREDENTIAL_DEAD], code=ANON_CREDENTIAL_DEAD)
@@ -800,10 +813,10 @@ _WELCOME_ROUTE_COPY = {
     "anon_on_paid_host": "This install is set to use a different Nous server (NOUS_INFERENCE_BASE_URL). "
                          "Unset it to use the free model, or sign in. {signin}",
     "named_on_welcome_host": "This Nous account needs to reconnect. {model_hint}",
-    "tier_disabled": "Using Hasu without signing in is switched off right now. "
+    "tier_disabled": "Using Haneka without signing in is switched off right now. "
                      "Sign in to keep chatting, it's free. {signin}",
     # Only reachable when re-exchanging the free credential failed (``turn_recovery._recover_welcome_tier``).
-    "session_expired": "Hasu couldn't renew its connection to the free model. "
+    "session_expired": "Haneka couldn't renew its connection to the free model. "
                        "Send your message again, or sign in to keep chatting, it's free. {signin}",
 }
 # The sign-in door, phrased for a chat surface (slash command) and for a terminal.
@@ -853,7 +866,7 @@ def welcome_refusal_copy(refusal: dict[str, Any], *, model: str = "", in_chat: b
     wait = friendly_wait(retry) if retry > 0 else "a little while"
     if reason == "model_not_free":
         what = f"{model} isn't" if model else "That model isn't"
-        return (f"{what} available without signing in, so Hasu uses {serves} for now. "
+        return (f"{what} available without signing in, so Haneka uses {serves} for now. "
                 f"Sign in for more models. {signin}").rstrip()
     if reason == "feature_not_free":
         return f"That isn't available without signing in. Sign in to use it, it's free. {signin}".rstrip()
@@ -866,7 +879,7 @@ def welcome_refusal_copy(refusal: dict[str, Any], *, model: str = "", in_chat: b
     if reason == "rate_limited":
         return (f"You've used up the allowance for chatting without signing in. It refreshes in {wait}. "
                 f"Sign in for a bigger allowance, it's free. {signin}").rstrip()
-    return f"Hasu couldn't send that without signing in. Signing in is free. {signin}".rstrip()
+    return f"Haneka couldn't send that without signing in. Signing in is free. {signin}".rstrip()
 
 
 def welcome_route_refusal(status: Any, message: Any, base_url: Any = None) -> Optional[str]:
@@ -891,7 +904,7 @@ def welcome_route_refusal(status: Any, message: Any, base_url: Any = None) -> Op
 
 
 def welcome_route_refusal_copy(kind: str, *, in_chat: bool = True, door: bool = True) -> str:
-    template = _WELCOME_ROUTE_COPY.get(kind) or "Hasu couldn't reach the free model on this route."
+    template = _WELCOME_ROUTE_COPY.get(kind) or "Haneka couldn't reach the free model on this route."
     return template.format(
         host=DEFAULT_NOUS_WELCOME_URL, signin=(_SIGNIN_CHAT if in_chat else _SIGNIN_TERMINAL) if door else "",
         model_hint=_MODEL_HINT_CHAT if in_chat else _MODEL_HINT_TERMINAL).rstrip()
@@ -1031,7 +1044,7 @@ def _account_state_from_token(
     from hermes_cli.auth import PROVIDER_REGISTRY, _coerce_ttl_seconds, _optional_base_url, _tls_state_from_verify
     from hermes_cli.auth_nous import (
         _NOUS_EMPTY_AGENT_KEY_FIELDS, _iso_after, _validate_nous_inference_url_from_network,
-        refresh_nous_oauth_from_state)
+        nous_refresh_expires_at, refresh_nous_oauth_from_state)
     now = datetime.now(UTC)
     ttl = _coerce_ttl_seconds(token_data.get("expires_in", 0))
     # The token response is network input and this URL receives the account bearer: same allowlist
@@ -1045,6 +1058,9 @@ def _account_state_from_token(
         "token_type": token_data.get("token_type", "Bearer"),
         "access_token": token_data["access_token"], "refresh_token": token_data.get("refresh_token"),
         "obtained_at": now.isoformat(), "expires_at": _iso_after(now, ttl), "expires_in": ttl,
+        # A device-code approval starts a new grant: its own clock, never moved by a refresh (#135518).
+        "grant_obtained_at": now.isoformat(),
+        "refresh_expires_at": nous_refresh_expires_at(token_data, now),
         "tls": _tls_state_from_verify(verify), **_NOUS_EMPTY_AGENT_KEY_FIELDS}
     state = refresh_nous_oauth_from_state(state, timeout_seconds=timeout_seconds, force_refresh=False)
     state["auth_method"] = UPGRADED_AUTH_METHOD
@@ -1146,6 +1162,7 @@ from hermes_cli.anon_sign_in import (
     Waiting,
     _default_persist_guard,
     format_wait_line,
+    holds_signed_in_account,
     run_sign_in,
 )
 from hermes_cli.anon_sign_in_cli import (

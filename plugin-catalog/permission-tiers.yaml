@@ -7,11 +7,11 @@ description: >-
   before they execute, while post_tool_call keeps a local SQLite audit ledger. Two tools
   manage it: permission_tiers_report (rules + ledger) and permission_tiers_set (add/update/
   remove). Implements the per-tool permission-levels feature requested in issue #527 without
-  touching Hasu core — public hooks only. Safe defaults: shell and MCP tools ask, everything
-  else keeps Hasu' existing behaviour; hook errors fail open; unattended runs fail closed
+  touching Haneka core — public hooks only. Safe defaults: shell and MCP tools ask, everything
+  else keeps Haneka' existing behaviour; hook errors fail open; unattended runs fail closed
   on ask escalations (the plugin never auto-approves). Disclosure — no network calls, no
   third-party services, no stored credentials; reads/writes only its own tiers.json and
-  ledger under the Hasu plugin-data directory; bundled permission-tiers skill documents
+  ledger under the Haneka plugin-data directory; bundled permission-tiers skill documents
   usage.
 maintainer: imperator-clawdius
 tier: community

@@ -90,7 +90,7 @@ test.skipIf(process.platform === 'win32')('a linked profile mints for the home t
 
   try {
     expect(await nativeGatewayHttpHeaders(descriptor, `${ORIGIN}/api/sessions?profile=work`))
-      .toEqual({ 'X-Hasu-Gateway-Ticket': 'grant-1' })
+      .toEqual({ 'X-Haneka-Gateway-Ticket': 'grant-1' })
     await expect(mintLocalGatewayTicket(endpointFor(path.join(links, 'home')), 'native-http')).rejects.toThrow('Noncanonical gateway profile')
     await expect(mintLocalGatewayTicket({ ...endpointFor(root), control_home: path.join(links, 'home') }, 'native-http')).rejects.toThrow('Noncanonical gateway profile')
     const gone = await nativeGatewayHttpHeaders(descriptor, `${ORIGIN}/api/sessions?profile=gone`).catch(error => error)

@@ -1,10 +1,10 @@
-"""LSP servers die with the Hasu process that started them, however it dies.
+"""LSP servers die with the Haneka process that started them, however it dies.
 
 ``LSPClient`` starts each language server in its own session/process group so a killpg aimed at
-the server can never reach Hermes. That also took the server's descendants out of Hasu's kill
-domain: the server itself exits on stdin EOF when Hasu dies, but a descendant that neither holds
+the server can never reach Haneka Agent. That also took the server's descendants out of Haneka's kill
+domain: the server itself exits on stdin EOF when Haneka dies, but a descendant that neither holds
 nor watches that pipe (a wrapper's background child, a SIGTERM-ignoring worker) outlived a
-SIGKILLed / OOM-killed Hasu forever. ``_spawn`` now hands the group to the per-process
+SIGKILLed / OOM-killed Haneka forever. ``_spawn`` now hands the group to the per-process
 owner-death supervisor; teardown hands it back once the group is empty.
 """
 from __future__ import annotations
@@ -22,6 +22,7 @@ import pytest
 from agent.lsp import client as lsp_client
 from agent.lsp.client import LSPClient
 from hermes_cli import process_identity
+from tests.process_scan import children_matching
 from tests.waiting import wait_until
 
 pytestmark = pytest.mark.platforms("posix")
@@ -58,7 +59,7 @@ def recorded(monkeypatch):
     monkeypatch.setattr(process_identity, "release_process_groups", lambda pgids: calls.append(("release", list(pgids))))
 
     def ledger(pid, purpose):
-        # The ledger write can wait up to 2 s on another Hasu's lock: never on the event loop.
+        # The ledger write can wait up to 2 s on another Haneka's lock: never on the event loop.
         assert _no_running_loop(), "the spawn-ledger write ran on the event loop"
         calls.append(("ledger", pid, purpose))
 
@@ -72,7 +73,7 @@ async def test_the_server_group_is_owned_on_spawn_and_released_on_shutdown(tmp_p
     await client.start()
     pid = client._proc.pid
     try:
-        assert os.getpgid(pid) == pid  # its own group: a killpg of it can never reach Hasu
+        assert os.getpgid(pid) == pid  # its own group: a killpg of it can never reach Haneka
         assert recorded == [("own", [pid]), ("ledger", pid, "lsp-server")]
     finally:
         await client.shutdown()
@@ -83,7 +84,7 @@ async def test_the_server_group_is_owned_on_spawn_and_released_on_shutdown(tmp_p
 @pytest.mark.live_system_guard_bypass  # the child reparents to init once its leader is killed
 async def test_a_surviving_group_member_stays_owned(tmp_path, recorded, monkeypatch):
     """Teardown that could not empty the group must not drop coverage: whatever survived still
-    has to die with Hermes."""
+    has to die with Haneka Agent."""
     monkeypatch.setattr("agent.deadline.kill_process_tree", lambda pid, **kw: True)  # kills nothing
     child_pid_file = tmp_path / "child.pid"
     client = _client(tmp_path, "slow_tree", MOCK_LSP_CHILD_PID=str(child_pid_file))
@@ -158,7 +159,7 @@ def test_a_sigkilled_owner_takes_its_whole_server_tree_with_it(tmp_path):
         owner.kill()
         owner.wait(timeout=10)
         wait_until(lambda: not _alive(leader) and not _alive(child), timeout=15,
-                   what="the LSP server and its descendant to die with the kill -9'd Hasu process")
+                   what="the LSP server and its descendant to die with the kill -9'd Haneka process")
     finally:
         _cleanup(owner, leader, child)
 
@@ -168,7 +169,7 @@ def test_a_live_owner_keeps_its_server_tree(tmp_path):
     """Control: while the owner lives, the supervisor touches nothing."""
     owner, leader, child = _owner(tmp_path, "slow_tree")
     try:
-        supervisor = [p for p in psutil.Process(owner.pid).children() if "process_supervisor.sh" in " ".join(p.cmdline())]
+        supervisor = children_matching(owner.pid, lambda p: "process_supervisor.sh" in " ".join(p.cmdline()))
         assert supervisor, "the owner should have started its owner-death supervisor"
         # Give a wrongly-firing supervisor its full TERM -> 3 s -> KILL window to act.
         with pytest.raises(AssertionError):

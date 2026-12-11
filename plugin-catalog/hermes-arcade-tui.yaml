@@ -1,8 +1,8 @@
 name: hermes-arcade-tui
-title: "Hasu Arcade"
+title: "Haneka Arcade"
 repo: https://github.com/Takumixbt/Hermes-Arcade
 sha: beb9806d903bf87a642355530e014c40a43f4e0a
-description: "Three terminal games inside the terminal Hasu already runs in: chess against the model Hasu is using, a side-view kart racer, and Chrome's dino wearing the Hasu cap. Disclosure — `/race` runs Python written by the model on your machine (in a child process with a time cap and no API keys in its environment, not a sandbox); chess and `/race` make extra model calls on your configured provider; when the game opens in its own window it reaches your model through a loopback-only local server protected by a random token."
+description: "Three terminal games inside the terminal Haneka already runs in: chess against the model Haneka is using, a side-view kart racer, and Chrome's dino wearing the Haneka cap. Disclosure — `/race` runs Python written by the model on your machine (in a child process with a time cap and no API keys in its environment, not a sandbox); chess and `/race` make extra model calls on your configured provider; when the game opens in its own window it reaches your model through a loopback-only local server protected by a random token."
 maintainer: Takumixbt
 tier: community
 category: general

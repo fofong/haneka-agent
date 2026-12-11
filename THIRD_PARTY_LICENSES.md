@@ -1,6 +1,6 @@
 # Third-Party Licenses
 
-hasu agent is distributed under the MIT License (see `LICENSE`), matching its
+Haneka Agent is distributed under the MIT License (see `LICENSE`), matching its
 upstream Hermes Agent. The core dependency set is MIT/Apache/permissive.
 
 ## Frontend
@@ -10,13 +10,13 @@ Production renderer and dashboard builds generate `renderer-licenses.md` and
 The desktop package also ships the following upstream notices:
 
 - **noVNC 1.7.0**, Copyright (C) 2022 The noVNC authors. Its core is licensed
-  under MPL-2.0. Hasu bundles the unmodified npm source with its renderer.
+  under MPL-2.0. Haneka Agent bundles the unmodified npm source with its renderer.
   The [matching npm source archive](https://registry.npmjs.org/@novnc/novnc/-/novnc-1.7.0.tgz)
   includes the original source files and notices. The desktop resources retain
   the upstream notices under `licenses/novnc`.
 - **Codicons 0.0.45**, by Microsoft Corporation. The icons are licensed under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and the code under
-  MIT. Hasu uses the upstream font artwork and applies styling in the renderer.
+  MIT. Haneka Agent uses the upstream font artwork and applies styling in the renderer.
   See the [versioned npm package](https://www.npmjs.com/package/@vscode/codicons/v/0.0.45)
   and `licenses/codicons` in the desktop resources.
 - **JetBrains Mono**, Copyright 2020 The JetBrains Mono Project Authors,
@@ -34,7 +34,7 @@ The desktop package also ships the following upstream notices:
 
 The copyleft Python packages below are **opt-in extras**: they are pulled in
 only when the user explicitly
-installs the corresponding extra (e.g. `pip install "hasu-agent[piper]"`), and
+installs the corresponding extra (e.g. `pip install "haneka-agent[piper]"`), and
 a default installation does **not** contain them.
 
 ## Copyleft optional dependencies
@@ -82,5 +82,5 @@ pinned versions above.
 
 ## Upstream attribution
 
-See `NOTICE` for the upstream MIT attribution and the hasu modification
+See `NOTICE` for the upstream MIT attribution and the Haneka modification
 copyright notice.

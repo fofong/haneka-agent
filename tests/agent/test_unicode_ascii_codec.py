@@ -130,13 +130,13 @@ class TestSanitizeStructureNonAscii:
     def test_sanitizes_nested_dict_structure(self):
         payload = {
             "default_headers": {
-                "X-Title": "Hasu │ Agent",
-                "User-Agent": "Hasu/1.0 🤖",
+                "X-Title": "Haneka │ Agent",
+                "User-Agent": "Haneka/1.0 🤖",
             }
         }
         assert _sanitize_structure_non_ascii(payload) is True
-        assert payload["default_headers"]["X-Title"] == "Hasu  Agent"
-        assert payload["default_headers"]["User-Agent"] == "Hasu/1.0 "
+        assert payload["default_headers"]["X-Title"] == "Haneka  Agent"
+        assert payload["default_headers"]["User-Agent"] == "Haneka/1.0 "
 
 
 

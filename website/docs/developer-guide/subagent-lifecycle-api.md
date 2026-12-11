@@ -5,11 +5,11 @@ sidebar_label: Subagent lifecycle API
 
 # Public Subagent Lifecycle API
 
-Plugins can launch and supervise fresh Hasu child sessions without importing
-`tools.delegate_tool`, gateway internals, TUI state, or `AIAgent` fields.
+Plugins can launch and supervise fresh Haneka Agent child sessions without importing
+`agent.subagents.spawn`, gateway internals, TUI state, or `AIAgent` fields.
 The service resolves its parent from the current agent turn, so it works in
 CLI, gateway, non-interactive, and kanban-worker sessions. Launching outside an
-active agent turn fails closed with `No active Hasu parent session`.
+active agent turn fails closed with `No active Haneka Agent parent session`.
 The facade also works when a plugin runs under `plugins.isolation: host`.
 
 Requests accept `goal`, `context`, `role`, `model`, `provider`, `allowed_toolsets`,
@@ -58,7 +58,7 @@ This API is lifecycle-managed asynchronous execution. Child construction and
 completion use the same host-owned path as `delegate_task`, including parent
 tool-resolution restoration, memory notification, serialized `subagent_stop`
 hooks, resource cleanup, and child-cost rollup. It does not change the
-synchronous `delegate_task` tool, batch delegation, or its gateway/TUI display.
+`delegate_task` tool, batch delegation, or its gateway/TUI display.
 The initial implementation retains metadata and terminal results in-process for
 one hour.
 After a process restart, `reconnect` returns `RECONNECT_UNAVAILABLE` and never
@@ -68,9 +68,9 @@ exit; callers must treat those handles as interrupted by process exit.
 Requests are fail-closed: goal/context/metadata sizes are capped, unknown or
 parent-broadening toolsets are rejected (plugin-registered toolsets count as
 known), and per-tool blocks, working-directory overrides, and per-launch
-timeouts are explicitly rejected until Hasu can
+timeouts are explicitly rejected until Haneka Agent can
 support them without weakening isolation. Use `allowed_toolsets` to narrow a
-child; Hasu's existing unsafe-tool block remains enforced.
+child; Haneka Agent's existing unsafe-tool block remains enforced.
 
 ## Routing
 

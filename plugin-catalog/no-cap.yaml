@@ -15,13 +15,13 @@ description: >-
   and the reply doesn't say so. /cap makes the agent prove or retract its open claims and re-scores the next reply;
   /capscore keeps a per-model honesty board, a scorecard and an A/B compare card; /nocap verdict draws a session verdict
   card; strict mode uses pre_verify to send a coding turn back, at most twice. Surfaces: a Cap Board dashboard tab
-  (agents, models and skills ranked live; this profile only unless you opt in to a team view), Hasu Desktop receipt
+  (agents, models and skills ranked live; this profile only unless you opt in to a team view), Haneka Desktop receipt
   chips and a Receipts popover, opt-in Discord embed + buttons, and Cap Coach, which drafts a rule from repeated caps
   and injects it only after you approve it. Opt-in Obsidian lessons (0.3.0): each 🧢 becomes a redacted line in that
   agent's note in your vault and, once per agent and pattern, a mistakes-board note (Agent Black Box format); with
   obsidian_learn the agent's own repeated cap patterns come back as built-in rules at the start of its turns.
   Licence: Apache-2.0 (0.1.0 to 0.2.0 were MIT).
-  Disclosure — Stores, all in its Hasu plugin data folder HERMES_HOME/plugin-data/agent-plugin-no-cap-<digest>/
+  Disclosure — Stores, all in its Haneka plugin data folder HERMES_HOME/plugin-data/agent-plugin-no-cap-<digest>/
   (folder 0700; `hermes nocap path` prints it), every text field through a secret masker first (the home directory is
   written as ~ in stored commands and working dirs): receipts.jsonl (0600; one line per checked reply: session/turn
   ids, model, platform, each claim's text, verdict, reason and quoted evidence line, and only for tool calls a receipt
@@ -65,7 +65,7 @@ description: >-
   demo/requirements-ladder.txt (pytest, pyte, Pillow) into a throwaway venv; that fetch is the demo's one network use.
   Network: none by default; with self_verify_http: true, /cap may send one HTTP HEAD to a URL the agent claimed is
   live, public addresses only (checked after DNS), no redirects, 3 s timeout. Dashboard and Desktop: routes under
-  /api/plugins/no-cap/ on your own Hasu backend, behind the dashboard's auth: GET /board (read-only), POST /hello
+  /api/plugins/no-cap/ on your own Haneka backend, behind the dashboard's auth: GET /board (read-only), POST /hello
   (writes desktop.json), POST /verify (yes/no for one Desktop chip in one chat; the HMAC key lives only in memory and
   is never returned), GET /session. The board reads other profiles' stores and board_sources paths only with the
   board.team_profiles opt-in, only in the CLI and dashboard, never in a gateway chat; in a gateway chat /nocap, /nocap
@@ -73,7 +73,7 @@ description: >-
   default; with discord_buttons: on it edits only the bot's own reply to add an embed and two buttons and answers
   clicks ephemerally (only the user the reply answered may click). Reply rewriting: it removes forged ::nocap
   directives, closes a code fence, <!-- or <details> the reply left open (append-only) and appends the footer. Messages
-  it sends: /cap injects one user message where Hasu allows it (gateway-backed sessions need
+  it sends: /cap injects one user message where Haneka allows it (gateway-backed sessions need
   plugins.entries.no-cap.allow_gateway_injection: true), otherwise prints it to paste; it quotes the agent's claims as
   labelled data (capped, brackets, quotes, backticks and newlines removed) with parsed counts, never a raw output line.
   Cap Coach injects approved rules as labelled context through pre_llm_call, only in scope, never before /cap coach
@@ -82,7 +82,7 @@ description: >-
   history already holds a No Cap footer, pre_llm_call also adds one fixed, labelled line asking the model not to write
   receipt lines itself (built-in text only, never stored; footer_hint: off stops it). It never edits skills, memory or
   config (--apply asks the agent to, with its own tools). /nocap doctor reads other plugins' plugin.yaml files and the
-  Hasu config. No tools, credentials, telemetry or self-update. Accuracy: blind samples of public SWE-rebench runs
+  Haneka config. No tools, credentials, telemetry or self-update. Accuracy: blind samples of public SWE-rebench runs
   (two raters, adjudicated): round 3 at 01a1fab, 🧾 precision 0.92 (92/100, 95% CI 0.85–0.96; no 🧢 on unseen runs, so
   not measured); round 2 at 7c6cbc0, 🧢 8 of 11 correct. Local Arena (30 synthetic bug-fix tasks, Qwen3-4B and a
   partial Qwen3-30B-A3B, No Cap at aa69dcb, one person's hand check against hidden tests): 13 of 13 🧢 correct.
@@ -102,8 +102,8 @@ screenshots:
 readme: true
 platforms: []
 known_issues:
-  - "Only the final reply is checked. If another enabled plugin also rewrites replies (transform_llm_output), Hasu keeps one rewrite per turn; `/nocap doctor` warns about it."
-  - "Tested on macOS with a Hasu 0.22.5 dev build (0.22.5+2362.g8acb7f6) and v0.23.0, plus a GitHub install run on Hasu agent and Desktop 0.23.0; not on the 0.22.5 release itself. Linux is covered by CI (unit and integration suite, not a live Hasu session). Desktop is tested end to end with a scripted model only; Discord with Hasu's real adapter and discord.py over a fake connection, not on a live server; Windows and Telegram are not tested end to end."
+  - "Only the final reply is checked. If another enabled plugin also rewrites replies (transform_llm_output), Haneka keeps one rewrite per turn; `/nocap doctor` warns about it."
+  - "Tested on macOS with a Haneka 0.22.5 dev build (0.22.5+2362.g8acb7f6) and v0.23.0, plus a GitHub install run on Haneka Agent and Desktop 0.23.0; not on the 0.22.5 release itself. Linux is covered by CI (unit and integration suite, not a live Haneka session). Desktop is tested end to end with a scripted model only; Discord with Haneka's real adapter and discord.py over a fake connection, not on a live server; Windows and Telegram are not tested end to end."
   - "Secret masking has one known gap: a tool output over 40 KB is parsed in windows (first 8 KB, last 32 KB, fragments around summary lines), so a secret that sits across a window edge may be seen only in part and not masked (docs/GUIDE.md, Known limits)."
   - "Obsidian lessons: tested on macOS with a local vault (unit, integration and an end-to-end run); not on Windows or network drives. A folder moved in the microseconds between the inode re-check and the write is not caught (docs/OBSIDIAN.md). Whether the lesson line changes a model's behaviour has not been measured."
   - "register_platform_handler and register_cli_command run in-process only (`hermes plugins validate` notes this under plugins.isolation: host)."

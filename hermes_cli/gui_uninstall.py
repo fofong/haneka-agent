@@ -1,4 +1,4 @@
-"""Hasu Desktop (Chat GUI) uninstaller: removes only GUI state — built Electron artifacts, the packaged
+"""Haneka Desktop (Chat GUI) uninstaller: removes only GUI state — built Electron artifacts, the packaged
 app, and the desktop's own ``userData`` — never agent source, venv, config, sessions or .env.
 """
 
@@ -26,18 +26,18 @@ def _env_dir(var: str, fallback: Path) -> Path:
 
 
 def desktop_userdata_dir() -> Path:
-    """Electron ``app.getPath('userData')`` for the Hasu desktop (variant pascal "HasuAgent").
+    """Electron ``app.getPath('userData')`` for the Haneka desktop (variant pascal "HanekaAgent").
 
-    Hasu-only by design: the pre-rebrand "Hasu"-named userData may belong to a DIFFERENT
-    product installed on the same host (upstream Hasu desktop) and must never be removed
+    Haneka-only by design: the pre-rebrand "Haneka"-named userData may belong to a DIFFERENT
+    product installed on the same host (upstream Haneka desktop) and must never be removed
     by this checkout's uninstaller.
     """
     home = Path.home()
     if sys.platform == "darwin":
-        return home / "Library" / "Application Support" / "HasuAgent"
+        return home / "Library" / "Application Support" / "HanekaAgent"
     if sys.platform == "win32":
-        return _env_dir("APPDATA", home / "AppData" / "Roaming") / "HasuAgent"
-    return _env_dir("XDG_CONFIG_HOME", home / ".config") / "HasuAgent"
+        return _env_dir("APPDATA", home / "AppData" / "Roaming") / "HanekaAgent"
+    return _env_dir("XDG_CONFIG_HOME", home / ".config") / "HanekaAgent"
 
 
 def source_built_gui_artifacts(hermes_home: Path) -> list[Path]:
@@ -56,7 +56,7 @@ def source_built_gui_artifacts(hermes_home: Path) -> list[Path]:
 
 
 def desktop_install_record() -> Path:
-    """Where ``hermes update`` records the installed ``Hermes.app`` copies it keeps current. The apps
+    """Where ``hermes update`` records the installed ``Haneka Agent.app`` copies it keeps current. The apps
     are machine-wide, so the record sits under the default root whichever profile runs; deleting it
     is what stops an uninstalled app from being put back by the next update."""
     from hermes_constants import get_default_hermes_root
@@ -65,28 +65,28 @@ def desktop_install_record() -> Path:
 
 
 def packaged_gui_app_paths() -> list[Path]:
-    """Standard install locations of the packaged Hasu desktop for the current OS. Every candidate
+    """Standard install locations of the packaged Haneka desktop for the current OS. Every candidate
     is returned; the caller filters to those that exist. Never globs system-wide — only the well-known
-    electron-builder output locations for the "Hasu agent" product (HERMES_DESKTOP_VARIANT=hasu).
+    electron-builder output locations for the "Haneka Agent" product (HERMES_DESKTOP_VARIANT=hasu).
 
-    The upstream "Hasu"-named bundles are deliberately NOT listed: on a shared host they belong to
-    the upstream Hasu desktop, and this checkout's uninstaller must never delete another product's
-    app bundle. Pre-rebrand Hasu installs under the old name are orphaned by design (safety over
+    The upstream "Haneka"-named bundles are deliberately NOT listed: on a shared host they belong to
+    the upstream Haneka desktop, and this checkout's uninstaller must never delete another product's
+    app bundle. Pre-rebrand Haneka installs under the old name are orphaned by design (safety over
     sweep-up); remove them manually if they are yours."""
     home = Path.home()
     if sys.platform == "darwin":
         return [
-            Path("/Applications/Hasu agent.app"),
-            home / "Applications" / "Hasu agent.app",
+            Path("/Applications/Haneka Agent.app"),
+            home / "Applications" / "Haneka Agent.app",
         ]
     if sys.platform == "win32":
         local_base = _env_dir("LOCALAPPDATA", home / "AppData" / "Local")
         # NSIS per-user install (perMachine=false), an older/alternate layout, NSIS per-machine (needs admin).
         program_files = os.environ.get("ProgramFiles")
         return [
-            local_base / "Programs" / "Hasu agent",
-            local_base / "hasu-agent-desktop",
-        ] + ([Path(program_files) / "Hasu agent"] if program_files else [])
+            local_base / "Programs" / "Haneka Agent",
+            local_base / "haneka-agent-desktop",
+        ] + ([Path(program_files) / "Haneka Agent"] if program_files else [])
     # Linux: an AppImage lives wherever the user put it and deb/rpm files belong to the package manager
     # (see the hint in ``uninstall_gui``), so only the desktop entry + hicolor icons are cleaned here.
     from hermes_cli.linux_desktop_entry import (
@@ -101,7 +101,7 @@ def packaged_gui_app_paths() -> list[Path]:
     return [
         desktop_entry_path(),
         data_base / "applications" / LEGACY_DESKTOP_ENTRY_NAME,
-        data_base / "applications" / "Hermes.desktop",
+        data_base / "applications" / "Haneka Agent.desktop",
     ] + [
         icons / size / "apps" / "hermes.png"
         for size in (
@@ -209,7 +209,7 @@ def uninstall_gui(
     if not removed:
         log_info("No desktop GUI artifacts found to remove")
     if sys.platform.startswith("linux"):
-        # The desktop entry was removed above but the menu caches still list it; reindex so Hasu
+        # The desktop entry was removed above but the menu caches still list it; reindex so Haneka
         # disappears from the launcher.
         try:
             from hermes_cli.linux_desktop_entry import (

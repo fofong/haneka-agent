@@ -1,16 +1,27 @@
 @import 'tailwindcss';
+/* The DS `fonts.css` is deliberately NOT imported: it would bundle the
+   Collapse and Rules faces. `globals.css` only declares the `--font-*`
+   variables, which are repointed below. */
 @import '@nous-research/ui/styles/globals.css';
 
 /* Scan the published design-system bundle so its utility classes survive
    Tailwind's JIT purge. */
 @source '../node_modules/@nous-research/ui/dist';
 
-@font-face {
-  font-family: 'Six Caps';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/six-caps-latin-400-normal.woff2') format('woff2');
+/* ------------------------------------------------------------------ */
+/* Brand type. Oswald (headings, badges) and Mona Sans (body) load     */
+/* from Google Fonts via index.html and fall back to the system sans   */
+/* when it is unreachable. No design-system face is served.            */
+/* ------------------------------------------------------------------ */
+
+/* After the DS `globals.css` import, so these win the cascade: every
+   Rules-family and Mondwest consumer (page headers, DS dialog and card
+   titles, badges, `font-mondwest` labels) renders Oswald through the
+   existing tokens. */
+:root {
+  --font-rules-compressed: 'Oswald', var(--theme-font-sans);
+  --font-rules-expanded: 'Oswald', var(--theme-font-sans);
+  --font-mondwest: 'Oswald', var(--theme-font-sans);
 }
 
 /* ------------------------------------------------------------------ */
@@ -18,7 +29,7 @@
 /* Gives the terminal a proper monospace font even on systems where    */
 /* the user doesn't have one installed locally; xterm.js picks it up   */
 /* via ChatPage's `fontFamily` option.                                 */
-/* SIL OFL 1.1.                                                        */
+/* Apache-2.0.                                                         */
 /* ------------------------------------------------------------------ */
 
 @font-face {
@@ -44,13 +55,13 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Hermes Agent — Nous DS with the LENS_0 (Hermes teal) palette applied
+/* Haneka Agent — Nous DS with the LENS_0 (Haneka Agent teal) palette applied
    statically as the default dashboard theme. */
 /* ------------------------------------------------------------------ */
 
 :root {
   /* LENS_0 — from design-language/src/ui/components/overlays/index.tsx.
-     These are the defaults for the `default` (Hermes Teal) dashboard theme;
+     These are the defaults for the `default` (Haneka Agent Teal) dashboard theme;
      ThemeProvider rewrites them as inline styles when a user switches themes. */
   --foreground: color-mix(in srgb, #ffffff 0%, transparent);
   --foreground-base: #ffffff;
@@ -62,16 +73,13 @@
   --background-base: #041c1c;
   --background-alpha: 1;
 
-  /* Typography tokens — rewritten by ThemeProvider. Defaults match the
-     system stack so themes that don't override look native. */
-  --theme-font-sans: system-ui, -apple-system, "Segoe UI", Roboto,
+  /* Typography tokens — rewritten by ThemeProvider. Mona Sans first, then
+     the system stack when Google Fonts is unreachable. */
+  --theme-font-sans: "Mona Sans", system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --theme-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo,
     Consolas, monospace;
   --theme-font-display: var(--theme-font-sans);
-  --font-rules-compressed: 'Six Caps', var(--theme-font-sans);
-  --font-rules-expanded: var(--theme-font-display);
-  --font-mondwest: Georgia, 'Times New Roman', serif;
   --theme-base-size: 15px;
   --theme-line-height: 1.55;
   --theme-letter-spacing: 0;

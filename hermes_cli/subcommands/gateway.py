@@ -143,7 +143,7 @@ def build_gateway_parser(
     attach_mode = gateway_attach.add_mutually_exclusive_group()
     _flag(attach_mode, "--start", help="Start the gateway when none serves this profile")
     _flag(attach_mode, "--recover",
-        help="Discover first; start (or replace an older Hasu's) gateway only when it is not ready")
+        help="Discover first; start (or replace an older Haneka Agent's) gateway only when it is not ready")
     gateway_attach.add_argument("--timeout", default="60",
                                 help="Start deadline in seconds for --start/--recover (default: 60)")
     gateway_attach.set_defaults(func=cmd_gateway_attach)
@@ -233,7 +233,7 @@ def build_gateway_parser(
 
     gateway_migrate_legacy = gateway_subparsers.add_parser(
         "migrate-legacy", help="Remove legacy hermes.service units from pre-rename installs",
-        description="Stop, disable, and remove legacy Hasu gateway unit files "
+        description="Stop, disable, and remove legacy Haneka Agent gateway unit files "
             "(e.g. hermes.service) left over from older installs. Profile "
             "units (hermes-gateway-<profile>.service) and unrelated "
             "third-party services are never touched.")
@@ -255,8 +255,31 @@ def build_gateway_parser(
     _flag(gateway_migrate, "-y", "--yes", dest="yes", help="Apply without confirmation")
     _flag(gateway_migrate, "--backends", dest="backends",
         help="Report serve/dashboard background services and their ownership; "
-        "changes no service (normal Hasu startup bookkeeping still runs)")
-    _flag(gateway_migrate, "--json", dest="json", help="With --backends: print the report as JSON")
+        "changes no service (normal Haneka Agent startup bookkeeping still runs)")
+    _flag(gateway_migrate, "--json", dest="json",
+        help="With --backends: machine-readable output (the report, the plan, a run's result, --status)")
+    _flag(gateway_migrate, "--apply", dest="apply",
+        help="With --backends: move this home from the old dashboard/serve backend to the gateway's Webapp "
+        "on the same address (with --dry-run: print the plan and blockers only)")
+    _flag(gateway_migrate, "--restore", dest="restore",
+        help="With --backends: undo a finished backend migration from its manifest")
+    _flag(gateway_migrate, "--status", dest="status",
+        help="With --backends: state of the last or ongoing backend migration")
+    gateway_migrate.add_argument("--address", dest="address", metavar="HOST:PORT",
+        help="With --backends --apply: the old backend on this address (several found: the others still block)")
+    _flag(gateway_migrate, "--keep-webapp-address", dest="keep_webapp_address",
+        help="With --backends --apply: retire the old backend but keep the Webapp on its current address")
+    _flag(gateway_migrate, "--force-interrupt", dest="force_interrupt",
+        help="With --backends --apply: proceed although a turn is running on the old backend (it is interrupted) "
+        "or a gateway of this home runs outside its service (it is stopped)")
+    gateway_migrate.add_argument("--expect", dest="expect", metavar="TOKEN",
+        help="With --backends --apply: change nothing (exit 8) unless the backend found now is the one whose "
+        "expect_token the --dry-run --json plan printed")
+    _flag(gateway_migrate, "--detach", dest="detach",
+        help="With --backends --apply or --restore: run outside this process group / systemd cgroup and "
+        "return at once (follow it with --status)")
+    _flag(gateway_migrate, "--detached-run", dest="detached_run", help=argparse.SUPPRESS)
+    gateway_migrate.add_argument("--detached-ack", dest="detached_ack", help=argparse.SUPPRESS)
 
     # enroll: redeem a single-use connector token for the per-gateway secret + per-tenant
     # delivery key, written to .env. See website/docs/developer-guide/relay-connector-contract.md. EXPERIMENTAL.

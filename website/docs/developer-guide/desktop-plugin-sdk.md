@@ -1,12 +1,12 @@
 ---
 sidebar_label: "Desktop Plugin SDK"
 title: "Desktop Plugin SDK (@hermes/plugin-sdk)"
-description: "Extend the native Hasu Desktop app — panes, pages, sidebar nav, status bar, palette commands, keybinds, themes, and a scoped backend namespace, with one import and no build step."
+description: "Extend the native Haneka Desktop app — panes, pages, sidebar nav, status bar, palette commands, keybinds, themes, and a scoped backend namespace, with one import and no build step."
 ---
 
 # Desktop Plugin SDK
 
-The native [Hasu Desktop](../user-guide/desktop.md) app is contribution-driven: every
+The native [Haneka Desktop](../user-guide/desktop.md) app is contribution-driven: every
 surface in the window — panes, routes, sidebar nav, status-bar items, palette
 entries, keybinds, themes — registers into one central registry. Core registers
 its surfaces exactly the way a plugin does, so the plugin story is the real one,
@@ -21,13 +21,13 @@ repo clone, no `pnpm run build`, no patching app source. Drop the file in
 and hot-reloads every save.
 
 :::warning This is not the web-dashboard plugin SDK
-"Plugin" means several unrelated things across Hermes. This page is the **native
+"Plugin" means several unrelated things across Haneka Agent. This page is the **native
 desktop app** (`hermes desktop`) SDK — the `@hermes/plugin-sdk` module and
 `$HERMES_HOME/desktop-plugins/`. The **web dashboard** (`hermes dashboard`) has
 its own, unrelated plugin system on `window.__HERMES_PLUGIN_SDK__` with a
 `manifest.json` — documented at
 [Extending the Dashboard](../user-guide/features/extending-the-dashboard.md). Python
-CLI/gateway plugins are documented at [Build a Hasu Plugin](./plugins/index.md).
+CLI/gateway plugins are documented at [Build a Haneka Plugin](./plugins/index.md).
 The three do not share code, APIs, or delivery. Only the backend `plugin_api.py`
 namespace (`/api/plugins/<id>`) is shared between the desktop and dashboard SDKs.
 :::
@@ -86,6 +86,48 @@ toggle and contributes nothing while disabled. Reference demos live in the compa
 [`hermes-example-plugins`](https://github.com/NousResearch/hermes-example-plugins)
 repo.
 
+## Two shells — classic and the redesign {#two-shells}
+
+The app renders one of two shells. The **redesign** is the default; **Settings →
+Appearance → Redesigned interface** switches a window back to **classic**, which
+reads exactly as it did before the redesign. Each also has a **Simple** and an
+**Advanced** interface mode. A plugin never branches on any of this: every
+contribution area below renders in both shells, and core decides where. What
+moves is the place it lands:
+
+| Area | Classic | Redesign |
+|---|---|---|
+| `panes` | The pane tree: a pane stacks with its `placement` role's zone (left beside Sessions, right in the right column, bottom under the chat) or docks where `dock` says. | The same pane tree and placement rules. |
+| `panes` with `collapsible: true` | Leave the grid below 640px and reveal as an edge overlay. | Leave the grid below 1024px and open as a sheet past the rail; a plugin pane's sheet keeps the `width` it declared (up to the room a sheet may take). |
+| `routes` | A full page in the workspace pane. | A page painted over the kept chat (the chat stays mounted underneath). |
+| Page sizing | The page gets a block box with a definite height. | The same. Size your root with `h-full`; a `flex-1 min-h-0` root collapses to its content in both shells. |
+| `sidebar.nav` | A nav row in the sidebar. | A button on the 60px global rail: your `codicon`, your `label` as its tooltip, lit on your route and its sub-routes; right-click opens your Settings ▸ Plugins page. |
+| `sidebarNav.prefs` | Hide/order the nav rows. | The same ids on the rail (`capabilities`, `artifacts`, `cron`, plugin pages). Chats and Agents lead and Settings stays at the foot; `new-session` and `messaging` have no rail button. |
+| `sessionRow.leading` / `.trailing` | After the row's status dot / before its actions. | Inside the row's one button: before the title / before the age. [Keep them decorations](#session-rows--decorations--the-session-list-api). |
+| `sidebar.profileGroup.header` | Top of an expanded profile group (Sessions grouped by profile). | Under each expanded agent's heading in the Agents section; `route.connectionId` is that agent's machine. |
+| `titleBar.left` / `.center` / `.right`, `titleBar.tools.*` | The titlebar's clusters; unmounted while an overlay page (Settings, Agents, …) is open. | The band's clusters; kept mounted (hidden) while Agents, Routines or Settings is open, since those are everyday destinations. |
+| `workspace.pageHeader` | The workspace page header. | The same. |
+| `statusBar.left` / `.right` | The status bar (Advanced; Simple shows the bar only when it carries something that must stay reachable). | **Currently limited**: no status bar. Items are listed in the rail's **System** popover, under its collapsed System disclosure, in Advanced mode only. |
+| `themes` | Listed and painted. | Listed; the redesign paints its own layout tokens over a theme, and **theme CSS written against classic markup is currently limited** there. |
+| Composer areas, `modelMenu.row`, `palette`, `keybinds`, `chat.empty`, `transcript.*`, `kanban.card.badges`, `appearance.extra`, Settings ▸ Plugins pages, `layouts`, `host.openWorkspace` | Their surface. | The same surface in the redesign's frame. |
+
+Contracts that do not change with the shell:
+
+- `host.state.viewport.narrow` is true below 640px in both.
+- `ctx.runAction` runs the same handlers; an action with nothing to act on in this
+  shell (the status-bar toggle in the redesign) answers `{ ok: false, reason: 'unavailable' }`.
+- **Capabilities → Plugins**: one switch turns a package on or off whole — its
+  desktop half and its agent half for the selected agent (and Kanban's agent
+  tools with its panel) — in both shells. In the redesign an agent's own
+  settings page can switch the agent half for that agent alone.
+- Your plugin's own strings can carry a [redesign wording layer](#plugin-strings).
+
+To make a plugin page read as the redesign, open **Design system** from ⌘K (the
+`/design-system` route, redesign only): it lists every redesign token with its value
+in the current theme and renders the shared primitives in their variants, both from
+the app's own source. The page's path is a built-in route, so a `routes`
+contribution cannot claim it.
+
 ## Quick start — your first plugin
 
 Create `$HERMES_HOME/desktop-plugins/hello/plugin.js` (that's `~/.hermes/...`
@@ -103,7 +145,7 @@ function HelloPane() {
   return jsxs('div', {
     className: 'flex h-full flex-col gap-2 p-3 text-sm',
     children: [
-      jsx('div', { className: 'font-medium', children: 'Hello, Hasu' }),
+      jsx('div', { className: 'font-medium', children: 'Hello, Haneka' }),
       jsx('div', {
         className: 'text-(--ui-text-tertiary)',
         children: `gateway: ${gateway}`
@@ -679,6 +721,15 @@ ctx.register({
   } satisfies SessionRowSlotContribution
 })
 ```
+
+Both shells render the slots. Classic puts `leading` right after the row's status
+dot and `trailing` before its hover actions. The redesigned sidebar's row is one
+button: `leading` sits before the title (after the pinned row's dot), `trailing`
+after the title and before the age, both inside that button and on its hover and
+selected ramp. Keep a decoration a decoration there: a nested control is not a
+separate tab stop, so anything clickable must `stopPropagation()` (or the click
+opens the chat) and should have another way in. A slot that renders `null` takes
+no room — rows a plugin declines keep their exact geometry.
 
 Pair it with the session list API, which writes the same stores the app's own
 controls write (so a plugin action and a hand click can never disagree):
@@ -1376,6 +1427,13 @@ ctx.storage.set('navPrefs', next); apply(next)
 
 Session sections (Pinned, Recents, Cron jobs) are not covered — nav rows only.
 
+**In the redesign** the same preferences apply to the global rail, by the same ids:
+`capabilities`, `artifacts` (Library) and `cron` (Routines) are its movable core
+destinations, beside plugin pages. Chats and Agents always lead the rail and
+Settings stays at its foot — the redesign's homes for what classic keeps outside
+its nav rows — so a preference never moves or hides them; `new-session` and
+`messaging` have no rail button there and are inert, like any unknown id.
+
 ## Host API
 
 Everything on `host` is reachable from anywhere in a plugin. State atoms are
@@ -1397,6 +1455,11 @@ host.state.model            // ReadableAtom<string>
 host.state.profile          // ReadableAtom<string>
 host.state.viewport         // ReadableAtom<{ width, height, narrow }>
 ```
+
+`viewport.narrow` is true below the 640px sidebar dock point, in both shells. The redesign
+turns its own sidebar and page panels into sheets below 1024px; that is shell chrome, not
+this contract, so a plugin that adapts its layout to `narrow` sees the same breakpoint
+whichever shell hosts it.
 
 `gatewayActivationEpoch` is a named SDK export: `import { gatewayActivationEpoch } from '@hermes/plugin-sdk'`.
 It reads the canonical activation counter, which changes on every active route
@@ -1432,9 +1495,12 @@ host.openSession(id, { profile?, intent? }) // open a stored session core-style;
                                            //   profile: soft-swap to that profile's backend first
                                            //   intent: 'in-place' (default) | 'stack' | 'tab' | 'window'
 host.newChat(profile?)                     // fresh chat draft, optionally in another profile
-host.openWorkspace(id, { render, title?, minWidth?, onClose? })
+host.openWorkspace(id, { render, title?, minWidth?, onClose?, approvalScope? })
                                            // dock a plugin-rendered tab into the MAIN
-                                           //   workspace zone and reveal it; returns a disposer
+                                           //   workspace zone and reveal it; returns a disposer.
+                                           //   approvalScope: 'per-profile' (a room of several
+                                           //   profiles) shows a per-profile approvals hint in
+                                           //   the statusbar instead of the active profile's mode
 host.paneVisibility(paneId)                // ReadableAtom<boolean> — is a contributed pane
                                            //   actually on screen (its zone's active tab)?
 host.onEvent(type, fn)                     // gateway event stream ('*' = all); returns disposer.
@@ -1457,6 +1523,9 @@ host.skills.setEnabled(name, on, profile?)  // enable/disable a skill — the Ca
 host.toolsets.list(profile?)               // toolsets + enabled state
 host.toolsets.setEnabled(name, on, profile?)// enable/disable a toolset
 host.profiles.list(scope?: ProfileScope)   // the profile list the profile rail reads
+host.setProfileBackend({ plugin, profile, purpose?, prepare? | url, token })  // run a profile's backend yourself → { applied }
+host.clearProfileBackend({ plugin, profile, beforeApply? })  // give it back to this computer's backend → { applied }
+host.profileBackendFeatures                // { prepare, purpose, beforeApply }: what this build supports
 host.pluginDecisions                       // READ-ONLY atom: this window's plugin on/off decisions (frozen copies)
 host.i18n.registerAppLocale(id, { endonym?, rtl?, translations? })  // add a whole UI language (language pack); returns disposer
 host.i18n.languageOptions()                // [{ id, endonym, rtl, source }] — what the language switcher lists
@@ -1488,6 +1557,71 @@ programmatically. Feature-detect it (`typeof host.openWorkspace ===
 builds — Bot Mode's group-chat rooms are the reference consumer (main-window
 takeover when available, in-panel view otherwise).
 
+`host.setProfileBackend()` routes one profile to a backend your plugin runs on
+this computer, typically a sandbox behind a loopback proxy. The app asks the
+user first in a native dialog that names your plugin and the profile, says the
+chats will run "on this computer", and shows your optional `purpose` (one line,
+at most 160 characters) as your plugin's own words. It accepts only
+`http://127.0.0.1`, `localhost` or `[::1]` addresses and refuses a profile that
+already connects to a remote host or runs through another plugin. It resolves
+`{ applied: false }` when the user declines.
+
+- Pass `url` and `token` for a backend that is already running, or `prepare`
+  to start it only after the user agrees: the app confirms, awaits
+  `prepare()` for `{ url, token }`, then switches without asking again. The
+  profile stays on this computer's backend until then. A Cancel never calls
+  `prepare`; if it throws, nothing changes and the error propagates.
+- A hook (`prepare`, `beforeApply`) may run for up to 10 minutes. The composer
+  and the queue hold messages for as long as it runs. A hook that has not
+  returned after 10 minutes loses the hold, and messages then go to the backend
+  the profile is still on. The user's answer is kept for 5 minutes: when a hook
+  returns later than that, the app asks once more before it switches.
+- On a switch, only that profile's chats reconnect, in place, in every open
+  window; each window stays on the profile it shows. A window connected to
+  another gateway is left as it is, also when the profile it shows there has
+  the same name. The profile rail marks it
+  Sandboxed, the app lists profiles from this computer for it, and it stops
+  copying desktop plugins out of that profile's home.
+- `host.clearProfileBackend()` routes the profile back after the same kind of
+  confirm. Pass `beforeApply` to stop your backend in between (and clear core's
+  `profiles_run_elsewhere` marker): the app asks, awaits `beforeApply()`, then
+  switches back without asking again. A profile that had its own local entry
+  (saved SSH settings) gets it back.
+- The app skips that home's desktop plugins only while the profile is routed
+  to your backend or marked. After the switch back the home is this computer's
+  again and is read like any other profile's: desktop plugins found in it are
+  copied out and loaded, and Haneka Agent's own backend uses its `config.yaml`,
+  hooks, cron jobs and skills. If your sandbox can write the home, grant
+  `plugins/` and `desktop-plugins/` read-only inside it, and treat whatever
+  else it can write there as input the user's own backend will trust.
+- While core's `profiles_run_elsewhere/<profile>.json` marker names a profile,
+  the app refuses to start it on this computer, so a lost route fails closed.
+- While the profile's connection is down, the app asks
+  `GET /api/plugins/<plugin>/status` on the profile's route. Answer
+  `{ "state": "starting" | "restarting" | "stopping" }` for a planned
+  transition and `"running"` once the backend is back: the status bar and
+  composer then show "Restarting sandbox…" instead of offline. A request the
+  restart or the switch cut off waits for the backend and is sent again only
+  when a second run cannot repeat work: it was never written to the socket, it
+  is a read the app repeats (`session.resume`, `session.history`), or it
+  carries a `submission_id` or `input_id`. Any other request fails with the
+  connection's error, as it does without a plugin, and nothing sends it again.
+  Any other answer is a failure. With no planned transition, a request whose
+  connection went silent (a heartbeat timeout) is not sent again: its caller
+  gets the error.
+- The composer keeps a message away from a backend that is about to go away.
+  During a switch (`"starting"`, `"stopping"`) the message stays in the composer
+  until the profile is on its new backend. During a switch the composer also
+  does not take `host.composer.submit` or other requests sent through it:
+  nothing is sent or queued, although the call still returns `true` while a
+  composer is visible.
+  During `"restarting"` a message waits in the chat's queue and is sent when the
+  backend is back, so report `"restarting"` only when the same backend returns
+  with the same sessions.
+
+Feature-detect with `typeof host.setProfileBackend === 'function'` and
+`host.profileBackendFeatures`.
+
 `host.paneVisibility(paneId)` returns a readonly reactive atom that is `true`
 while a contributed pane is actually on screen: present in the layout tree,
 not dismissed or hidden, its zone un-minimized, and holding its zone's active
@@ -1508,7 +1642,7 @@ is the registry routing identity;
 pair it with `profile` for keys and persistence. Endpoint, token, SSH host/key, and
 other raw connection fields never cross the plugin IPC boundary. `profile` is the
 source-local route used
-for requests; `targetProfile` is the backend Hasu profile served by that route.
+for requests; `targetProfile` is the backend Haneka profile served by that route.
 They differ when a route explicitly maps to another backend profile (for example an
 SSH `remoteProfile` override or a legacy per-profile URL alias). This distinction
 preserves backend identity without exposing connection secrets.
@@ -1546,7 +1680,7 @@ rejection your `.catch()` sees, never an error-boundary crash.
 #### Live tool progress — `tool.progress` {#tool-progress-event}
 
 While a tool call runs, an MCP server that sends `notifications/progress` (the
-MCP spec's progress channel; Hasu opts in by sending `_meta.progressToken` on
+MCP spec's progress channel; Haneka opts in by sending `_meta.progressToken` on
 every `tools/call`) reaches the renderer as a `tool.progress` event. The native
 tool row shows it as `42% · <message>` next to its timer; a plugin can render
 its own view:
@@ -1575,7 +1709,7 @@ transcript, so a reopened session shows only the finished row.
 `ctx.os` is the curated OS door — every way a plugin reaches outside the app
 window, in one namespace attributed to your plugin. `ctx.os.notify` posts a
 **native OS notification** — the same Electron pipeline the app's own
-approval/turn alerts use. It fires only while the user is away from Hasu
+approval/turn alerts use. It fires only while the user is away from Haneka
 (backgrounded / unfocused); use `host.notify` for the in-app toast when
 they're looking at the app. Users can silence it per device under Settings ▸
 Notifications ▸ "Plugin notifications", and repeats from the same plugin are
@@ -1588,7 +1722,7 @@ ctx.os.notify({
   title: 'New match found',
   body: 'Someone matched your signal',
   icon: '/abs/path/to/icon.png', // Electron Notification icon
-  // Body click → focus Hasu + navigate. Same vocabulary as OS deep links:
+  // Body click → focus Haneka + navigate. Same vocabulary as OS deep links:
   activate: 'hermes://index-network/intent/1',
   // or: activate: '/index-network/intent/1'
   // or: activate: { path: '/index-network/intent/1' }
@@ -1627,9 +1761,9 @@ computer running Desktop. A plugin reaches exactly two kinds of folder:
 Every call names a folder handle and a path **relative to that folder**. The
 app's main process checks each call: `..`, absolute paths, drive letters and
 symlinks that resolve outside the folder are refused, never normalized, and
-nothing inside Hasu' own data (the Hasu home with `config.yaml`, `.env`,
+nothing inside Haneka' own data (the Haneka home with `config.yaml`, `.env`,
 auth and profiles; the app data folder with every plugin's data and the grants
-record) is reachable. A folder that holds or sits inside Hasu data (however
+record) is reachable. A folder that holds or sits inside Haneka data (however
 it is spelled: a bind mount, a macOS firmlink, a WSL share or a
 `\\localhost\C$` share counts), a key folder such as `~/.ssh`, or a kernel
 filesystem such as `/proc` (wherever it is mounted) cannot be granted at all;
@@ -1804,8 +1938,10 @@ action that is not on the list (archive, pin, profile / model / reasoning
 switches, terminals, new window, open folder, HUD, close tab, …),
 `reason: 'unknown'` for an id that does not exist. Either way nothing runs and a
 `[plugin:<id>] runAction: …` warning is logged. `reason: 'unavailable'` means the
-app shell that owns the handlers is not mounted yet (very early startup); retry
-from a user action. Destructive and privileged operations (deleting sessions,
+app shell that owns the handlers is not mounted yet (very early startup; retry
+from a user action), or that the action does nothing in this window's interface:
+`view.toggleStatusbar` in the redesigned shell, which has no status bar, answers
+`unavailable` instead of reporting a toggle that changed nothing. Destructive and privileged operations (deleting sessions,
 signing out, approvals, model/provider changes, updates, quitting) are not app
 actions a plugin can run.
 
@@ -2010,6 +2146,30 @@ JSON.parse(localStorage.getItem(                           host.pluginDecisions.
 localStorage.setItem('hermes.desktop.pluginDecisions.v2')  // declined — host.navigate('/capabilities?tab=plugins')
 row.querySelector('[data-slot="switch"]').click()          // same: the app's Plugins tab owns the toggle
 ```
+
+### Your plugin's strings — `ctx.i18n.register` {#plugin-strings}
+
+A plugin ships its own locale bundles and reads them with `usePluginI18n(id)` in
+React or `ctx.i18n.t` elsewhere; resolution is the active locale, then your `en`
+bundle, then the key. The two shells word some things differently (classic says
+Bots, Profiles, Gateways, Cron jobs, Sessions; the redesign says Agents,
+Machines, Routines, Chats — see the desktop `DESIGN.md` terminology table). If
+your copy uses those nouns, register a `redesign` layer with ONLY the strings
+whose words differ; the redesigned shell merges it over your bundles per locale,
+classic reads your bundles verbatim, and a locale missing a key falls back to
+English in the same shell's wording. Without a layer, a plugin reads the same in
+both shells.
+
+```ts
+ctx.i18n.register(
+  { en: { title: 'Bots', count: n => `${n} bots` }, ja: { title: 'ボット' } },
+  { redesign: { en: { title: 'Agents', count: n => `${n} agents` }, ja: { title: 'エージェント' } } }
+)
+```
+
+`usePluginI18n` re-renders on a shell flip as it does on a locale switch;
+`ctx.i18n.t` reads the shell at call time. Bot Mode (`src/plugins/hermes-bots`,
+`redesign-wording.ts`) is the reference consumer.
 
 ### Language packs — `host.i18n.registerAppLocale` / `ctx.i18n.registerAppLocale`
 
@@ -2222,7 +2382,7 @@ Ship your plugin repo (agent half, desktop half, or both) and link to it with
 the `hermes://` scheme — a plain anchor on your website or README:
 
 ```html
-<a href="hermes://plugin/install?repo=owner/repo&enable=1">Install in Hasu</a>
+<a href="hermes://plugin/install?repo=owner/repo&enable=1">Install in Haneka</a>
 ```
 
 The user gets a confirmation dialog (repo id, source links, a probe of what
@@ -2234,7 +2394,7 @@ never auto-install. `force=1` replaces an existing install; dev builds use
 ### The Python side
 
 Desktop plugins reuse the dashboard plugin backend mount. Put the backend in a
-`dashboard/` subfolder of a regular Hasu plugin and declare it in a
+`dashboard/` subfolder of a regular Haneka plugin and declare it in a
 `manifest.json`:
 
 ```
@@ -2261,7 +2421,7 @@ async def action(body: dict):
 
 Routes mount under `/api/plugins/<id>/` (`GET /api/plugins/<id>/board`, …).
 Backend code runs inside the gateway process, so it can import from the
-hermes-agent codebase directly (`hermes_state`, `hermes_cli.config`, …). See
+hermes-agent codebase directly (`persistence_assembly`, `hermes_cli.config`, …). See
 [Extending the Dashboard → Backend API routes](../user-guide/features/extending-the-dashboard.md#backend-api-routes)
 for the full backend reference — the mount is identical.
 
@@ -2491,7 +2651,7 @@ pipeline as a trust boundary.
 | React / state | `useValue`, `atom`, `computed`, `useQuery`, `useMutation`, `useQueryClient`, `queryClient`, `Contribute`, `WorkspacePageHeaderControl` |
 | Theming | `useTheme`, `requestTheme`, `setAccentOverride`, `$accentOverride`, `retintTheme`, `themeHue`, `DesktopTheme`, `DesktopThemeColors`, plus OKLCH math (`hexToOklch`, `oklchToHex`, `oklchToSrgb255`, `mixOklab`, `maxChroma`, `hueDelta`, `normalizeHex`) and sRGB measures (`contrastRatio` — `number | null`, null for unparseable input — `readableOn`) |
 | UI kit | `Button`, `Input`, `Textarea`, `Select*`, `Switch`, `Checkbox`, `SegmentedControl`, `Tabs*`, `Dialog*`, `ConfirmDialog`, `DropdownMenu*`, `ContextMenu*`, `Popover*`, `Tip`/`Tooltip*`, `Badge`, `Kbd`/`KbdGroup`, `SearchField`, `ScrollArea`, `Separator`, `Skeleton`, `GlyphSpinner`, `Loader`, `EmptyState`, `ErrorState`, `CopyButton`, `StatusDot`, `LogView`, `Codicon`, `DecodeText`, `SandboxedFrame` |
-| Helpers | `cn`, `icons`, `haptic`, `useI18n`, `profileColor`, `profileColorSoft`, `relativeTime`, `fmtDateTime`, `fmtDayTime`, `coarseElapsed`, `evaluateRuntimeReadiness`, `catalogProviderMatches` |
+| Helpers | `cn`, `icons`, `haptic`, `useI18n`, `profileColor`, `profileColorSoft`, `relativeTime`, `fmtDateTime`, `fmtDayTime`, `coarseElapsed`, `evaluateRuntimeReadiness`, `catalogProviderMatches`, `PROFILE_ID_ARG_RE` (the profile-id grammar) |
 
 The canonical, always-current export list is `apps/desktop/src/sdk/index.ts`.
 

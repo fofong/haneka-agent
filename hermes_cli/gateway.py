@@ -777,7 +777,7 @@ def find_gateway_pids(exclude_pids: set | None = None, all_profiles: bool = Fals
 
 
 def find_profile_gateway_processes(exclude_pids: set | None = None, *, strict: bool = False) -> list[ProfileGatewayProcess]:
-    """Return running gateway PIDs mapped to Hasu profiles via PID files."""
+    """Return running gateway PIDs mapped to Haneka Agent profiles via PID files."""
     _exclude = set(exclude_pids or set())
     processes: list[ProfileGatewayProcess] = []
     try:
@@ -824,9 +824,9 @@ def _scm_service_field(service, field: str):
 def find_windows_gateway_services(
     *, psutil_module=None, profile_processes: list[ProfileGatewayProcess] | None = None
 ) -> list[WindowsGatewayService]:
-    """Profile gateways supervised by real, Hasu-owned Windows services. Service-logon processes may
-    hide their command lines, so identity = Hasu's own PID file + a parent chain ending at a running
-    SCM service PID whose name or binary path is Hasu's (``gateway_windows.hermes_owns_windows_service``).
+    """Profile gateways supervised by real, Hermes-owned Windows services. Service-logon processes may
+    hide their command lines, so identity = Haneka Agent's own PID file + a parent chain ending at a running
+    SCM service PID whose name or binary path is Haneka Agent's (``gateway_windows.hermes_owns_windows_service``).
     The whole service subtree is returned so the Desktop preflight exempts exactly what the updater stops
     through the SCM; a gateway under any other service (a Scheduled Task's svchost) is a plain process."""
     if sys.platform != "win32":
@@ -848,10 +848,10 @@ def find_windows_gateway_services(
                     raise RuntimeError("SCM service has an empty name")
                 # Ownership before state: an OS service above the gateway (Task Scheduler's svchost for a
                 # task-launched gateway, BITS mid-transition) is never its supervisor, so neither its
-                # PID nor its status may steer the pause. Only Hasu-owned services reach the guards below.
-                # The name alone settles Hasu-named services; binpath (QueryServiceConfig) is asked only
+                # PID nor its status may steer the pause. Only Hermes-owned services reach the guards below.
+                # The name alone settles Hermes-named services; binpath (QueryServiceConfig) is asked only
                 # for the rest, and a service that refuses even that to this user is one this user could
-                # not `sc stop` either — never Hasu's, never a reason to abort the enumeration.
+                # not `sc stop` either — never Haneka Agent's, never a reason to abort the enumeration.
                 owned = hermes_owns_windows_service(service_name, "", hermes_roots)
                 if not owned:
                     try:
@@ -1647,7 +1647,7 @@ def kill_gateway_processes(force: bool = False, exclude_pids: set | None = None,
         from hermes_cli.update_fleet_scope import partition_gateway_pids_by_scope
         pids, foreign = partition_gateway_pids_by_scope(pids)
         for pid, home in foreign:
-            print(f"↷ PID {pid}: gateway of {'another Hasu home (' + home + ')' if home else 'an unreadable home'} — left alone")
+            print(f"↷ PID {pid}: gateway of {'another Haneka Agent home (' + home + ')' if home else 'an unreadable home'} — left alone")
     for pid in pids:
         try:
             expected_start_time = None
@@ -2110,19 +2110,19 @@ def _windows_gateway_breakaway_state() -> bool | None:
 # =============================================================================
 
 _SERVICE_BASE = "hermes-gateway"
-SERVICE_DESCRIPTION = "Hasu agent Gateway - Messaging Platform Integration"
+SERVICE_DESCRIPTION = "Haneka Agent Gateway - Messaging Platform Integration"
 
 _SYSTEM_UNIT_DIR = Path("/etc/systemd/system")
 
 
 def _profile_name_from_home(home: Path, default: Path) -> str | None:
     """Profile name when ``home`` is ``<default>/profiles/<name>`` with a service-safe name, else None."""
-    import re
+    from hermes_constants import PROFILE_ID_RE
     try:
         parts = home.relative_to((default / "profiles").resolve()).parts
     except ValueError:
         return None
-    if len(parts) == 1 and re.match(r"^[a-z0-9][a-z0-9_-]{0,63}$", parts[0]):
+    if len(parts) == 1 and PROFILE_ID_RE.match(parts[0]):
         return parts[0]
     return None
 
@@ -2490,12 +2490,8 @@ def _legacy_unit_search_paths() -> list[tuple[bool, Path]]:
 
 def _find_legacy_hermes_units() -> list[tuple[str, Path, bool]]:
     """``[(unit_name, unit_path, is_system)]`` for legacy gateway units (e.g. ``hermes.service``), which
-    fight the current unit for the bot token (SIGTERM flap loop). Explicit name allowlist + ExecStart
-    marker check so profile/third-party units never match; no mutation.
-
-    Detects unit files installed by older Hasu versions that used a different service name (e.g. When both
-    a legacy unit and the current ``hermes-gateway.service`` are active, they fight over the same bot token
-    — the PR #5646 signal-recovery change turns this into a 30-second SIGTERM flap loop.
+    fight the current unit for the bot token (PR #5646 SIGTERM flap loop). Explicit name allowlist +
+    ExecStart marker check so profile/third-party units never match; no mutation.
     """
     results: list[tuple[str, Path, bool]] = []
     for is_system, base in _legacy_unit_search_paths():
@@ -2513,7 +2509,7 @@ def _find_legacy_hermes_units() -> list[tuple[str, Path, bool]]:
 
 
 def has_legacy_hermes_units() -> bool:
-    """Return True when any legacy Hasu gateway unit files exist."""
+    """Return True when any legacy Haneka Agent gateway unit files exist."""
     return bool(_find_legacy_hermes_units())
 
 
@@ -2522,7 +2518,7 @@ def print_legacy_unit_warning() -> None:
     legacy = _find_legacy_hermes_units()
     if not legacy:
         return
-    print_warning("Legacy Hasu gateway unit(s) detected from an older install:")
+    print_warning("Legacy Haneka Agent gateway unit(s) detected from an older install:")
     for name, path, is_system in legacy:
         print_info(f"    {path}  ({_service_scope_label(is_system)} scope)")
     print_info("  These run alongside the current hermes-gateway service and")
@@ -2536,19 +2532,15 @@ def remove_legacy_hermes_units(interactive: bool = True, dry_run: bool = False) 
     only lists. Returns ``(removed_count, remaining_paths)`` (remaining: e.g. system-scope when not root)."""
     legacy = _find_legacy_hermes_units()
     if not legacy:
-        print("No legacy Hasu gateway units found.")
+        print("No legacy Haneka Agent gateway units found.")
         return 0, []
-
-    print()
-    print("Legacy Hasu gateway unit(s) found:")
+    print("\nLegacy Haneka Agent gateway unit(s) found:")
     for name, path, is_system in legacy:
         print(f"  {path}  ({_service_scope_label(is_system)} scope)")
     print()
-
     if dry_run:
         print("(dry-run — nothing removed)")
         return 0, [p for _, p, _ in legacy]
-
     if interactive and not prompt_yes_no("Remove these legacy units?", True):
         print("Skipped. Run again with: hermes gateway migrate-legacy")
         return 0, [p for _, p, _ in legacy]
@@ -2559,24 +2551,28 @@ def remove_legacy_hermes_units(interactive: bool = True, dry_run: bool = False) 
     def _remove_units(units: list[tuple[str, Path]], *, system: bool) -> None:
         nonlocal removed
         for name, path in units:
+            stopped = False
             try:
-                _run_systemctl(["stop", name], system=system, check=False, timeout=90)
-                _run_systemctl(["disable", name], system=system, check=False, timeout=30)
+                for action, timeout in (("stop", 90), ("disable", 30)):
+                    result = _run_systemctl([action, name], system=system, check=False, timeout=timeout)
+                    if result.returncode:
+                        raise RuntimeError(f"systemctl {action} {name} exited with status {result.returncode}")
+                    stopped = True
                 path.unlink(missing_ok=True)
                 print(f"  ✓ Removed {path}")
                 removed += 1
-            except (OSError, RuntimeError) as e:
+            except (OSError, RuntimeError, subprocess.SubprocessError) as e:
                 print(f"  ⚠ Could not remove {path}: {e}")
                 remaining.append(path)
-        with contextlib.suppress(RuntimeError):
+                if stopped:  # the failure came after the stop: say how to bring the gateway back
+                    print(f"    It was stopped; if no other gateway runs, start it again with: systemctl {'' if system else '--user '}start {name}")
+        with contextlib.suppress(RuntimeError, subprocess.SubprocessError):
             _run_systemctl(["daemon-reload"], system=system, check=False, timeout=30)
 
     user_units = [(n, p) for n, p, is_sys in legacy if not is_sys]
     system_units = [(n, p) for n, p, is_sys in legacy if is_sys]
     if user_units:
         _remove_units(user_units, system=False)
-
-    # System-scope removal (needs root)
     if system_units:
         if os.geteuid() != 0:  # windows-footgun: ok — Linux systemd removal path, guarded by `if system == "Linux"` / systemd-only branch
             print()
@@ -2585,13 +2581,11 @@ def remove_legacy_hermes_units(interactive: bool = True, dry_run: bool = False) 
             remaining.extend(path for _, path in system_units)
         else:
             _remove_units(system_units, system=True)
-
     print()
     if remaining:
         print_warning(f"{len(remaining)} legacy unit(s) still present — see messages above.")
     else:
         print_success(f"Removed {removed} legacy unit(s).")
-
     return removed, remaining
 
 
@@ -2790,14 +2784,14 @@ def launchd_gateway_labels_for_install() -> list[str]:
     """Launchd labels for every profile of THIS install (root first, then profiles by name). Derived from
     the profile layout, NOT by globbing ``~/Library/LaunchAgents``, so a sandboxed HERMES_HOME never
     restarts another install's fleet. Names that can't map to a suffix are skipped."""
-    import re as _re
     from hermes_cli.profiles import list_profiles
+    from hermes_constants import PROFILE_ID_RE
     root_label: list[str] = []
     profile_labels: list[str] = []
     for profile in list_profiles():
         if profile.is_default:
             root_label.append("ai.hermes.gateway")
-        elif _re.match(r"^[a-z0-9][a-z0-9_-]{0,63}$", profile.name):
+        elif PROFILE_ID_RE.match(profile.name):
             profile_labels.append(f"ai.hermes.gateway-{profile.name}")
     return root_label + sorted(profile_labels)
 
@@ -3064,15 +3058,10 @@ def _systemd_command(argv: list[str]) -> str:
 def _prepare_service_launcher(*, system: bool = False, run_as_user: str | None = None) -> None:
     """Publish the source command before a service definition references it."""
     from hermes_cli._launchers import ENTRY_POINTS, ensure_install_launchers, publishes_service_launcher
+    from hermes_cli.gateway_launcher_viability import service_launcher_scope
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
 
-    root, home = PROJECT_ROOT, get_hermes_home()
-    owner = None
-    if system:
-        username, _group, home_dir, uid = _system_service_identity(run_as_user)
-        root = Path(_remap_path_for_user(str(root), home_dir))
-        home = Path(_hermes_home_for_target_user(home_dir))
-        owner = (uid, username)
+    root, home, owner = service_launcher_scope(system=system, run_as_user=run_as_user)
     token = set_hermes_home_override(home)
     try:
         # Publication gate: ask what stage_launcher will bind, so an inherited
@@ -3216,7 +3205,7 @@ def _strip_optional_systemd_directives(text: str) -> str:
 
 
 def _normalize_launchd_plist_for_comparison(text: str) -> str:
-    """Normalize plist text for staleness checks. The Hasu-owned PATH prefix (venv/node bin dirs and
+    """Normalize plist text for staleness checks. The Hermes-owned PATH prefix (venv/node bin dirs and
     the pm-managed Node) is deterministic and IS compared; only the invoking shell's PATH tail is
     masked, so a Node update cannot leave a stale plist looking current (#144735)."""
     from hermes_cli.gateway_launchd import normalize_plist_path_for_comparison
@@ -3242,7 +3231,7 @@ def systemd_unit_is_current(system: bool = False) -> bool:
 
 
 def _retire_hermes_replace_dropin(system: bool = False) -> bool:
-    """Remove only the legacy ``--replace`` drop-in written by Hermes."""
+    """Remove only the legacy ``--replace`` drop-in written by Haneka Agent."""
     unit_path = get_systemd_unit_path(system=system)
     dropin = unit_path.parent / f"{unit_path.name}.d" / "20-replace.conf"
     try:
@@ -3270,7 +3259,7 @@ def refresh_systemd_unit_if_needed(system: bool = False) -> bool:
     current = systemd_unit_is_current(system=system)
     if _retire_hermes_replace_dropin(system=system):
         _run_systemctl(["daemon-reload"], system=system, check=True, timeout=30)
-        print(f"↻ Removed the stale Hasu --replace drop-in from the gateway {_service_scope_label(system)} service")
+        print(f"↻ Removed the stale Haneka Agent --replace drop-in from the gateway {_service_scope_label(system)} service")
         if current:
             return True
     elif current:
@@ -3285,13 +3274,14 @@ def refresh_systemd_unit_if_needed(system: bool = False) -> bool:
         return False
 
     # Structural variant: refuse ANY temp-dir HERMES_HOME (manual E2E homes lack the pytest markers).
-    if gateway_service_owner.refuse_temp_home_service_write(new_unit, "systemd unit"):
+    # The shared writer gate also keeps the installed unit when the new launcher could not start.
+    if gateway_service_owner.refuse_service_write(new_unit, "systemd unit", system=system, run_as_user=expected_user):
         return False
 
     _prepare_service_launcher(system=system, run_as_user=expected_user)
     unit_path.write_text(new_unit, encoding="utf-8")
     _run_systemctl(["daemon-reload"], system=system, check=True, timeout=30)
-    print(f"↻ Updated gateway {_service_scope_label(system)} service definition to match the current Hasu install")
+    print(f"↻ Updated gateway {_service_scope_label(system)} service definition to match the current Haneka Agent install")
     return True
 
 
@@ -3471,8 +3461,14 @@ def systemd_install(
         print_legacy_unit_warning()
         print()
         if non_interactive or prompt_yes_no("Remove the legacy unit(s) before installing?", True):
-            remove_legacy_hermes_units(interactive=False)
+            _, remaining = remove_legacy_hermes_units(interactive=False)
             print()
+            if remaining:
+                is_root = os.geteuid() == 0  # windows-footgun: ok — Linux systemd-only function
+                unremovable_sys = set() if is_root else {p for _, p, s in _find_legacy_hermes_units() if s}
+                if any(p not in unremovable_sys for p in remaining):
+                    print_error("Could not remove legacy unit(s); aborting install to avoid running two gateways.")
+                    sys.exit(1)
 
     scope_label = _service_scope_label(system)
     sudo, scope_flag, user_flag = _systemd_cli_bits(system)
@@ -3512,8 +3508,8 @@ def systemd_install(
 
     unit_path.parent.mkdir(parents=True, exist_ok=True)
     new_unit = generate_systemd_unit(system=system, run_as_user=run_as_user)
-    if gateway_service_owner.refuse_temp_home_service_write(new_unit, "systemd unit"):
-        return
+    if gateway_service_owner.refuse_service_write(new_unit, "systemd unit", system=system, run_as_user=run_as_user):
+        sys.exit(1)
     print(f"Installing {scope_label} systemd service to: {unit_path}")
     _prepare_service_launcher(system=system, run_as_user=run_as_user)
     unit_path.write_text(new_unit, encoding="utf-8")
@@ -3989,7 +3985,7 @@ def host_multiplexer_serving(profile_name: str | None = None):
         # "serving default" is a name collision, and the CLI guards refused on it with exit 78 (#121352).
         from gateway.host_attach import launched_by_other_tenant
         if launched_by_other_tenant(gateway.home, get_hermes_home()):
-            logger.debug("Host gateway %s belongs to another Hasu home; not ours", gateway.describe())
+            logger.debug("Host gateway %s belongs to another Haneka Agent home; not ours", gateway.describe())
             return None
         return gateway
     except Exception:
@@ -4322,11 +4318,11 @@ def _guard_official_docker_root_gateway() -> None:
     if not _is_official_docker_checkout():
         return
 
-    print_error("Refusing to run the Hasu gateway as root inside the official Docker image.")
+    print_error("Refusing to run the Haneka Agent gateway as root inside the official Docker image.")
     print(
         "  The image entrypoint normally drops privileges to the 'hermes' user. "
         "If you override entrypoint in Docker Compose, include "
-        "/opt/hermes/docker/entrypoint.sh before the Hasu command."
+        "/opt/hermes/docker/entrypoint.sh before the Haneka Agent command."
     )
     print(
         "  Running the gateway as root can leave root-owned files in "
@@ -4496,7 +4492,7 @@ def run_gateway(verbose: int = 0, quiet: bool = False, replace: bool = False, fo
         redact_detached_stdio()
     from gateway.run import start_gateway
     print("┌─────────────────────────────────────────────────────────┐")
-    print("│           ☤ Hasu Gateway Starting...                 │")
+    print("│           ☤ Haneka Agent Gateway Starting...                 │")
     print("├─────────────────────────────────────────────────────────┤")
     print("│  Messaging platforms + cron scheduler                    │")
     print("│  Press Ctrl+C to stop                                   │")
@@ -4660,7 +4656,7 @@ def _print_info_lines(*lines: str) -> None:
 
 
 
-# WhatsApp/DingTalk/WeCom/Feishu setup flows live in their plugins' adapter.py::interactive_setup.
+# WhatsApp/Feishu setup flows live in their plugins' adapter.py::interactive_setup.
 
 
 def _running_under_s6() -> bool:
@@ -4921,7 +4917,7 @@ def _stop_installed_service(system: bool) -> bool:
 
 def _refuse_from_inside_gateway(verb: str, reason: str) -> None:
     """Refuse self-targeting stop/restart/uninstall from inside the gateway process (#92560)."""
-    from tools.process_registry import _is_supervised_gateway_process
+    from gateway.systemd_scope import _is_supervised_gateway_process
     if _is_supervised_gateway_process():
         print_error(
             f"Refusing to {verb} the gateway from inside the gateway process.\n"
@@ -5099,8 +5095,8 @@ def _cmd_install(args):
     if is_managed():
         managed_error("install gateway service")
         return
-    if getattr(args, "if_missing", False) and _is_service_installed():
-        print("✓ Gateway service already installed")
+    from hermes_cli.gateway_setup_service import install_after_setup
+    if getattr(args, "if_missing", False) and not install_after_setup(args):
         return
     force = getattr(args, "force", False)
     # `--force` doubles as the reinstall flag here; a served profile's unit would only ever exit 78.
@@ -5515,7 +5511,7 @@ def _cmd_status(args):
     else:
         pids = list(snapshot.gateway_pids)
         if pids and report_incompatible_owner(pids):
-            pass  # an older Hasu's gateway: alive, but every client of this version refuses it
+            pass  # an older Haneka Agent's gateway: alive, but every client of this version refuses it
         elif pids:
             print(f"✓ Gateway is running (PID: {', '.join(map(str, pids))})")
             print("  (Running manually, not as a system service)")
@@ -5549,7 +5545,7 @@ def _cmd_list(args):
 
 
 def _cmd_migrate_legacy(args):
-    """Stop, disable, and remove legacy Hasu gateway unit files (e.g. hermes.service)."""
+    """Stop, disable, and remove legacy Haneka Agent gateway unit files (e.g. hermes.service)."""
     dry_run = getattr(args, "dry_run", False)
     yes = getattr(args, "yes", False)
     if not supports_systemd_services() and not is_macos():

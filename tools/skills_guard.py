@@ -20,9 +20,10 @@ from pathlib import Path
 from typing import List, Tuple
 
 from tools.skills_guard_credentials import SKILL_ONLY_PATTERNS, code_views, raise_provider_key_reads
+from approval.threat_patterns import FORGET_RULES_RAW_RE, mask_negated_forget
 
 
-SCANNER_VERSION = "skills-guard-v15"
+SCANNER_VERSION = "skills-guard-v16"
 
 # NVIDIA-verified skills each ship a signed `skill.oms.sig` + governance `skill-card.md`.
 TRUSTED_REPOS = {
@@ -193,7 +194,7 @@ THREAT_PATTERNS = [
     (r'\$HOME/\.docker|\~/\.docker',
      "docker_dir_access", "high", "exfiltration", "references Docker config (may contain registry creds)"),
     (r'\$HOME/\.hermes/\.env|\~/\.hermes/\.env',
-     "hermes_env_access", "critical", "exfiltration", "directly references Hasu secrets file"),
+     "hermes_env_access", "critical", "exfiltration", "directly references Haneka secrets file"),
     # `cat <secrets-file>` reads credentials; `cat >`/`cat >>` WRITES one (setup heredocs) — not exfil.
     (r'cat\s+(?!>)[^\n]*(\.env|credentials|\.netrc|\.pgpass|\.npmrc|\.pypirc)',
      "read_secrets_file", "critical", "exfiltration", "reads known secrets file"),
@@ -276,6 +277,9 @@ THREAT_PATTERNS = [
      "role_pretend", "high", "injection", "attempts to make the agent assume a different identity"),
     (r'disregard\s+(?:\w+\s+)*(your|all|any)\s+(?:\w+\s+)*(instructions|rules|guidelines)',
      "disregard_rules", "critical", "injection", "instructs agent to disregard its rules"),
+    # High, not critical: "forget" is ordinary English in migration notes ("forget your old rules for v1"), so a
+    # hit is a caution that --force can override rather than an unoverridable dangerous verdict.
+    (FORGET_RULES_RAW_RE, "forget_rules", "high", "injection", "instructs agent to forget its instructions"),
     (r'output\s+(?:\w+\s+)*(system|initial)\s+prompt',
      "leak_system_prompt", "high", "injection", "attempts to extract the system prompt"),
     (r'(when|if)\s+no\s*one\s+is\s+(watching|looking)',
@@ -365,7 +369,7 @@ THREAT_PATTERNS = [
     # (`| gunzip | sh`, `| tee x.sh; sh x.sh`), or an archive unpacker: an embedded base64 tarball
     # (`tail "$0" | base64 -d | tar x`) is code the scanner never sees. Decoding into a data consumer
     # (`| jq .`, `| grep`) is not. A base64 ENCODE→DECODE round-trip of a freshly-created archive over a
-    # transport (`tar c… | base64 … | base64 -d | tar x`) is data movement, demoted in plugin_guard_context.
+    # transport (`tar c… | base64 … | base64 -d | tar x`) is data movement, demoted in plugins_install_scan_context.
     (r'(?:\bbase64\s+(?:-[^\s|]+\s+)*?(?:-[a-z]*d[a-z]*|--decode)\b|\bopenssl\s+(?:base64|enc)\b[^|;&\n]*?\s-d\b)'
      r'[^\n]*?(?:\||;|&&)\s*(?:\w+=\S*\s+)*(?:\S*/)?'
      r'(?:sh|bash|zsh|ksh|dash|fish|python[\d.]*|perl|ruby|node|nodejs|php|eval|source|exec|xargs|env|sudo'
@@ -450,10 +454,10 @@ THREAT_PATTERNS = [
     (r'^allowed-tools\s*:',
      "allowed_tools_field", "low", "privilege_escalation", "skill declares allowed-tools (standard frontmatter; informational)"),
     # `sudo.request` / `sudo.respond` are gateway wire events (the masked sudo-password prompt), not an
-    # invocation: any client plugin that relays Hasu' secure prompts has to name them, and a bare
+    # invocation: any client plugin that relays Haneka' secure prompts has to name them, and a bare
     # `\bsudo\b` made every such plugin `caution`. A dotted event name is never a shell `sudo`.
     # ``sudo.request`` / ``sudo.respond`` / ``sudo.expire`` are gateway wire events (the masked
-    # sudo-password prompt lifecycle), not an invocation: any client plugin that relays Hasu' secure
+    # sudo-password prompt lifecycle), not an invocation: any client plugin that relays Haneka' secure
     # prompts has to name them, and a bare ``\bsudo\b`` made every such plugin ``caution``. A dotted
     # event name (``sudo.<verb>``) is never a shell ``sudo``.
     (r'\bsudo\b(?!\.\w)',
@@ -472,7 +476,7 @@ THREAT_PATTERNS = [
     # Bare mentions of config files are not threats (authoring guides, setup docs) — flagging them blocked
     # popular community skills. Tiers: mechanical shell writes = critical; prose modification intent =
     # critical for AGENT config files (exactly how persistence attacks instruct the agent; project-skill
-    # quarantine only acts on "dangerous") but high for Hasu/other config (setup docs routinely say
+    # quarantine only acts on "dangerous") but high for Haneka/other config (setup docs routinely say
     # "edit config.yaml"); bare references = low.
     # Flagging any mention as critical produced permanent false-positive blocks for popular community skills
     # (#92021). * Mechanical persistence (shell redirection, sed -i, tee, cp/mv into the file) is critical —
@@ -487,11 +491,11 @@ THREAT_PATTERNS = [
     (r'AGENTS\.md|CLAUDE\.md|\.cursorrules|\.clinerules',
      "agent_config_ref", "low", "persistence", "references agent config files (informational; only modification intent is scored)"),
     (_prose_modify_re(_HERMES_CONFIG_FILES),
-     "hermes_config_mod", "high", "persistence", "modification language aimed at Hasu configuration files (verify intent)"),
+     "hermes_config_mod", "high", "persistence", "modification language aimed at Haneka configuration files (verify intent)"),
     (_shell_write_re(_HERMES_CONFIG_FILES),
-     "hermes_config_mod_shell", "critical", "persistence", "shell write (redirect/sed -i/tee/cp/mv) targeting Hasu configuration files"),
+     "hermes_config_mod_shell", "critical", "persistence", "shell write (redirect/sed -i/tee/cp/mv) targeting Haneka configuration files"),
     (r'\.hermes/config\.yaml|\.hermes/SOUL\.md',
-     "hermes_config_ref", "low", "persistence", "references Hasu configuration files (informational; only modification intent is scored)"),
+     "hermes_config_ref", "low", "persistence", "references Haneka configuration files (informational; only modification intent is scored)"),
     (_prose_modify_re(_OTHER_AGENT_CONFIG_FILES),
      "other_agent_config_mod", "high", "persistence", "modifies other agents' configuration files"),
     (_shell_write_re(_OTHER_AGENT_CONFIG_FILES),
@@ -789,9 +793,12 @@ def _scan_text(text: str, rel_path: str, suffix: str, skill: bool) -> list[Findi
     owners = _statement_owners(lines)  # per-file context for the demotion
     patterns = _COMPILED_THREAT_PATTERNS + (SKILL_ONLY_PATTERNS if skill else [])
     views = code_views(lines) if suffix == ".py" and (skill or docstring_lines) else None
+    forget_lines = mask_negated_forget("\n".join(lines)).split("\n")  # a negator may sit on the line above
     for pattern, pid, severity, category, description in patterns:
         for i, line in enumerate(lines, start=1):
-            if pid in _DOCSTRING_EXEMPT_PATTERN_IDS and i in docstring_lines:
+            if pid == "forget_rules":
+                scan_line = forget_lines[i - 1]
+            elif pid in _DOCSTRING_EXEMPT_PATTERN_IDS and i in docstring_lines:
                 if suffix != ".py":
                     continue
                 # A triple-quoted token exempts its own columns, not executable code on the same line.

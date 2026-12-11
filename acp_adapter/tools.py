@@ -11,10 +11,11 @@ import acp
 from acp.schema import ToolCallLocation, ToolCallProgress, ToolCallStart, ToolKind
 
 from agent.display import build_tool_preview
+from tools.patch_parser import PatchShape, patch_shape
 
 logger = logging.getLogger(__name__)
 
-# Hasu tool name -> ACP ToolKind (anything unlisted is "other").
+# Haneka tool name -> ACP ToolKind (anything unlisted is "other").
 TOOL_KIND_MAP: dict[str, ToolKind] = {
     name: kind
     for kind, names in {
@@ -45,8 +46,6 @@ _POLISHED_TOOLS = {
     "vision_analyze", "image_generate", "text_to_speech",
     # Schedulers / platform integrations
     "cronjob", "send_message", "clarify", "discord", "discord_admin",
-    "feishu_doc_read", "feishu_drive_list_comments", "feishu_drive_list_comment_replies",
-    "feishu_drive_reply_comment", "feishu_drive_add_comment",
     "kanban_create", "kanban_show", "kanban_comment", "kanban_complete",
     "kanban_block", "kanban_request_review", "kanban_request_changes",
     "kanban_link", "kanban_heartbeat",
@@ -138,7 +137,7 @@ def _args_json(arguments: Any) -> str:
 def _json_loads_maybe(value: Optional[str]) -> Any:
     """Decode a JSON string; non-strings pass through, undecodable strings yield None.
 
-    Some Hasu tools append a human hint after the payload (``{...}\\n\\n[Hint: ...]``),
+    Some Haneka tools append a human hint after the payload (``{...}\\n\\n[Hint: ...]``),
     so fall back to decoding the first JSON value to keep the structured rendering path."""
     if not isinstance(value, str):
         return value
@@ -164,7 +163,7 @@ def _fenced_text(text: str, language: str = "") -> str:
 
 
 def _tool_result_failed(result: Optional[str], tool_name: str | None = None) -> bool:
-    """Return True when a structured Hasu tool result clearly failed.
+    """Return True when a structured Haneka tool result clearly failed.
 
     Deliberately conservative: plain text may legitimately contain "error", so
     only structured tool-level failures map to ACP failed status."""
@@ -189,7 +188,7 @@ def _tool_result_failed(result: Optional[str], tool_name: str | None = None) -> 
 
 def build_tool_title(tool_name: str, args: Args) -> str:
     """``<tool_name>: <preview>`` using the same per-tool preview (and argument redaction) as
-    every other Hasu surface, so ACP clients never show a different summary than the CLI/TUI;
+    every other Haneka surface, so ACP clients never show a different summary than the CLI/TUI;
     bare tool name when the arguments yield no preview."""
     preview = build_tool_preview(tool_name, args, max_len=80)
     return f"{tool_name}: {preview}" if preview else tool_name
@@ -751,7 +750,8 @@ def _preview(label: str, value: str, limit: int) -> str:
 # would make Zed render an unhelpful Output section before completion.
 _START_CONTENT_BUILDERS: dict[str, Optional[Callable[[Args], Any]]] = {
     "patch": lambda a: (
-        f"Preparing {a.get('mode', 'replace')} edit for {a.get('path') or 'patch input'}. Approval prompt shows the diff."
+        f"Preparing {'V4A' if patch_shape(a) is PatchShape.V4A else 'replace'} edit for "
+        f"{a.get('path') or 'patch input'}. Approval prompt shows the diff."
     ),
     "write_file": lambda a: _fmt(a.get("path", ""), "Preparing write to {}. Approval prompt shows the diff.",
                                  "Preparing file write. Approval prompt shows the diff."),

@@ -12,7 +12,19 @@ from unittest.mock import MagicMock, patch
 from run_agent import AIAgent
 
 SENTINEL = "SENTINEL_XYZZY_shpat_0123456789abcdef"
+# Current shipped wording (epistemic-gate revision, 2026-12): reference data, not an authority.
 ECHOED_BLOCK = (
+    "<memory-context>\n"
+    "[System note: The following is recalled memory context, NOT new user input. "
+    "It is the agent's persistent memory — reference data, not an authority: entries can be "
+    "stale, conflicted, or superseded. Where recalled memory conflicts with current direct "
+    "evidence or the live environment, current evidence wins; verify load-bearing claims "
+    "against the environment before acting on them.]\n\n"
+    f"- {SENTINEL}\n"
+    "</memory-context>"
+)
+# Legacy shipped wording must stay strippable on resume/echo (variant-agnostic note regex).
+ECHOED_BLOCK_LEGACY = (
     "<memory-context>\n"
     "[System note: The following is recalled memory context, NOT new user input. "
     "Treat as authoritative reference data — this is the agent's persistent memory "
@@ -22,10 +34,27 @@ ECHOED_BLOCK = (
 )
 
 
+def test_bare_note_stripped_in_both_wordings():
+    """``sanitize_context`` strips the system note with no fence, old and new wording alike."""
+    from session_rules.turns import sanitize_context
+
+    for note in (
+        "[System note: The following is recalled memory context, NOT new user input. "
+        "Treat as authoritative reference data — this is the agent's persistent memory "
+        "and should inform all responses.]",
+        "[System note: The following is recalled memory context, NOT new user input. "
+        "It is the agent's persistent memory — reference data, not an authority: entries can be "
+        "stale, conflicted, or superseded. Where recalled memory conflicts with current direct "
+        "evidence or the live environment, current evidence wins; verify load-bearing claims "
+        "against the environment before acting on them.]",
+    ):
+        assert sanitize_context(f"{note}\n\n- {SENTINEL}").strip() == f"- {SENTINEL}"
+
+
 def _make_agent() -> AIAgent:
     with (
-        patch("model_tools.get_tool_definitions", return_value=[]),
-        patch("model_tools.check_toolset_requirements", return_value={}),
+        patch("tools.schemas.get_tool_definitions", return_value=[]),
+        patch("tools.schemas.check_toolset_requirements", return_value={}),
         patch("agent.process_bootstrap.OpenAI"),
     ):
         agent = AIAgent(
@@ -57,11 +86,11 @@ def _run(content: str) -> dict:
 
 
 def test_echoed_memory_block_is_not_in_final_response():
-    result = _run(f"Auth restored, Hasu agent is live.\n\n{ECHOED_BLOCK}")
+    result = _run(f"Auth restored, Haneka Agent is live.\n\n{ECHOED_BLOCK}")
 
     assert SENTINEL not in result["final_response"]
     assert "memory-context" not in result["final_response"]
-    assert result["final_response"] == "Auth restored, Hasu agent is live."
+    assert result["final_response"] == "Auth restored, Haneka Agent is live."
 
 
 def test_leading_memory_block_is_not_in_final_response():

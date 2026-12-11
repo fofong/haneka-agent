@@ -17,7 +17,7 @@ from typing import Any, Optional
 logger = logging.getLogger(__name__)
 
 _lock = threading.Lock()
-# Both keyed by Hasu home: one process can serve several profiles, each with its own account.
+# Both keyed by Haneka home: one process can serve several profiles, each with its own account.
 _inflight: set[str] = set()
 # What the headers said the last time a refresh ran, and when. The portal can trail the gateway by a few
 # minutes (usage is ingested in batches), so the same mismatch is refreshed once per retry interval, not on
@@ -62,7 +62,7 @@ def _refresh(plan_changed: bool, key: str) -> None:
         if getattr(get_nous_portal_account_info(force_fresh=True), "source", None) == "error":
             _last_attempt.pop(key, None)  # a failed fetch (reported, not raised) is no attempt either
         if plan_changed:
-            # The per-model levels (Large / Free tags) come with the catalog; refetch so they move with the plan.
+            # The per-model chips (multiplier / Free) come with the catalog; refetch so they move with the plan.
             from hermes_cli.models_pricing import get_pricing_for_provider
             get_pricing_for_provider("nous", force_refresh=True)
     except Exception:
@@ -102,7 +102,7 @@ def sync_plan_snapshot(state: Any) -> bool:
                 return False
             _inflight.add(key)
             _last_attempt[key] = (seen, now)
-        # Under this profile's contextvars (its Hasu home and auth store), as the credits seed thread does.
+        # Under this profile's contextvars (its Haneka home and auth store), as the credits seed thread does.
         from agent.memory_provider import spawn_context_thread
         spawn_context_thread(_refresh, args=(plan_changed, key), name="nous-plan-sync").start()
         return True

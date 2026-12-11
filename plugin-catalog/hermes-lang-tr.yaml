@@ -2,7 +2,7 @@ name: hermes-lang-tr
 repo: https://github.com/neekimyong/hermes-lang-tr
 sha: 011de999a62555373876a1ca0fd30b3be0b290b4
 description: >-
-  Turkish (Türkçe) language pack for Hasu — core (CLI approval prompts,
+  Turkish (Türkçe) language pack for Haneka — core (CLI approval prompts,
   gateway replies, tips), TUI and Desktop. Full coverage: 3,535 core keys,
   1,440 TUI keys and 5,569 Desktop keys, every key matching the English
   catalogs, placeholders preserved. Independent community translation prepared

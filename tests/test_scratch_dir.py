@@ -86,7 +86,7 @@ def test_a_short_lived_process_still_completes_its_due_prune(tmp_path):
         assert not doomed.exists() and kept.exists() and shell_entry.exists()
         assert user_shell.poll() is None, "the user's shell was signalled"
         log = log_file.read_text(encoding="utf-8-sig")
-        assert f"kept {str(shell_entry)!r} — live Hasu process pid={user_shell.pid}" in log, log
+        assert f"kept {str(shell_entry)!r} — live Haneka Agent process pid={user_shell.pid}" in log, log
     finally:
         user_shell.kill()
         user_shell.wait(timeout=30)
@@ -372,6 +372,32 @@ def test_prune_reaps_process_living_in_idle_entry_and_spares_live_tree(tmp_path)
         assert not idle.parent.exists() and live.exists()
     finally:
         for proc in (doomed, spared):
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=10)
+
+
+@pytest.mark.platforms("posix")  # Windows cannot delete a directory a process works in
+def test_prune_spares_a_deleted_cwd_inside_a_live_entry_and_reaps_one_whose_entry_is_gone(tmp_path):
+    """A deleted cwd is an orphan only when its whole entry is gone. A live entry's job may
+    delete its own working dir (a concurrent pytest run's tmp_path under the shared runner
+    root); TERMing it from another run's prune made that job's tracked exit a false -1."""
+    scratch = get_scratch_dir(tmp_path, prune=False)
+    live_sub, gone_sub = scratch / "live-lane" / "wt", scratch / "gone-lane" / "wt"
+    for path in (live_sub, gone_sub):
+        path.mkdir(parents=True)
+    (scratch / "live-lane" / "log").write_text("still writing", encoding="utf-8")
+    sleeper = [sys.executable, "-c", "import time; time.sleep(60)"]
+    spared = subprocess.Popen(sleeper, cwd=str(live_sub), stdin=subprocess.DEVNULL)
+    orphan = subprocess.Popen(sleeper, cwd=str(gone_sub), stdin=subprocess.DEVNULL)
+    shutil.rmtree(live_sub)
+    shutil.rmtree(gone_sub.parent)
+    try:
+        assert prune_scratch_dir(scratch) == 0
+        assert orphan.wait(timeout=10) is not None
+        assert spared.poll() is None
+    finally:
+        for proc in (spared, orphan):
             if proc.poll() is None:
                 proc.kill()
                 proc.wait(timeout=10)
@@ -682,11 +708,11 @@ def test_postremoval_unreadable_entry_is_not_counted_as_removed(tmp_path: Path) 
 @pytest.mark.platforms("posix")
 @pytest.mark.live_system_guard_bypass  # a red run must kill the orphan this test made (reparented to init)
 def test_prune_keeps_entry_a_registered_hermes_process_works_in_but_reaps_orphans(tmp_path, monkeypatch):
-    """#132401 live-worker guard: a background process Hasu itself started (tracked in the
+    """#132401 live-worker guard: a background process Haneka Agent itself started (tracked in the
     process registry's ``processes.json``) is never reaped, and the idle entry it works in is
     kept with an audit line. The orphaned grandchild of a registered shell that already exited
-    is no longer Hasu' — it is still reaped and its entry removed. Red on the cwd-only reap."""
-    from tools.process_registry import ProcessRegistry
+    is no longer Haneka Agent' — it is still reaped and its entry removed. Red on the cwd-only reap."""
+    from terminal_backends.process_registry import ProcessRegistry
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     scratch = get_scratch_dir(tmp_path, prune=False)
@@ -709,7 +735,7 @@ def test_prune_keeps_entry_a_registered_hermes_process_works_in_but_reaps_orphan
     try:
         assert prune_scratch_dir(scratch) == 1
         assert owned_dir.exists() and not orphan_dir.exists()
-        assert worker.process.poll() is None, "registered Hasu worker was reaped"
+        assert worker.process.poll() is None, "registered Haneka Agent worker was reaped"
         def _orphan_gone():
             try:
                 return psutil.Process(orphan).status() == psutil.STATUS_ZOMBIE
@@ -717,7 +743,7 @@ def test_prune_keeps_entry_a_registered_hermes_process_works_in_but_reaps_orphan
                 return True
         wait_until(_orphan_gone, timeout=10, what="orphan reaped")
         log = (tmp_path / "logs" / "scratch-prune.log").read_text(encoding="utf-8-sig")
-        assert f"kept {str(owned_dir)!r} — live Hasu process pid=" in log, log
+        assert f"kept {str(owned_dir)!r} — live Haneka Agent process pid=" in log, log
     finally:
         registry.kill_process(worker.id)
         with contextlib.suppress(psutil.Error):
@@ -726,7 +752,7 @@ def test_prune_keeps_entry_a_registered_hermes_process_works_in_but_reaps_orphan
 
 @pytest.mark.platforms("posix")
 def test_prune_keeps_entry_the_pruning_sessions_own_lineage_works_in(tmp_path, monkeypatch):
-    """#132401 review: a live session inside an idle entry that launches another Hasu
+    """#132401 review: a live session inside an idle entry that launches another Haneka Agent
     command is the pruner's ancestor — never signalled, and its entry must not be deleted
     from under it either."""
     scratch = get_scratch_dir(tmp_path, prune=False)
@@ -746,7 +772,7 @@ def test_prune_owner_lookup_survives_symlinked_scratch_and_drops_orphaned_mcp_he
     symlink onto another disk, and an MCP helper whose recorded spawner died is an orphan again
     (reaped, entry removed) while a live background worker keeps its entry."""
     from hermes_cli import process_identity
-    from tools.process_registry import ProcessRegistry
+    from terminal_backends.process_registry import ProcessRegistry
 
     home = tmp_path / "home"
     home.mkdir()

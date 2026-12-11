@@ -1,6 +1,6 @@
 """A failed agent run's error text is redacted on streaming ``/v1/chat/completions`` too.
 
-The non-streaming reply, the ``X-Hasu-Error`` header and both ``/v1/responses`` paths pass the
+The non-streaming reply, the ``X-Haneka-Error`` header and both ``/v1/responses`` paths pass the
 error through ``_redact_api_error_text`` (#37733); the final SSE chunk of a streamed chat completion
 put the raw text in ``error.message`` and ``hermes.error``, so a provider error carrying a key was
 masked with ``stream: false`` and sent verbatim with ``stream: true``.

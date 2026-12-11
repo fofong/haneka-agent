@@ -19,8 +19,8 @@ platforms: [linux, macos]
 known_issues:
   - "Without a reachable Docker or Podman, trials run answer-only: they test what a skill makes the agent say or decide, not procedures that need terminal or file tools."
   - "In codex_app_server mode only quarantines set for every model apply."
-  - "Appeals import Hasu' skill frontmatter parser and skills_guard scan, which are not in the published plugin API yet (issue #150975); without them an appeal refuses to draft or apply."
-  - "Rapid replay-profile create/delete can trigger a Hasu core race that leaks a hosted-room poller (repeating 'state.db was replaced' log lines until a gateway restart); fix offered in #150937 was closed unmerged."
+  - "Appeals import Haneka' skill frontmatter parser and skills_guard scan, which are not in the published plugin API yet (issue #150975); without them an appeal refuses to draft or apply."
+  - "Rapid replay-profile create/delete can trigger a Haneka core race that leaks a hosted-room poller (repeating 'state.db was replaced' log lines until a gateway restart); fix offered in #150937 was closed unmerged."
 capabilities:
   provides_tools: []
   provides_hooks:

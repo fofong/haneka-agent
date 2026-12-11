@@ -1,6 +1,6 @@
 # Shared bundle builds
 
-Hasu separates dependency preparation, product builds, and distribution
+Haneka separates dependency preparation, product builds, and distribution
 packaging. The compiler and agent-assembly interfaces live in
 [`scripts/build/README.md`](https://github.com/NousResearch/hermes-agent/blob/main/scripts/build/README.md). These are current
 interfaces, not proof that every distribution passed native acceptance.
@@ -275,9 +275,9 @@ consume the assembler's command map and retain their PATH and extra-Python
 collision policies.
 
 **Nix wheel policy:** `nix/python.nix:128–135` sets `HERMES_NIX_BUILD=1` only
-for the Hasu derivation. `setup.py:34–72` rejects general Hasu wheel/sdist
+for the Haneka derivation. `setup.py:34–72` rejects general Haneka wheel/sdist
 builds. The shared assembler uses the installed Nix code without another copy.
-Other providers use source-layout code and metadata, not a public Hasu wheel.
+Other providers use source-layout code and metadata, not a public Haneka wheel.
 
 Termux retains bionic wheel compilation, offline installation, native library
 paths, and its fixed prefix. Its installed root contains `app`, `tools`,
@@ -419,7 +419,13 @@ The macOS dmgbuild acquisition owner is part of packaging preparation, not the
 strict build. Native DMG creation, detach diagnostics, signing and notarization
 must be exercised after tool-provider changes. Windows x64/ARM64 and
 macOS x64/ARM64 cold/warm and signed-artifact acceptance remain separate from
-Linux helper tests. Linux desktop release lanes remain disabled.
+Linux helper tests. Linux desktop AppImages build on canary tags and opt-in
+`--with linux` stable claims as diagnostic artifacts with a non-gating
+install-and-chat smoke; canary feeds publish via `publish-linux-updater` only
+when both arches pass smoke, and opt-in stable claims persist
+`linux-evidence.json` under the same condition for post-publication feed
+reconciliation in
+`scripts/releases/sequencer.py`.
 
 Focused helper tests cannot establish all of these requirements:
 

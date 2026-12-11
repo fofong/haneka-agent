@@ -33,9 +33,8 @@ _SLOW_COMMAND_STATUS = (
     ("/skills inspect", "cli.stream.busy_skills_inspect"), ("/skills install", "cli.stream.busy_skills_install"),
     ("/skills", "cli.stream.busy_skills"), ("/browser", "cli.stream.busy_browser"))
 _SLOW_COMMAND_STATUS_EXACT = {
-    "/reload-mcp": "cli.stream.busy_reload_mcp",
-    "/reload-skills": "cli.stream.busy_reload_skills",
-    "/reload_skills": "cli.stream.busy_reload_skills"}
+    "/reload mcp": "cli.stream.busy_reload_mcp",
+    "/reload skills": "cli.stream.busy_reload_skills"}
 
 
 def _thinking_prefix() -> str:
@@ -106,7 +105,7 @@ class CLIStreamMixin:
         except Exception:
             pass
 
-    def _on_notice_clear(self, key: str) -> None:
+    def _on_notice_clear(self, key: str, scope: str | None = None) -> None:
         """No-op for the REPL (lines are printed, no persistent slot to wipe); kept so the
         agent's clear callback is bound symmetrically with the show callback."""
         return
@@ -231,7 +230,7 @@ class CLIStreamMixin:
     def _print_user_message_preview(self, user_input: str) -> None:
         """Render a user message using the normal chat scrollback style."""
         from cli import ChatConsole, _accent_hex, _cprint
-        from tools.process_registry_notifications import TimelineNotification
+        from agent.completion_notices.rendering import TimelineNotification
         if isinstance(user_input, TimelineNotification):
             from gateway.warning_notifications import render_notification
             render_notification(lambda: ChatConsole().print(f"[dim]◈ {_escape(user_input.display_text)}[/dim]"),
@@ -479,10 +478,10 @@ class CLIStreamMixin:
             try:
                 from hermes_cli.skin_engine import get_active_skin
                 _skin = get_active_skin()
-                label = _skin.get_branding("response_label", "☤ Hasu")
+                label = _skin.get_branding("response_label", "☤ Haneka")
                 _text_hex = _skin.get_color("banner_text", "#FFF8DC")
             except Exception:
-                label = "☤ Hasu"
+                label = "☤ Haneka"
                 _text_hex = "#FFF8DC"
             try:  # true-color escape so streamed text matches the Rich Panel appearance
                 _r, _g, _b = (int(_text_hex[i:i + 2], 16) for i in (1, 3, 5))

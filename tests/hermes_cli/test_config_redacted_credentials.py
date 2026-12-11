@@ -31,14 +31,14 @@ def home(tmp_path, monkeypatch):
 
 _SAMPLES = {
     "OPENAI_API_KEY": REAL,
-    "TELEGRAM_BOT_TOKEN": "123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw",
+    "TELEGRAM_BOT_TOKEN": "123456789:" + "AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw",
     "SLACK_BOT_TOKEN": "xo" + "xb-1234567890-1234567890-abcdefghijABCDEFGHIJ",
     "GITHUB_TOKEN": "ghp_" + "abcdefghij" * 3 + "abcdef",
 }
 
 
 def _redactor_values():
-    """Every value Hasu's own redactor/maskers show the agent for the sample credentials."""
+    """Every value Haneka's own redactor/maskers show the agent for the sample credentials."""
     from agent.redact import _mask_token, _mask_token_nonreusable, mask_secret, redact_sensitive_text
     shown = {"***", "sk-...", "****redacted****", "[REDACTED]"}
     for name, secret in _SAMPLES.items():
@@ -63,7 +63,7 @@ def _masks():
 def test_human_passwords_are_not_masks():
     from hermes_cli.config_credential_values import is_redacted_credential_value
     for pw in ("Hello...World1", "a.b.c...defgh", "correct horse battery", "Bearer-token-2024!",
-               "123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw", "${OPENAI_API_KEY}", REAL,
+               "123456789:" + "AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw", "${OPENAI_API_KEY}", REAL,
                "MyRedactedPassword123!", "Unredacted2024", "redacted-pass-99"):
         assert not is_redacted_credential_value(pw), pw
 

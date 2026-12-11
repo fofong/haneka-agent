@@ -1,4 +1,4 @@
-"""``hermes logs`` — view and filter Hasu log files.
+"""``hermes logs`` — view and filter Haneka log files.
 
 Supports tailing, following, session filtering, level filtering,
 component filtering, and relative time ranges.  All log files live
@@ -49,7 +49,7 @@ LOG_FILES = {
     # posix.sh): stage log including the `desktop --force-build --build-only`
     # retry stderr.
     "handoff": "desktop-update-handoff.log",
-    # Every stdio MCP subprocess's stderr (tools/mcp_tool.py redirects it
+    # Every stdio MCP subprocess's stderr (tools/mcp/client.py redirects it
     # here, with per-server session markers) — the "MCP output channel".
     "mcp": "mcp-stderr.log",
 }
@@ -192,7 +192,7 @@ def tail_log(
     log_path = log_file_path(log_name)
     if not log_path.exists():
         print(f"Log file not found: {log_path}")
-        print("(Logs are created when Hasu runs — try 'hermes chat' first)")
+        print("(Logs are created when Haneka runs — try 'hermes chat' first)")
         sys.exit(1)
 
     since_dt = None

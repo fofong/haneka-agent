@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-stocks_client.py - Stock market data CLI tool for the Hasu agent project.
+stocks_client.py - Stock market data CLI tool for the Haneka Agent project.
 Zero external dependencies - Python stdlib only.
 """
 
@@ -668,7 +668,7 @@ def cmd_crypto(symbol: str, vs: str = "USD") -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="stocks_client",
-        description="Stock & crypto market data CLI — Hasu agent",
+        description="Stock & crypto market data CLI — Haneka Agent",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:

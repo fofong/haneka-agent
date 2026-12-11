@@ -4,8 +4,8 @@ sha: d678baf37018398bf9c38afbb418d43e11b82a8e
 subdir: plugins/token-rate
 title: Token Rate Monitor
 description: >-
-  Live output/input tokens-per-second chip in the Hasu Desktop status bar for a
-  local llama.cpp server. Hasu itself reads the server's log
+  Live output/input tokens-per-second chip in the Haneka Desktop status bar for a
+  local llama.cpp server. Haneka itself reads the server's log
   ($HERMES_HOME/logs/llama-server.log, last 200 lines: `tg = X t/s` for output and
   `prompt eval time ... X tokens per second` for input) and serves it at
   /api/plugins/token-rate/; the chip polls that route once a second. The counter

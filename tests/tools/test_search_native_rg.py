@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from tools.environments.local import LocalEnvironment
+from terminal_backends.local import LocalEnvironment
 from tools.file_operations import ShellFileOperations
 
 pytestmark = pytest.mark.platforms("posix")  # native rg lane is POSIX-only
@@ -89,7 +89,7 @@ def test_native_runner_honours_deadline_and_interrupt_while_rg_is_silent(tree, o
     import threading
     import time
 
-    from tools import interrupt
+    from tools import context as interrupt
 
     ops = ops_factory(tree, [])
     started = time.monotonic()
@@ -129,7 +129,7 @@ def test_limit_hit_keeps_drained_matches_when_group_kill_is_refused(tree, ops_fa
 
 
 def test_local_search_runs_the_pinned_ripgrep_not_the_first_on_path(_local_env, tmp_path, monkeypatch):
-    """The terminal PATH puts the user's tools first; Hasu's own search still runs PM's rg."""
+    """The terminal PATH puts the user's tools first; Haneka's own search still runs PM's rg."""
     import pm
     from pm.install import InstalledPackage
 

@@ -31,7 +31,7 @@ _STATUS_DISPLAY = {
     "empty": ("○", "not loaded — empty file"),
     "unreadable": ("✗", "not loaded — could not be read"),
     "skipped": ("✗", "not loaded — resolves outside the project or to a protected file"),
-    "suppressed": ("○", "not loaded — cwd fell back to the Hasu install tree"),
+    "suppressed": ("○", "not loaded — cwd fell back to the Haneka install tree"),
 }
 
 
@@ -62,18 +62,18 @@ def list_context_file_sources(
     cwd: Optional[str] = None, context_length: Optional[int] = None, allow_install_tree_fallback: bool = False,
     home_override: Path | None = None, skip_soul: bool = False,
 ) -> list[dict[str, Any]]:
-    """One dict per context file Hasu considered, in the builder's priority order.
+    """One dict per context file Haneka considered, in the builder's priority order.
 
     Same signature semantics as ``build_context_files_prompt`` (``cwd=None`` → launch dir, install-tree guard
     unless *allow_install_tree_fallback*). Keys: ``label``, ``path``, ``chars``, ``est_tokens``, ``loaded``
     and ``status`` ∈ loaded / truncated / flagged / shadowed / blocked / empty / unreadable / skipped / suppressed.
     """
-    cwd_path = Path(cwd if cwd is not None else os.getcwd()).resolve()
+    cwd_path = _pb._context_cwd_path(cwd)
     max_chars = _pb._get_context_file_max_chars(context_length)
-    suppressed = _pb._project_context_suppressed(cwd, cwd_path, allow_install_tree_fallback)
+    suppressed = cwd_path is not None and _pb._project_context_suppressed(cwd, cwd_path, allow_install_tree_fallback)
     sources: list[dict[str, Any]] = []
     winner: Optional[str] = None
-    for kind, label, path, content in _pb.discover_context_files(cwd_path):
+    for kind, label, path, content in _pb.discover_context_files(cwd_path) if cwd_path is not None else ():
         if content is None:  # refused by containment; stat would follow the link to the refused target
             content, status = "", "skipped"
         elif not content:

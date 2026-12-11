@@ -88,6 +88,6 @@ def test_importable_sdk_does_not_bypass_pm_constraints(monkeypatch, capsys, key,
     if refused:
         assert "outside frozen feature set" in output
         assert "Retry with: hermes tools" in output
-        assert "Restart Hasu" not in output
+        assert "Restart Haneka" not in output
     else:
-        assert "Restart Hasu" in output
+        assert "Restart Haneka" in output

@@ -109,7 +109,7 @@ def _ensure_sdk(extra: str) -> None:
             _setup.print_warning(f"Install failed: {exc}")
             _setup.print_info("Retry with: hermes setup terminal")
         else:
-            _setup.print_success(f"{extra} SDK installed. Restart Hasu to use it.")
+            _setup.print_success(f"{extra} SDK installed. Restart Haneka to use it.")
 
 
 def _report_binary(found: str | None, missing: str, install_hint: str, found_prefix: str = "Found: ") -> None:
@@ -128,13 +128,13 @@ def _setup_backend_local(config: dict) -> None:
 
 
 def find_docker() -> str | None:
-    # Deferred: tools.environments.docker is heavy and this module loads on every hermes_cli.setup import.
-    from tools.environments.docker import find_docker as _find_docker
+    # Deferred: terminal_backends.docker is heavy and this module loads on every hermes_cli.setup import.
+    from terminal_backends.docker import find_docker as _find_docker
     return _find_docker()
 
 
 def _setup_backend_docker(config: dict) -> None:
-    from tools.environments.docker import docker_runtime_name
+    from terminal_backends.docker import docker_runtime_name
     _setup.print_success("Terminal backend: Docker / Podman")
     docker_exe = find_docker()
     _report_binary(docker_exe, "Docker or Podman not found in PATH!",
@@ -162,13 +162,13 @@ def _setup_backend_modal(config: dict) -> None:
     _setup.print_success("Terminal backend: Modal")
     _setup.print_info("Serverless cloud sandboxes. Each session gets its own container.")
     from tools.managed_tool_gateway import is_managed_tool_gateway_ready
-    from tools.tool_backend_helpers import normalize_modal_mode
+    from tools.tool_backend_helpers import coerce_modal_mode
     from hermes_cli import nous_subscription
     managed_modal_available = bool(
         tool_backend_helpers.managed_nous_tools_enabled()
         and nous_subscription.get_nous_subscription_features(config).nous_auth_present
         and is_managed_tool_gateway_ready("modal"))
-    modal_mode = normalize_modal_mode(_setup.cfg_get(config, "terminal", "modal_mode"))
+    modal_mode = coerce_modal_mode(_setup.cfg_get(config, "terminal", "modal_mode"))
     use_managed_modal = False
     if managed_modal_available:
         # Default to the configured mode; when unset, to "direct" only if Modal creds exist.
@@ -210,7 +210,7 @@ def _setup_backend_daytona(config: dict) -> None:
 def _setup_backend_vercel(config: dict) -> None:
     _setup.print_success("Terminal backend: Vercel Sandbox")
     _setup._info("Cloud microVM sandboxes with snapshot-backed filesystem persistence.",
-                 "Requires the optional Vercel SDK (installed through Hasu PM).")
+                 "Requires the optional Vercel SDK (installed through Haneka PM).")
     _ensure_sdk("vercel")
     _prompt_vercel_sandbox_settings(config)
 
@@ -278,7 +278,7 @@ _BACKEND_ENV_MIRROR = {"modal": ("TERMINAL_MODAL_MODE", "modal_mode", "auto"),
 def setup_terminal_backend(config: dict):
     """Configure the terminal execution backend."""
     _setup.print_header("Terminal Backend")
-    _setup._info("Choose where Hasu runs shell commands and code.",
+    _setup._info("Choose where Haneka runs shell commands and code.",
                  "This affects tool execution, file access, and isolation.",
                  f"   Guide: {_setup._DOCS_BASE}/user-guide/configuration#terminal-backend-configuration", None)
     current_backend = _setup.cfg_get(config, "terminal", "backend", default="local")

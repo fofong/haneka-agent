@@ -9,11 +9,27 @@ commands package the current desktop build; they do not stage a fresh runtime.
 |---|---|---|
 | Windows x64 / ARM64, sideload | Signed per-architecture MSIX packages, combined into a universal `.msixbundle`; `.appinstaller` descriptor | Windows App Installer |
 | Windows x64 / ARM64, Store | Store-identity MSIX packages and a separate Store bundle | Microsoft Store |
-| macOS ARM64 / x64 | Signed, notarized `Hermes.app` in DMG and ZIP artifacts | `electron-updater` with Squirrel.Mac |
-| Linux x64 / ARM64 | Local builder can produce AppImage | External replacement; Linux desktop release legs are disabled |
+| macOS ARM64 (Apple Silicon) | Signed, notarized `Haneka Agent.app` in DMG and ZIP artifacts | `electron-updater` with Squirrel.Mac |
+| Linux x64 / ARM64 | AppImage (`x86_64` and `arm64`), built and install-smoked on canary tags and opt-in `--with linux` stable claims; the local builder (`scripts/build-bundle.sh`) builds them without the smoke | Canary and opt-in stable builds: `electron-updater` (`AppImageUpdater`) from `releases/linux/<channel>/<channel>-linux{,-arm64}.yml`, published only when both arches pass smoke (stable reconciled post-publication via `linux-evidence.json`). Local builds without a baked feed URL: external replacement |
 
-The current MSIX manifest requires Windows 11 22H2 (`10.0.22621.0`).
-The source-script Windows support range is separate from this package floor.
+The current MSIX manifest requires Windows 11 22H2 (`10.0.22621.0`) for both
+sideload and Store builds (x64 and ARM64). The macOS bundle requires macOS 13
+Ventura (`13.0`) or later on Apple Silicon (`arm64`; Electron 44 dropped macOS
+11/12, and Intel macOS release bundles were dropped in `#148622`). The Linux
+AppImage bundles enforce a glibc floor audited at build time: Ubuntu 22.04 /
+Debian 12 (`glibc 2.35`) on `x86_64` (optional x86_64 CUDA/ROCm local inference
+engines require `glibc 2.38`), and Ubuntu 24.04 / Debian 13 (`glibc 2.39`) on
+`arm64`. On the first launch of each build, an AppImage run from its FUSE mount
+unpacks its bundled `agent-payload` into
+`$XDG_DATA_HOME/hermes/bundles/<version>-<commit>-<build time>/`
+(`~/.local/share/hermes/bundles/` when `XDG_DATA_HOME` is unset), so CLI
+symlinks and the background gateway survive after the AppImage exits. An
+extracted AppImage (`--appimage-extract-and-run`, or a `--appimage-extract`
+tree) makes no copy and runs the payload in place; `--appimage-extract-and-run`
+deletes its temporary extraction when the app quits (unless `NO_CLEANUP` is
+set), and the CLI links and gateway stop working with it.
+The source-script support ranges (`install.ps1` / `install.sh`) are separate
+from these package floors.
 Windows desktop packaging uses MSIX, not NSIS or MSI.
 
 `bundled` carries the local runtime. `store` carries the same runtime under
@@ -67,6 +83,15 @@ The macOS custom signer retains the builder's entitlements and file selection.
 It refreshes digests after child signatures and before the outer app signature.
 Unsigned macOS builds refresh them at the end of `afterPack`.
 Do not refresh facts in `afterSign`: that changes resources covered by the signature.
+
+electron-builder copies the payload with builder-util, whose `walk()` drops
+`.gitkeep` and `.DS_Store` files and whose `copyDir()` never creates empty
+directories. The resource copy, the AppImage stage and the MSIX file map all
+use them, and tool digests cover those files. `run-electron-builder.mjs`
+therefore starts the builder with `scripts/patch-electron-builder-copy.mjs`,
+which removes both omissions in memory. Before relocation, framework repair
+and signing change anything, `afterPack` fails the pack unless the packaged
+payload has the prepared payload's entries, types, file sizes and link targets.
 
 ## Local test build
 
@@ -183,7 +208,7 @@ on each target, then verify signed installers and launchers on their native host
 macOS packaging retains the caller's login `HOME` for keychain import and signing.
 An explicit keychain path does not make Security.framework work under a scratch
 home. Dependency preparation and product compilation still use the isolated home.
-Hermes state and explicit dependency-cache paths remain build-owned during packaging.
+Haneka Agent state and explicit dependency-cache paths remain build-owned during packaging.
 
 ## Commit-only builds
 
@@ -239,8 +264,8 @@ It rejects mixed tag, release-phase, channel-publication, and upgrade inputs.
 Builder jobs check out the admitted SHA. Their artifacts and completion receipts
 go to `releases/commit/FULL_SHA/`, separate from tag archives and update channels.
 The run summary lists Windows sideload packages and their universal bundle, macOS DMG/ZIP
-files, and the Termux package. Linux release legs remain disabled and are listed
-as not built. Only receipt-listed artifacts that exist in storage get download
+files, and the Termux package. Commit builds skip the Linux legs, which are listed
+as skipped. Only receipt-listed artifacts that exist in storage get download
 links. Missing receipts show the failed or incomplete leg.
 
 Each commit build also writes a downloads page to
@@ -312,7 +337,7 @@ bundled Python checker. Its OS-registered App Installer source still owns
 automatic updates.
 
 Store builds use `Windows.Services.Store.StoreContext` to check, download,
-and request installation inside Hermes. The native consent UI attaches to the
+and request installation inside Haneka Agent. The native consent UI attaches to the
 current desktop window. Download finishes before backend shutdown; the existing
 relaunch waiter is registered before the install request. Unknown checks,
 cancellation and request failures do not count as successful updates. Native
@@ -322,7 +347,7 @@ On Windows bundles, PM builds dependency generations on a verified writable
 copy of the bundled Python in its user store. A venv's `Scripts\python.exe` is a
 redirector outside the package. Windows refuses it (WinError 5) when it starts the
 packaged interpreter, and uv runs that redirector during every lock, sync and
-`pip check`. Hermes never runs a venv's own executables. The app and execution
+`pip check`. Haneka Agent never runs a venv's own executables. The app and execution
 aliases keep their signed bundled launchers, and children that need a
 generation's packages start through `pm.environments.venv_command`: the bundled
 Python with `-S` plus `pm/_venv_entry.py`, which attaches the generation's
@@ -387,7 +412,7 @@ For an ordinary package of that desktop build, use the workspace's
 replace the complete tagged build described above.
 
 Icons are generated from `assets/nous-girl-*.svg` and `assets/backgrounds/`.
-`node scripts/generate-icons.mjs` renders them with the Hermes runtime Python
+`node scripts/generate-icons.mjs` renders them with the Haneka Agent runtime Python
 (`HERMES_PYTHON`, else `python` on PATH); Pillow and resvg-py are core
 dependencies. Generated PNG/ICO/ICNS files are not source assets.
 

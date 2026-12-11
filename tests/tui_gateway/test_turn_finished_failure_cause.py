@@ -159,6 +159,24 @@ class TestTheReportedRecordNowNamesItsCause:
         assert "failure_reason=RuntimeError" in msg
         assert "connection reset mid-stream" in msg
 
+    def test_a_storage_refusal_keeps_its_published_class_name(self, turn_env, caplog, capsys):
+        from persistence.core.errors import AuthorityRefusal
+
+        def _refuse(*a, **k):
+            raise AuthorityRefusal("session_busy")
+
+        session = _session(agent=types.SimpleNamespace(
+            session_id="agent-sid-1",
+            run_conversation=_refuse,
+            clear_interrupt=lambda: None,
+        ))
+
+        with caplog.at_level(logging.INFO, logger="tui_gateway.server"):
+            _run(session)
+
+        assert "failure_reason=RuntimeStoreError" in _finished(caplog)
+        assert "[gateway-turn] RuntimeStoreError: session_busy" in capsys.readouterr().err
+
 
 
 class TestContentDiscipline:
@@ -193,7 +211,7 @@ class TestContentDiscipline:
             "final_response": "",
             "error": (
                 "400 from provider; request headers were "
-                "Authorization: Bearer sk-proj-abcdefghijklmnopqrstuvwxyz0123456789"
+                "Authorization: Bearer sk-proj-" + "abcdefghijklmnopqrstuvwxyz0123456789"
             ),
             "failed": True,
         }))
@@ -202,7 +220,7 @@ class TestContentDiscipline:
             _run(session)
 
         msg = _finished(caplog)
-        assert "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789" not in msg
+        assert "sk-proj-" + "abcdefghijklmnopqrstuvwxyz0123456789" not in msg
         # The diagnostic value survives the redaction — this is the point.
         assert "400 from provider" in msg
 
@@ -309,7 +327,7 @@ class TestDetailHelperDirectly:
 
     def test_the_prompt_argument_is_optional(self):
         """Callers without a prompt in scope still get the secret contract."""
-        out = server._turn_failure_detail("Bearer sk-proj-supersecretvalue1234")
+        out = server._turn_failure_detail("Bearer sk-proj-" + "supersecretvalue1234")
         assert "supersecretvalue1234" not in out
 
     def test_a_broken_redactor_fails_closed(self, monkeypatch):

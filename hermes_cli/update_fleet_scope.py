@@ -2,7 +2,7 @@
 
 The restart phase enumerates ``hermes-gateway*``/``hermes-serve*`` units, ``ai.hermes.gateway*``
 LaunchAgents and every ``gateway run`` process on the host. Those are HOST-wide namespaces: a
-second Hasu install (another ``HERMES_HOME`` root under the same account, its own checkout and
+second Haneka install (another ``HERMES_HOME`` root under the same account, its own checkout and
 venv) shares them, and the update used to restart that install's gateway too — including the
 account's real ``hermes-gateway.service`` when a scratch home ran ``hermes update``.
 
@@ -179,7 +179,7 @@ _EMBEDDED_PATH = re.compile(r"""'(/[^']+)'|"(/[^"]+)"|(/[^\s'"]+)""")
 
 
 def _checkouts_named(strings) -> set[Path]:
-    """Every Hasu checkout an argv names: as an argument, or as a path inside one (the
+    """Every Haneka checkout an argv names: as an argument, or as a path inside one (the
     ``python -I -c "...sys.path.insert(0, '<root>')..."`` launcher form)."""
     from hermes_cli.update_receipt import _code_root_for_path
     roots: set[Path] = set()
@@ -232,14 +232,19 @@ def gateway_pid_foreign_checkout(pid: int) -> str | None:
     return _foreign_of(_source_checkouts(argv, interpreter))
 
 
+def systemd_exec_start_argv(text: str) -> list[str]:
+    """The first ``ExecStart=`` command of systemd unit *text* as argv; ``[]`` when there is none."""
+    for line in text.splitlines():
+        if line.startswith("ExecStart="):
+            return shlex.split(line[len("ExecStart="):].lstrip("-@:+!"))
+    return []
+
+
 def _definition_command(path: Path) -> list[str]:
     if path.suffix == ".plist":
         args = plistlib.loads(path.read_bytes()).get("ProgramArguments")
         return [str(arg) for arg in args] if isinstance(args, list) else []
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
-        if line.startswith("ExecStart="):
-            return shlex.split(line[len("ExecStart="):].lstrip("-@:+!"))
-    return []
+    return systemd_exec_start_argv(path.read_text(encoding="utf-8-sig"))
 
 
 def definition_foreign_checkout(path) -> str | None:
@@ -284,10 +289,10 @@ def describe_skipped_runtime(kind: str, name: str, home: str | None, *, checkout
     """One notice line for a runtime the update leaves alone (foreign home or checkout, or
     unreadable ownership)."""
     if checkout is not None:
-        return f"  ↷ {name}: {kind} of another Hasu checkout ({checkout}) — left alone (not restarted)"
+        return f"  ↷ {name}: {kind} of another Haneka checkout ({checkout}) — left alone (not restarted)"
     if home is None:
-        return f"  ↷ {name}: {kind} whose Hasu home could not be read — left alone (not restarted)"
-    return f"  ↷ {name}: {kind} of another Hasu home ({home}) — left alone (not restarted)"
+        return f"  ↷ {name}: {kind} whose Haneka home could not be read — left alone (not restarted)"
+    return f"  ↷ {name}: {kind} of another Haneka home ({home}) — left alone (not restarted)"
 
 
 def announce_skipped_runtime(kind: str, name: str, home: str | None, *, checkout: str | None = None) -> None:

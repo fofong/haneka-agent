@@ -1,4 +1,4 @@
-"""Pairing launches of bridge.js (dashboard and `hermes whatsapp`) never inherit Hasu' credentials (#38079)."""
+"""Pairing launches of bridge.js (dashboard and `hermes whatsapp`) never inherit Haneka' credentials (#38079)."""
 
 from types import SimpleNamespace
 

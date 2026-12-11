@@ -10,7 +10,7 @@ import pytest
 from agent.memory_manager import MemoryManager
 from agent.memory_provider import MemoryProvider
 
-_SECRET = "sk-proj-abc123def456ghi789jkl012"
+_SECRET = "sk-proj-" + "abc123def456ghi789jkl012"
 _LEAK = f"export OPENAI_API_KEY={_SECRET} and Authorization: Bearer opaque0123456789abcdef"
 _IMAGE = {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}
 

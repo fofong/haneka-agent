@@ -1,7 +1,7 @@
 """``hermes doctor`` names the Relay plugin files the runtime actually loads.
 
-Relay discovers user and system ``plugins.toml`` files outside the Hasu home, so doctor is the one
-Hasu surface that shows a user which files apply. It must agree with what initialization loads.
+Relay discovers user and system ``plugins.toml`` files outside the Haneka home, so doctor is the one
+Haneka surface that shows a user which files apply. It must agree with what initialization loads.
 """
 
 import pytest

@@ -12,7 +12,7 @@ import pytest
 
 pytestmark = pytest.mark.platforms("windows")
 INSTALLER = Path(__file__).resolve().parents[3] / "scripts" / "install.ps1"
-REFUSAL = "exists and is not a Hasu git checkout"
+REFUSAL = "exists and is not a Haneka git checkout"
 
 
 @pytest.fixture

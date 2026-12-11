@@ -73,7 +73,7 @@ def _cron_transcript() -> list[dict[str, Any]]:
     return [
         {
             "role": "system",
-            "content": "You are Hermes. Cron preamble: if nothing to report, "
+            "content": "You are Haneka Agent. Cron preamble: if nothing to report, "
             "return [SILENT].",
         },
         {"role": "user", "content": JOB_SENTINEL},
@@ -166,7 +166,7 @@ def test_idle_session_without_inflight_task_is_not_reanimated():
     """#80622 must hold: a session whose only user-role row is an inherited
     handoff has no in-flight task, so compaction must not manufacture one."""
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": "You are Hermes."},
+        {"role": "system", "content": "You are Haneka Agent."},
         {
             "role": "user",
             "content": (
@@ -324,7 +324,7 @@ def test_replay_row_does_not_carry_the_original_timestamp():
         COMPRESSED_SUMMARY_METADATA_KEY: True,
     }
     compressed = [
-        {"role": "system", "content": "You are Hermes."},
+        {"role": "system", "content": "You are Haneka Agent."},
         carrier,
         {
             "role": "assistant",
@@ -409,6 +409,7 @@ def test_replay_replaces_surviving_user_row_with_same_message_uid():
     messages += [{"role": "assistant", "content": "interim note"}, *_tool_pairs(1, 40)]
     compressed = _compress(messages)
     assert compressed[1]["role"] == "user", [m["role"] for m in compressed]
+    assert len(holders(compressed)) == 1  # #131104: never leave two active rows with the same message_uid
     for i, msg in enumerate(compressed):
         if msg.get("tool_calls"):
             ids = [c["id"] for c in msg["tool_calls"]]

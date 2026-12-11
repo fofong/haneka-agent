@@ -2,19 +2,19 @@
 
 When a user reports `delegate_task` ran fewer subagents than they asked for
 (e.g. "I set max_concurrent_children: 15 but only 9 ran"), there are exactly
-**three** code paths in Hasu that cap a batch. If none of them fired, the
-cap came from the **model itself** — not from Hasu — and the user's
+**three** code paths in Haneka Agent that cap a batch. If none of them fired, the
+cap came from the **model itself** — not from Haneka Agent — and the user's
 narration of "the runtime caps at N" is the model rationalising its own
 choice.
 
-## The three real caps in Hasu
+## The three real caps in Haneka Agent
 
-All resolved through `tools.delegate_tool._get_max_concurrent_children()`,
+All resolved through `agent.subagents.spawn._get_max_concurrent_children()`,
 which reads `delegation.max_concurrent_children` from `config.yaml`
-(env fallback `DELEGATION_MAX_CONCURRENT_CHILDREN`, default 3). Floor of 1.
+(default 10). Floor of 1.
 **No hard ceiling.**
 
-1. **Per-call hard reject** — `tools/delegate_tool.py` (~line 1953).
+1. **Per-call hard reject** — `agent/subagents/spawn.py` (~line 1953).
    If `len(tasks) > max_children`, the call returns a `tool_error` with the
    exact message: `"Too many tasks: {N} provided, but
    max_concurrent_children is {M}. ..."` The model sees this as a failed
@@ -31,7 +31,7 @@ which reads `delegation.max_concurrent_children` from `config.yaml`
    resolved value is `> 10`, logs once at WARNING:
    `delegation.max_concurrent_children=N: each child consumes API tokens
    independently. High values multiply cost linearly.` This is **just a
-   log line** — it does not cap anything. Easy to mis-read as "Hasu is
+   log line** — it does not cap anything. Easy to mis-read as "Haneka Agent is
    refusing my value."
 
 ## Diagnostic recipe
@@ -42,17 +42,19 @@ When a user says "delegate is capped at N":
 # 1. What does the loaded config actually say?
 hermes config get delegation.max_concurrent_children
 
-# 2. Did Hasu' truncator or rejector actually fire?
-grep -E "Truncated.*delegate_task|Too many tasks" ~/.hermes/logs/agent.log | tail
-# If neither line appears, neither cap path executed.
+# 2. Did Haneka Agent' truncator or rejector actually fire?
+#    search_files(pattern="Truncated.*delegate_task|Too many tasks", path="~/.hermes/logs/agent.log")
+#    Matches come back oldest first, 50 at a time: for the newest, repeat with offset=50, 100, ...
+#    until a call returns fewer than 50 (or read_file the log's last page).
+#    If neither line appears, neither cap path executed.
 
 # 3. Confirm the resolver returns what config says (in venv with hermes on path)
-python -c "from tools.delegate_tool import _get_max_concurrent_children; \
+python -c "from agent.subagents.spawn import _get_max_concurrent_children; \
            print(_get_max_concurrent_children())"
 ```
 
 If config and `_get_max_concurrent_children()` agree, and neither log line
-appears, **the cap is the model**, not Hermes.
+appears, **the cap is the model**, not Haneka Agent.
 
 ## Why models self-limit batches
 

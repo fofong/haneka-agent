@@ -30,7 +30,7 @@ export function resolveMainHermesHome(home: string, appData: string): string {
   if (PRODUCT_IDENTITY.hasu) {
     process.env.HERMES_HOME = hermesHome
     process.env.HANEKA_HOME = hermesHome
-    // The ambient store belongs to the upstream Haneka install. Bundled HaSu
+    // The ambient store belongs to the upstream Haneka install. Bundled Haneka
     // payloads pass their own runtime dir explicitly at spawn time.
     delete process.env.HERMES_RUNTIME_DIR
   }

@@ -11,7 +11,7 @@ def build_plugins_parser(subparsers, *, cmd_plugins: Callable) -> None:
     """Attach the ``plugins`` subcommand to ``subparsers``."""
     plugins_parser = subparsers.add_parser(
         "plugins", help="Manage and validate plugins",
-        description="Install, update, remove, list, or validate native Hasu plugins "
+        description="Install, update, remove, list, or validate native Haneka plugins "
             "and portable Agent Plugins v1 packages. Portable packages install disabled.")
     plugins_subparsers = plugins_parser.add_subparsers(dest="plugins_action")
 
@@ -48,7 +48,7 @@ def build_plugins_parser(subparsers, *, cmd_plugins: Callable) -> None:
     )
 
     plugins_search = plugins_subparsers.add_parser(
-        "search", help="Search the curated Hasu plugin catalog")
+        "search", help="Search the curated Haneka plugin catalog")
     plugins_search.add_argument(
         "term", nargs="?", default="",
         help="Query matched against entry names, descriptions and declared tools (omit to list the whole catalog)")
@@ -213,5 +213,11 @@ def build_plugins_parser(subparsers, *, cmd_plugins: Callable) -> None:
     plugins_show = plugins_subparsers.add_parser(
         "show", aliases=["info"], help="Show details for a single plugin (including emits/listens)")
     plugins_show.add_argument("name", help="Plugin name or key to show")
+
+    plugins_config = plugins_subparsers.add_parser(
+        "config", aliases=["configure", "settings"], help="View and edit a plugin's settings",
+        description="Interactive editor for the settings a plugin declares in its manifest "
+            "(config_schema and requires_env). Without a terminal, prints them instead.")
+    plugins_config.add_argument("name", help="Plugin name or key to configure")
 
     plugins_parser.set_defaults(func=cmd_plugins)

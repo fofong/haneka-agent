@@ -273,7 +273,7 @@ class TestRunAgentViaProxy:
         assert session.captured_headers["Authorization"] == "Bearer test-key-123"
 
         # Verify session ID header
-        assert session.captured_headers["X-Hasu-Session-Id"] == "session-abc"
+        assert session.captured_headers["X-Haneka-Session-Id"] == "session-abc"
 
         # Verify messages include system, history, and current message
         messages = session.captured_json["messages"]

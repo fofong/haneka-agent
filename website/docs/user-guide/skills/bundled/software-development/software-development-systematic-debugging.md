@@ -17,7 +17,7 @@ description: "4-phase root cause debugging: understand bugs before fixing"
 | Source | Bundled (installed by default) |
 | Path | `skills/software-development/systematic-debugging` |
 | Version | `1.1.0` |
-| Author | Hasu agent (adapted from obra/superpowers) |
+| Author | Haneka Agent (adapted from obra/superpowers) |
 | License | MIT |
 | Platforms | linux, macos, windows |
 | Tags | `debugging`, `troubleshooting`, `problem-solving`, `root-cause`, `investigation` |
@@ -26,7 +26,7 @@ description: "4-phase root cause debugging: understand bugs before fixing"
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Hasu loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Haneka loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # Systematic Debugging
@@ -377,11 +377,11 @@ If you catch yourself thinking:
 | **3. Hypothesis** | Form theory, test minimally, one variable at a time | Confirmed or new hypothesis |
 | **4. Implementation** | Create regression test, fix root cause, verify | Bug resolved, all tests pass |
 
-## Hasu agent Integration
+## Haneka Agent Integration
 
 ### Investigation Tools
 
-Use these Hasu tools during Phase 1:
+Use these Haneka tools during Phase 1:
 
 - **`search_files`** — Find error strings, trace function calls, locate patterns
 - **`read_file`** — Read source code with line numbers for precise analysis

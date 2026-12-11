@@ -29,8 +29,8 @@ from gateway.platforms.api_server import (
     cors_middleware,
     security_headers_middleware,
 )
-from tools import approval as approval_mod
-from tools import approval_gateway_wait
+from approval import gate as approval_mod
+from approval import gateway_wait as approval_gateway_wait
 from tests.waiting import async_wait_until
 
 
@@ -274,7 +274,7 @@ class TestStartRun:
                 mock_agent = MagicMock()
 
                 def _capture_run(user_message=None, conversation_history=None, task_id=None):
-                    from tools.async_delegation import _current_origin_session_id
+                    from agent.subagents.background import _current_origin_session_id
 
                     captured["origin_session_id"] = _current_origin_session_id()
                     return {"final_response": "done"}
@@ -1835,12 +1835,12 @@ class TestRunIdempotency:
                 first_headers = {
                     "Authorization": "Bearer sk-secret",
                     "Idempotency-Key": "memory-scope",
-                    "X-Hasu-Session-Key": "memory-a",
+                    "X-Haneka-Session-Key": "memory-a",
                 }
                 second_headers = {
                     "Authorization": "Bearer sk-secret",
                     "Idempotency-Key": "memory-scope",
-                    "X-Hasu-Session-Key": "memory-b",
+                    "X-Haneka-Session-Key": "memory-b",
                 }
                 first = await cli.post(
                     "/v1/runs", json={"input": "same"}, headers=first_headers
@@ -1869,7 +1869,7 @@ class TestRunIdempotency:
                 headers = {
                     "Authorization": "Bearer sk-secret",
                     "Idempotency-Key": "lost-acceptance",
-                    "X-Hasu-Session-Key": "memory-a",
+                    "X-Haneka-Session-Key": "memory-a",
                 }
                 first = await cli.post(
                     "/v1/runs", json={"input": "same"}, headers=headers
@@ -1887,7 +1887,7 @@ class TestRunIdempotency:
                 assert replay.status == 202
                 assert replay_body["run_id"] == first_body["run_id"]
                 assert replay_body["replayed"] is True
-                assert replay.headers["X-Hasu-Session-Key"] == "memory-a"
+                assert replay.headers["X-Haneka-Session-Key"] == "memory-a"
 
     @pytest.mark.asyncio
     async def test_direct_status_hydrates_after_adapter_restart(

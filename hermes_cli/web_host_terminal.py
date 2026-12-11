@@ -128,8 +128,8 @@ def resolve_argv(
         set_hermes_home_override,
     )
     from hermes_platform.host.facts import os_family
-    from tools.environments.local import build_subprocess_env, served_profile_child_env
-    from tools.terminal_scope import enforce_no_refusal, get_terminal_scope
+    from terminal_backends.local import build_subprocess_env, served_profile_child_env
+    from terminal_backends.terminal_scope import enforce_no_refusal, get_terminal_scope
     from tui_gateway.launch_profile_policy import (
         activate_multi_profile_hosting,
         launch_profile_runtime_scope,
@@ -169,7 +169,7 @@ def resolve_argv(
         env.pop(key, None)
     env["COLORTERM"] = "truecolor"
     env["TERM"] = "xterm-256color"
-    env["TERM_PROGRAM"] = "Hasu"
+    env["TERM_PROGRAM"] = "Haneka"
     env["TERM_PROGRAM_VERSION"] = __version__
     env["HERMES_DESKTOP_TERMINAL"] = "1"
     if lc_ctype := terminal_lc_ctype(env, os_family()):

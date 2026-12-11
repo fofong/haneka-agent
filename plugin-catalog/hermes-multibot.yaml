@@ -2,8 +2,8 @@ name: hermes-multibot
 repo: https://github.com/ivanvanes18/hermes-multibot
 sha: e08ae1e09449a0ba7da2a2987b0ea0563bfb8bc3
 subdir: plugin
-title: "Hasu Multibot"
-description: 'Several Telegram bots in one Hasu profile: each extra bot is its own private-DM transport with its own session, alias and numeric allowlist, while memory, skills and tools stay shared. Independent BasePlatformAdapter registered through register_platform; no core patches, no fork or wrapper of the bundled Telegram adapter. Disclosure — network: Telegram Bot API long polling, messages and file downloads; credentials: up to eight declared password secrets read only through Hasu secret scope; files: own replay store and capped media cache under HERMES_HOME; one poller per configured bot inside the gateway process. No telemetry or self-update.'
+title: "Haneka Multibot"
+description: 'Several Telegram bots in one Haneka profile: each extra bot is its own private-DM transport with its own session, alias and numeric allowlist, while memory, skills and tools stay shared. Independent BasePlatformAdapter registered through register_platform; no core patches, no fork or wrapper of the bundled Telegram adapter. Disclosure — network: Telegram Bot API long polling, messages and file downloads; credentials: up to eight declared password secrets read only through Haneka secret scope; files: own replay store and capped media cache under HERMES_HOME; one poller per configured bot inside the gateway process. No telemetry or self-update.'
 maintainer: ivanvanes18
 tier: community
 category: platform

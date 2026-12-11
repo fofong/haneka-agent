@@ -23,8 +23,8 @@ import pytest
 from tests.waiting import wait_until
 
 from hermes_cli import process_identity
-from tools import mcp_tool
-from tools import mcp_tool_lifecycle as _mcp_lifecycle
+from tools.mcp import client as mcp_tool
+from tools.mcp import lifecycle as _mcp_lifecycle
 
 pytestmark = pytest.mark.platforms("posix")  # the supervisor is POSIX-only (process groups)
 
@@ -133,7 +133,7 @@ def test_an_unterminated_line_at_eof_is_never_acted_on():
 
 def test_unsafe_targets_are_rejected_at_registration_time():
     # killpg(0) is our own group and pgid 1 is init; the parent's group is the
-    # Hasu process tree itself. A caller bug must cost one unreaped child, never those.
+    # Haneka process tree itself. A caller bug must cost one unreaped child, never those.
     assert _terminated_groups("register 0\nregister 1\nregister 777\nregister 999\n", parent_pgid=777) == {999}
 
 
@@ -228,7 +228,7 @@ def test_the_term_grace_holds_even_with_a_broken_path():
 
 
 def test_leaves_an_unregistered_group_alone_at_eof():
-    # The other failure direction, and the more damaging one: a clean Hasu
+    # The other failure direction, and the more damaging one: a clean Haneka
     # shutdown unregisters as it tears each child down, so EOF must not become
     # a kill-everything event for children that were handed back.
     survivor = subprocess.Popen(_VICTIM, start_new_session=True)
@@ -253,7 +253,7 @@ def test_leaves_an_unregistered_group_alone_at_eof():
         supervisor.wait(timeout=10)
 
 
-# A stand-in for Hasu: registers a real child, then blocks forever holding the
+# A stand-in for Haneka: registers a real child, then blocks forever holding the
 # only write end of the control pipe. SIGKILLing it is the scenario the whole
 # supervisor exists for -- no cleanup code of ours gets to run.
 _FAKE_PARENT = """
@@ -299,7 +299,7 @@ def test_reaps_the_child_when_the_registering_parent_is_sigkilled(tmp_path):
         parent.wait(timeout=10)
 
         assert _wait_gone(victim_pid), (
-            "owned child survived kill -9 of its Hasu parent"
+            "owned child survived kill -9 of its Haneka parent"
         )
     finally:
         for pid in (victim_pid, supervisor_pid):
@@ -636,15 +636,15 @@ def _stdio_connection(child_pid, fake_supervisor):
     session_cm.__aexit__ = AsyncMock(return_value=False)
 
     with (
-        patch("tools.mcp_tool.stdio_client", return_value=stdio_cm),
-        patch("tools.mcp_tool.ClientSession", return_value=session_cm),
+        patch("tools.mcp.client.stdio_client", return_value=stdio_cm),
+        patch("tools.mcp.client.ClientSession", return_value=session_cm),
         # First call is the pids_before baseline; the second reports our child
         # as the newly spawned server.
         patch(
-            "tools.mcp_tool_lifecycle._snapshot_child_pids",
+            "tools.mcp.lifecycle._snapshot_child_pids",
             side_effect=[set(), {child_pid}],
         ),
-        patch("tools.mcp_tool_config._write_stderr_log_header"),
+        patch("tools.mcp.config._write_stderr_log_header"),
         patch(
             "hermes_cli.process_identity._spawn_supervisor",
             return_value=fake_supervisor,
@@ -853,7 +853,7 @@ def test_the_supervisor_refuses_a_malformed_parent_pgid(parent):
 
 def test_a_released_supervisor_leaves_no_zombie_child():
     """A foreground command registers and releases its group on every run; the exited supervisor
-    must not linger as a zombie child (psutil walkers of Hasu's children raise ZombieProcess)."""
+    must not linger as a zombie child (psutil walkers of Haneka's children raise ZombieProcess)."""
     import psutil
 
     child = subprocess.Popen(_VICTIM, start_new_session=True)

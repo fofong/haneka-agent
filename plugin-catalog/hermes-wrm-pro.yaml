@@ -4,8 +4,8 @@ sha: "e1e11aaf4601eec0bf5b55d90df77decdacb8f71"
 version: "0.1.0"
 title: WRM Pro
 description: >-
-  A guided Hasu skill for working with an existing WRM Pro MCP server. Connect
-  Hasu to your WRM Pro deployment and safely inspect or operate authorized
+  A guided Haneka skill for working with an existing WRM Pro MCP server. Connect
+  Haneka to your WRM Pro deployment and safely inspect or operate authorized
   servers through the configured MCP connection.
 maintainer: vedranius
 tier: community

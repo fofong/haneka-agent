@@ -22,7 +22,7 @@ CORRUPTING = [
 SURVIVING = [
     {"password": "hunter2horse"},
     {"api_key": "abc123def456ghi"},
-    {"token": "sk-proj-abc123def456ghi789jkl012"},
+    {"token": "sk-proj-" + "abc123def456ghi789jkl012"},
     {"note": "ghp_" + "A" * 40},
     {"db": "postgres://user:supersecret@localhost:5432/db"},
 ]

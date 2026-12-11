@@ -123,10 +123,10 @@ def test_hermes_handle_reaches_the_profile_the_peer_serves(
     assert {hit.split("/")[2] for hit in _ProfilePeer.hits if not hit.endswith("/health")} == {expected}
 
 
-@pytest.mark.parametrize("target", ["box/Hasu", "box/HERMES"])
+@pytest.mark.parametrize("target", ["box/Haneka", "box/HERMES"])
 def test_mixed_case_hermes_target_reaches_the_peers_real_hermes_profile(monkeypatch, capsys, target):
-    """Profile ids are lowercase, so ``box/Hasu`` is ``box/hermes``. A peer comparing prefixes
-    exactly (every peer before the case fix) answers ``/p/Hasu`` with its unknown-profile 404,
+    """Profile ids are lowercase, so ``box/Haneka`` is ``box/hermes``. A peer comparing prefixes
+    exactly (every peer before the case fix) answers ``/p/Haneka`` with its unknown-profile 404,
     which the @hermes fallback read as "no hermes here" and rerouted the DM to the default."""
     _ProfilePeer.served, _ProfilePeer.probe_status, _ProfilePeer.hits = {"default", "hermes"}, 200, []
     _ProfilePeer.refusal = {"error": "Unknown or unconfigured profile"}
@@ -326,7 +326,7 @@ def test_dm_hides_a_bare_silence_marker_from_the_sending_agent(monkeypatch, caps
     """A successful bare NO_REPLY/[SILENT] marker is a delivery decision, not
     a message — same rule as the gateway's live Bot Chat completion, the
     Desktop bot_relay.deliver RPC and the one-shot local `hermes chat -Q`
-    transport (tools/bot_mode_dm.py::_run_local_turn). `hermes peer dm` is a
+    transport (bots/dm_delivery.py::_run_local_turn). `hermes peer dm` is a
     4th Bot Mode delivery door and, before this fix, printed the raw marker
     to the sending agent as if it were a real reply."""
     _FakePeer.chat_reply_content = "NO_REPLY"

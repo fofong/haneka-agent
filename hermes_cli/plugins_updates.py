@@ -89,7 +89,7 @@ def _self_cloned_next_step(path: Path) -> str:
     from pm.filesystem import is_junction
 
     if path.is_symlink() or is_junction(path):
-        # `adopt` refuses a link on purpose: Hasu never updates or deletes files outside its plugins dir.
+        # `adopt` refuses a link on purpose: Haneka never updates or deletes files outside its plugins dir.
         return f"linked to {os.path.realpath(path)}; pull updates in that checkout"
     return "self-cloned; run `hermes plugins adopt` first"
 
@@ -140,15 +140,15 @@ def check_local_provenance(prov: Provenance) -> CheckResult:
 
 
 def held_for_newer_hermes(result: CheckResult) -> Optional[str]:
-    """``needs Hasu <spec>; this is <version>`` when the update's ``min_hermes`` (a feed floor or the
-    catalog entry's ``requires_hermes``) rejects the running Hasu, else ``None``. The update path refuses
-    such an update, so listings name it as waiting on a Hasu update instead of offering it."""
+    """``needs Haneka <spec>; this is <version>`` when the update's ``min_hermes`` (a feed floor or the
+    catalog entry's ``requires_hermes``) rejects the running Haneka, else ``None``. The update path refuses
+    such an update, so listings name it as waiting on a Haneka update instead of offering it."""
     if not result.min_hermes:
         return None
     from hermes_cli.plugins_manifest import requires_hermes_error, running_hermes_version
     if not requires_hermes_error({"requires_hermes": result.min_hermes}):
         return None
-    return f"needs Hasu {result.min_hermes}; this is {running_hermes_version()}"
+    return f"needs Haneka {result.min_hermes}; this is {running_hermes_version()}"
 
 
 def check_provenanced(
@@ -415,8 +415,11 @@ def default_ls_remote(source: str) -> str:
     # Through the plugin git runner, like clone and pull: no terminal and no ambient credential
     # helper (PM's PortableGit names a GUI chooser there, which outlives the timeout below), and a
     # stored credential only when the remote asks for one.
-    proc = _run_plugin_git(_resolve_git_executable() or "git", Path.cwd(), "ls-remote", source, "HEAD",
-                           timeout=30, auth_url=source)
+    git = _resolve_git_executable()
+    if git is None:
+        # A bare "git" would find the PATH's own: on a Mac without the tools, Apple's CLT stub.
+        raise RuntimeError("git is not available")
+    proc = _run_plugin_git(git, Path.cwd(), "ls-remote", source, "HEAD", timeout=30, auth_url=source)
     if proc.returncode != 0:
         raise RuntimeError((proc.stderr or "ls-remote failed").strip()[:200])
     # 'sha\trefs/heads/...' or empty

@@ -1,4 +1,4 @@
-# GMI NEXUS — catalog entry for the Hasu plugin catalog.
+# GMI NEXUS — catalog entry for the Haneka plugin catalog.
 #
 # This is the file the pull request adds. It is added to
 # NousResearch/hermes-agent under plugin-catalog/gmi-nexus.yaml.
@@ -31,7 +31,7 @@ repo: https://github.com/Joystonm/hermes-gmi-nexus
 sha: 7b2d8c5eb7578d73f4f58907f9ddfe5e2da58fe9
 subdir: plugins/gmi-nexus
 title: GMI NEXUS
-description: "Adaptive intelligence layer for Hasu agent over the live GMI Cloud model catalogue. A goal is understood, planned into steps, and each step is routed to the model that suits it from the catalogue read live at runtime, so a retired model stops being routable and a new one becomes routable without a code change. Results are evaluated against each step's own criteria, a failure is recovered on a different model with bounded retries, the verified outcome feeds the routing statistics, and the report says what ran, what it cost and what failed. Ships a vision module for screenshots and before/after comparison, a benchmarking arena whose results feed the router, a Dev Agent that writes and tests code through Hasu' own tools, and a creative engine for image, video and audio generation and editing. Also ships a web dashboard tab. No third-party dependencies; the key is read through Hasu' secret scope; a per-run ceiling, a rolling daily ceiling and an approval threshold are enforced before any request is submitted. Disclosure — Sends goals, prompts, files and images you or the model name, plus screenshots captured through Hasu' computer_use tool, to GMI Cloud (api.gmi-serving.com, console.gmicloud.ai) for paid inference and generation billed to your GMI account. Spend at or above approval_threshold_usd, or with no published price, asks for approval in Hasu' own prompt, under per-run and daily caps. Vision downloads model-supplied public image URLs on your machine before sending them. The Dev Agent writes files and runs test commands through Hasu' write_file and terminal tools."
+description: "Adaptive intelligence layer for Haneka Agent over the live GMI Cloud model catalogue. A goal is understood, planned into steps, and each step is routed to the model that suits it from the catalogue read live at runtime, so a retired model stops being routable and a new one becomes routable without a code change. Results are evaluated against each step's own criteria, a failure is recovered on a different model with bounded retries, the verified outcome feeds the routing statistics, and the report says what ran, what it cost and what failed. Ships a vision module for screenshots and before/after comparison, a benchmarking arena whose results feed the router, a Dev Agent that writes and tests code through Haneka' own tools, and a creative engine for image, video and audio generation and editing. Also ships a web dashboard tab. No third-party dependencies; the key is read through Haneka' secret scope; a per-run ceiling, a rolling daily ceiling and an approval threshold are enforced before any request is submitted. Disclosure — Sends goals, prompts, files and images you or the model name, plus screenshots captured through Haneka' computer_use tool, to GMI Cloud (api.gmi-serving.com, console.gmicloud.ai) for paid inference and generation billed to your GMI account. Spend at or above approval_threshold_usd, or with no published price, asks for approval in Haneka' own prompt, under per-run and daily caps. Vision downloads model-supplied public image URLs on your machine before sending them. The Dev Agent writes files and runs test commands through Haneka' write_file and terminal tools."
 maintainer: Joystonm
 tier: community
 category: models
@@ -48,7 +48,7 @@ screenshots:
   - https://raw.githubusercontent.com/Joystonm/hermes-gmi-nexus/7b2d8c5eb7578d73f4f58907f9ddfe5e2da58fe9/docs/screenshots/nexus-06-settings.png
 readme: true
 known_issues:
-  - The dashboard tab needs Hasu' web extra: pip install "hermes-agent[web]".
+  - The dashboard tab needs Haneka' web extra: pip install "hermes-agent[web]".
   - Needs a GMI Cloud account and API key. Catalogue reads are free, but inference and generation are billed by GMI Cloud at the model's published rate.
 capabilities:
   provides_tools:

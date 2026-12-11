@@ -10,13 +10,13 @@ session, their JSON schemas can consume a substantial fraction of the
 context window on every turn — even when only a few of them are relevant
 to what the user actually asked for.
 
-**Tool Search** is Hasu' opt-in progressive-disclosure layer for that
+**Tool Search** is Haneka Agent' opt-in progressive-disclosure layer for that
 problem. When activated, MCP and plugin tools are replaced in the
 model-visible tools array by three bridge tools, and the model loads each
 specific tool's schema on demand.
 
 :::info Built-in tools and explicit deferral
-Hasu keeps its working-set core tools (`terminal`, `read_file`, `write_file`,
+Haneka Agent keeps its working-set core tools (`terminal`, `read_file`, `write_file`,
 `patch`, `search_files`, `todo`, `memory`, `browser_*`, `web_search`,
 `web_extract`, `clarify`, `execute_code`, `delegate_task`, and the rest of
 `_HERMES_CORE_TOOLS`) loaded directly by default. Cold, event-triggered built-ins
@@ -74,7 +74,7 @@ miss is not mistaken for a missing capability.
 `tool_describe` resolves every requested name in one call; unknown names
 are reported in `not_found` without failing the rest of the batch.
 
-When the model invokes `tool_call`, Hasu **unwraps the bridge** and
+When the model invokes `tool_call`, Haneka Agent **unwraps the bridge** and
 dispatches the underlying tool exactly as if the model had called it
 directly. Pre-tool-call hooks, guardrails, approval prompts, and
 post-tool-call hooks all run against the real tool name — not against
@@ -268,10 +268,14 @@ to any progressive-disclosure design, not specific to this implementation:
   prefix.
 - **No provider-native validation for deferred schemas.** `tool_describe`
   lets the model read a deferred tool's schema, but the provider still sees
-  only the generic `tool_call.arguments` object. Hasu therefore coerces and
+  only the generic `tool_call.arguments` object. Haneka Agent therefore coerces and
   validates the underlying arguments locally before dispatch; the concrete
-  tool or MCP server remains responsible for schemas Hasu cannot safely
-  validate, such as malformed schemas or external references.
+  tool or MCP server remains responsible for schemas Haneka Agent cannot safely
+  validate, such as malformed schemas or external references. A built-in
+  tool's own maximums and list-length limits are left to its handler, which
+  cuts or refuses the value as on a direct call; minimums, fixed-length
+  lists, limits that come from the active backend, and every limit of an
+  MCP or plugin tool are still checked locally.
 - **Model-quality dependence.** Tool Search assumes the model can write a
   reasonable search query for the tool it wants. Smaller models do this
   less well; the published Anthropic numbers (49% → 74% on Opus 4 with
@@ -321,14 +325,14 @@ to any progressive-disclosure design, not specific to this implementation:
   discover or call a tool outside that subset — the deferred catalog is
   the deferrable slice of the session's own enabled/disabled toolsets,
   not the whole process registry.
-- **No JS sandbox.** Hasu uses the simpler "structured tools" mode
+- **No JS sandbox.** Haneka Agent uses the simpler "structured tools" mode
   (search / describe / call as plain functions). The JS-sandbox "code
   mode" some other implementations offer is a large surface area; we
   skip it.
 
 ## See also
 
-- `tools/tool_search.py` — the implementation
+- `tools/deferral.py` — the implementation
 - `tests/tools/test_tool_search.py` — the regression suite
 - The `openclaw-tool-search-report` PDF in the original implementation
   PR for the research that shaped the design

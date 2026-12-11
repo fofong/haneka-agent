@@ -19,7 +19,7 @@ readme: true
 known_issues:
   - Synthetic ERP only; production connectors and company RBAC are not included.
   - Web dashboard supported; no native Desktop extension.
-  - Optional evidence review requires a configured Hasu model.
+  - Optional evidence review requires a configured Haneka model.
 capabilities:
   provides_tools:
     - ops_seed_demo

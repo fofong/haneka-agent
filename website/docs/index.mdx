@@ -1,7 +1,7 @@
 ---
 slug: /
 sidebar_position: 0
-title: "Hasu agent Documentation"
+title: "Haneka Agent Documentation"
 description: "The self-improving AI agent built by Nous Research. A built-in learning loop that creates skills from experience, improves them during use, and remembers across sessions."
 hide_table_of_contents: true
 displayed_sidebar: docs
@@ -10,11 +10,11 @@ displayed_sidebar: docs
 import Link from "@docusaurus/Link";
 
 <head>
-  <title>Hasu agent Docs (Official) | Nous Research</title>
-  <meta property="og:title" content="Hasu agent Docs (Official) | Nous Research" />
+  <title>Haneka Agent Docs (Official) | Nous Research</title>
+  <meta property="og:title" content="Haneka Agent Docs (Official) | Nous Research" />
 </head>
 
-# Hasu agent
+# Haneka Agent
 
 The self-improving AI agent built by [Nous Research](https://nousresearch.com). The only agent with a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, and builds a deepening model of who you are across sessions.
 
@@ -82,19 +82,19 @@ The self-improving AI agent built by [Nous Research](https://nousresearch.com). 
 
 ### Windows or macOS
 
-To install from source, clone the hasu repository and sync its environment (see the [Installation Guide](./getting-started/installation.md)). Prebuilt installers are published on the [releases page](https://github.com/4hx96f8jfk-cmyk/hasu-agent/releases).
+To install from source, clone the hasu repository and sync its environment (see the [Installation Guide](./getting-started/installation.md)). Prebuilt installers are published on the [releases page](https://github.com/fofong/haneka-agent/releases).
 
-### Without Hasu Desktop:
+### Without Haneka Desktop:
 
-For a command-line only install without Hasu Desktop, run:
+For a command-line only install without Haneka Desktop, run:
 
 For aarch64 Android devices, use the separate [Termux APT guide](./getting-started/termux.md).
 
 #### Linux / macOS / WSL2
 
 ```bash
-git clone https://github.com/4hx96f8jfk-cmyk/hasu-agent.git
-cd hasu-agent
+git clone https://github.com/fofong/haneka-agent.git
+cd haneka-agent
 uv sync --group dev   # requires uv; Python 3.11-3.14
 ```
 
@@ -103,8 +103,8 @@ uv sync --group dev   # requires uv; Python 3.11-3.14
 Run in powershell:
 
 ```powershell
-git clone https://github.com/4hx96f8jfk-cmyk/hasu-agent.git
-cd hasu-agent
+git clone https://github.com/fofong/haneka-agent.git
+cd haneka-agent
 uv sync --group dev   # requires uv; Python 3.11-3.14
 ```
 
@@ -114,7 +114,7 @@ See the full **[Installation Guide](./getting-started/installation.md)** for wha
 After installing, run `hermes setup --portal` — one OAuth covers a model plus all four Tool Gateway tools (web search, image generation, TTS, browser). See [Nous Portal](./integrations/nous-portal.md).
 :::
 
-## What is Hasu agent?
+## What is Haneka Agent?
 
 It's not a coding copilot tethered to an IDE or a chatbot wrapper around a single API. It's an **autonomous agent** that gets more capable the longer it runs. It lives wherever you put it — a $5 VPS, a GPU cluster, or serverless infrastructure (Daytona, Modal) that costs nearly nothing when idle. Talk to it from Telegram while it works on a cloud VM you never SSH into yourself. It's not tied to your laptop.
 
@@ -131,14 +131,14 @@ It's not a coding copilot tethered to an IDE or a chatbot wrapper around a singl
 | 🔧 **[Tools & Toolsets](./user-guide/features/tools.md)**                   | 60+ built-in tools and how to configure them                          |
 | 🧠 **[Memory System](./user-guide/features/memory.md)**                     | Persistent memory that grows across sessions                          |
 | 📚 **[Skills System](./user-guide/features/skills.md)**                     | Procedural memory the agent creates and reuses                        |
-| 🔌 **[MCP Integration](./user-guide/features/mcp.md)**                      | Connect to MCP servers, filter their tools, and extend Hasu safely  |
-| 🧭 **[Use MCP with Hasu](./guides/use-mcp-with-hermes.md)**               | Practical MCP setup patterns, examples, and tutorials                 |
+| 🔌 **[MCP Integration](./user-guide/features/mcp.md)**                      | Connect to MCP servers, filter their tools, and extend Haneka safely  |
+| 🧭 **[Use MCP with Haneka](./guides/use-mcp-with-hermes.md)**               | Practical MCP setup patterns, examples, and tutorials                 |
 | 🎙️ **[Voice Mode](./user-guide/features/voice-mode.md)**                    | Real-time voice interaction in CLI, Telegram, Discord, and Discord VC |
-| 🗣️ **[Use Voice Mode with Hasu](./guides/use-voice-mode-with-hermes.md)** | Hands-on setup and usage patterns for Hasu voice workflows          |
-| 🎭 **[Personality & SOUL.md](./user-guide/features/personality.md)**        | Define Hasu' default voice with a global SOUL.md                    |
+| 🗣️ **[Use Voice Mode with Haneka](./guides/use-voice-mode-with-hermes.md)** | Hands-on setup and usage patterns for Haneka voice workflows          |
+| 🎭 **[Personality & SOUL.md](./user-guide/features/personality.md)**        | Define Haneka' default voice with a global SOUL.md                    |
 | 📄 **[Context Files](./user-guide/features/context-files.md)**              | Project context files that shape every conversation                   |
 | 🔒 **[Security](./user-guide/security.md)**                                 | Command approval, authorization, container isolation                  |
-| 💡 **[Tips & Best Practices](./guides/tips.md)**                            | Quick wins to get the most out of Hasu                              |
+| 💡 **[Tips & Best Practices](./guides/tips.md)**                            | Quick wins to get the most out of Haneka                              |
 | 🏗️ **[Architecture](./developer-guide/architecture.md)**                    | How it works under the hood                                           |
 | ❓ **[FAQ & Troubleshooting](./reference/faq.md)**                          | Common questions and solutions                                        |
 
@@ -147,14 +147,14 @@ It's not a coding copilot tethered to an IDE or a chatbot wrapper around a singl
 - **A closed learning loop** — Agent-curated memory with periodic nudges, autonomous skill creation, skill self-improvement during use, FTS5 cross-session recall with LLM summarization, and [Honcho](https://github.com/plastic-labs/honcho) dialectic user modeling
 - **Runs anywhere, not just your laptop** — 6 built-in terminal backends (local, Docker, SSH, Daytona, Modal, Vercel Sandbox) plus plugin backends such as Singularity. Daytona and Modal offer serverless persistence — your environment hibernates when idle, costing nearly nothing
 - **Lives where you do** — CLI, Telegram, Discord, Slack, WhatsApp, Signal, Matrix, Mattermost, Email, SMS, DingTalk, Feishu, WeCom, Weixin, QQ Bot, Yuanbao, BlueBubbles, Home Assistant, Microsoft Teams, Google Chat, and more — 20+ platforms from one gateway
-- **Built by model trainers** — Created by [Nous Research](https://nousresearch.com), the lab behind Hasu, Nomos, and Psyche. Works with [Nous Portal](https://portal.nousresearch.com), [OpenRouter](https://openrouter.ai), OpenAI, or any endpoint
+- **Built by model trainers** — Created by [Nous Research](https://nousresearch.com), the lab behind Haneka, Nomos, and Psyche. Works with [Nous Portal](https://portal.nousresearch.com), [OpenRouter](https://openrouter.ai), OpenAI, or any endpoint
 - **Scheduled automations** — Built-in cron with delivery to any platform
 - **[Bot Mode](./user-guide/bot-mode.md)** — Build a durable team of specialist Bots that work together in group chats and through `@mentions`
 - **Delegates & parallelizes** — Spawn isolated subagents for parallel workstreams. Programmatic Tool Calling via `execute_code` collapses multi-step pipelines into single inference calls
 - **Open standard skills** — Compatible with [agentskills.io](https://agentskills.io). Skills are portable, shareable, and community-contributed via the Skills Hub
 - **Full web control** — Search, extract, browse, vision, image generation, TTS — one subscription via [Nous Portal](./integrations/nous-portal.md) bundles all of them
 - **MCP support** — Connect to any MCP server for extended tool capabilities
-- **Research-ready** — Batch processing, trajectory export, RL training with Atropos. Built by [Nous Research](https://nousresearch.com) — the lab behind Hasu, Nomos, and Psyche models
+- **Research-ready** — Batch processing, trajectory export, RL training with Atropos. Built by [Nous Research](https://nousresearch.com) — the lab behind Haneka, Nomos, and Psyche models
 
 ## For LLMs and coding agents
 

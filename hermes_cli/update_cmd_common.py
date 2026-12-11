@@ -1,4 +1,4 @@
-"""Shared leaf helpers for the ``hermes update`` modules (no Hasu imports; no cycle)."""
+"""Shared leaf helpers for the ``hermes update`` modules (no Haneka imports; no cycle)."""
 
 import logging
 import sys

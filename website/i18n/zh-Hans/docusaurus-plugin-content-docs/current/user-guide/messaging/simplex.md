@@ -27,7 +27,7 @@ simplex-chat -p 5225
 
 守护进程默认在 `ws://127.0.0.1:5225` 上监听 WebSocket 连接。
 
-## 配置 Hasu
+## 配置 Haneka
 
 ### 通过设置向导
 
@@ -57,7 +57,7 @@ SIMPLEX_HOME_CHANNEL=<contact-id>
 
 ## 查找联系人 ID
 
-启动守护进程后，与你的 Agent 联系人开启一段对话。联系人 ID 将出现在会话日志中，或通过 `hermes send_message action=list` 查看。
+启动守护进程后，与你的 Agent 联系人开启一段对话。联系人 ID 将出现在会话日志中（或在守护进程中运行 `/contacts`）。
 
 ## 授权
 
@@ -86,7 +86,7 @@ send_message(target="simplex:<contact-id>", message="Done!")
 ## 隐私说明
 
 - SimpleX 从不暴露手机号或电子邮件地址——联系人使用不透明 ID 标识
-- Hasu 与守护进程之间的连接为本地 WebSocket（`ws://127.0.0.1:5225`）——数据不会离开你的机器
+- Haneka 与守护进程之间的连接为本地 WebSocket（`ws://127.0.0.1:5225`）——数据不会离开你的机器
 - 消息在到达守护进程之前已由 SimpleX 协议进行端到端加密
 
 ## 故障排查

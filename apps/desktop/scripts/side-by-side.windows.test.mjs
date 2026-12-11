@@ -98,7 +98,7 @@ foreach ($asset in @(@('Square44x44Logo.png',44,44), @('Square150x150Logo.png',1
     schema: 1, buildId: 'a'.repeat(32), channel: 'sdk-preview', sequence,
     repository: 'fixture/project', commit: commitB, sourceVersion: '1.2.4', version: `0.0.${sequence}`,
     windowsVersion: `0.${Math.floor(sequence / 65536)}.${sequence % 65536}.0`,
-    identity: { token: 'ab12cd34ef56ab78', displayName: 'Hasu sdk-preview',
+    identity: { token: 'ab12cd34ef56ab78', displayName: 'Haneka sdk-preview',
       appId: 'ai.hermes.channel.hab12cd34ef56ab78', appNamePascal: 'HermesChannelab12cd34ef56ab78',
       artifactNamePascal: 'HermesChannelab12cd34ef56ab78', cliName: 'hermes-sdk-preview',
       windowsExecutableName: 'HermesChannelab12cd34ef56ab78', msixAppIdWithOrg: 'NousResearch.HermesChannelab12cd34ef56ab78' },
@@ -106,8 +106,8 @@ foreach ($asset in @(@('Square44x44Logo.png',44,44), @('Square150x150Logo.png',1
   })
   const cases = [
     ['stable', { HERMES_PAYLOAD_TAG: 'v1.2.3' }],
-    ['canary', { HERMES_PAYLOAD_TAG: 'v1.2.3+canary.20260902T000000Z' }],
-    ['canary-update', { HERMES_PAYLOAD_TAG: 'v1.2.3+canary.20260903T000000Z' }],
+    ['canary', { HERMES_PAYLOAD_TAG: 'canary.20260902T000000Z-v1.2.3' }],
+    ['canary-update', { HERMES_PAYLOAD_TAG: 'canary.20260903T000000Z-v1.2.3' }],
     ['commit-a', { HERMES_BUILD_COMMIT: commitA, HERMES_PAYLOAD_VERSION: '1.2.4' }],
     ['commit-b', { HERMES_BUILD_COMMIT: commitB, HERMES_PAYLOAD_VERSION: '1.2.4' }],
     ...[65535, 65536, 0xffffffff].map(sequence => [`channel-${sequence}`, { _HERMES_CHANNEL_REQUEST_JSON: JSON.stringify(channelRequest(sequence)) }]),

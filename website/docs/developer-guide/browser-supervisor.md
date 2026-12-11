@@ -1,12 +1,12 @@
 ---
 sidebar_position: 18
 title: "Browser CDP Supervisor"
-description: "How Hasu detects and responds to native JS dialogs and interacts with cross-origin iframes via a persistent CDP connection."
+description: "How Haneka detects and responds to native JS dialogs and interacts with cross-origin iframes via a persistent CDP connection."
 ---
 
 # Browser CDP Supervisor
 
-The CDP supervisor closes two long-standing gaps in Hasu' browser tooling:
+The CDP supervisor closes two long-standing gaps in Haneka' browser tooling:
 
 1. **Native JS dialogs** (`alert`/`confirm`/`prompt`/`beforeunload`) block the
    page's JS thread. Without supervision, the agent has no way to know a
@@ -24,7 +24,7 @@ in its snapshot, and exposing a `browser_dialog` tool for explicit responses.
 
 | Backend | Dialog detect | Dialog respond | Frame tree | OOPIF `Runtime.evaluate` via `browser_cdp(frame_id=...)` |
 |---|---|---|---|---|
-| Local Chromium (launched by Hasu for `browser_exec`) / `/browser connect` | ✓ | ✓ full workflow | ✓ | ✓ |
+| Local Chromium (launched by Haneka for `browser_exec`) / `/browser connect` | ✓ | ✓ full workflow | ✓ | ✓ |
 | Browserbase | ✓ (via bridge) | ✓ full workflow (via bridge) | ✓ | ✓ |
 
 **Browserbase quirk.** Browserbase's CDP proxy uses Playwright internally and
@@ -48,7 +48,7 @@ browser with no CDP surface, so the supervisor does not apply to it.
 
 ### CDPSupervisor
 
-One `asyncio.Task` running in a background daemon thread per Hasu `task_id`.
+One `asyncio.Task` running in a background daemon thread per Haneka `task_id`.
 Holds a persistent WebSocket to the backend's CDP endpoint. Maintains:
 
 - **Dialog queue** — `List[PendingDialog]` with `{id, type, message, default_prompt, session_id, opened_at}`
@@ -221,12 +221,12 @@ expiry, while the supervisor's long-lived connection keeps a valid session.
 
 ## File layout
 
-- `tools/browser_supervisor.py` — `CDPSupervisor`, `SupervisorRegistry`, `PendingDialog`, `FrameInfo`
-- `tools/browser_supervisor_capture.py` — `CapturedCDP` / `CapturedCDPInvalid`, the trusted-plugin CDP seam behind `SUPERVISOR_REGISTRY.capture`
+- `browser/supervisor.py` — `CDPSupervisor`, `SupervisorRegistry`, `PendingDialog`, `FrameInfo`
+- `browser/supervisor_capture.py` — `CapturedCDP` / `CapturedCDPInvalid`, the trusted-plugin CDP seam behind `SUPERVISOR_REGISTRY.capture`
 - `tools/browser_dialog_tool.py` — `browser_dialog` tool handler
-- `tools/browser_session_cdp.py` — `ensure_cdp_supervisor` / `stop_cdp_supervisor`, `/browser connect` reattach, dialog-policy config
-- `tools/browser_session_lifecycle.py` — per-session teardown (supervisor stopped first)
-- `toolsets.py` — registers `browser_dialog` in `browser`, `hermes-acp`, `hermes-api-server`, and core toolsets (gated on CDP reachability)
+- `browser/session_cdp.py` — `ensure_cdp_supervisor` / `stop_cdp_supervisor`, `/browser connect` reattach, dialog-policy config
+- `browser/session_lifecycle.py` — per-session teardown (supervisor stopped first)
+- `tools/toolsets.py` — registers `browser_dialog` in `browser`, `hermes-acp`, `hermes-api-server`, and core toolsets (gated on CDP reachability)
 - `hermes_cli/config.py` — `browser.dialog_policy` and `browser.dialog_timeout_s` defaults
 
 ## Non-goals
@@ -238,7 +238,7 @@ expiry, while the supervisor's long-lived connection keeps a valid session.
 
 ## Testing
 
-Unit tests (`tests/tools/test_browser_supervisor.py`) use an asyncio mock CDP
+Unit tests (`tests/browser/test_browser_supervisor.py`) use an asyncio mock CDP
 server that speaks enough of the protocol to exercise all state transitions:
 attach, enable, navigate, dialog fire, dialog dismiss, frame attach/detach,
 child target attach, session teardown. Real-backend E2E (Browserbase + local

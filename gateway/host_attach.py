@@ -116,7 +116,7 @@ def record_home(record) -> Path:
 
 
 def launched_by_other_tenant(owner_home: Path | str, our_home: Path | str) -> bool:
-    """Was the owner launched from ANOTHER Hasu root (a second tenant on this host)?
+    """Was the owner launched from ANOTHER Haneka root (a second tenant on this host)?
 
     The host record and lock are per OS user, and two tenants (separate ``HERMES_HOME`` roots)
     each expose a profile named ``default``: tenant A's multiplexer "serving default" is a name
@@ -328,7 +328,9 @@ def _coexisting_gateways(owner: Optional[HostGateway]):
     if owner is not None:
         seen.add(owner.pid)
         yield owner
-    for _name, home in profiles_to_serve(True, include_standalone=True, include_parked=True):
+    # Every installed home, even one a plugin runs elsewhere: this only looks for live gateways.
+    for _name, home in profiles_to_serve(True, include_standalone=True, include_parked=True,
+                                         include_run_elsewhere=True):
         pid = live_gateway_pid_for_home(home)
         if pid is None or pid in seen:
             continue

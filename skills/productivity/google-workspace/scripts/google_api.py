@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Google Workspace API CLI for Hasu agent.
+"""Google Workspace API CLI for Haneka Agent.
 
 Uses the Google Workspace CLI (`gws`) when available, but preserves the
 existing Hermes-facing JSON contract and falls back to the Python client
@@ -1145,7 +1145,7 @@ def _docs_insert_text(doc_id: str, text: str, index: int, tab_id: str | None = N
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Google Workspace API for Hasu agent")
+    parser = argparse.ArgumentParser(description="Google Workspace API for Haneka Agent")
     sub = parser.add_subparsers(dest="service", required=True)
 
     # --- Gmail ---

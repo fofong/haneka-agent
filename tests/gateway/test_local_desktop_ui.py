@@ -13,7 +13,7 @@ import pytest
 from gateway import local_desktop_ui, local_viewer_events, session_server_requests
 from gateway.session_context import clear_session_vars, set_session_vars
 from tools import desktop_ui
-from tools.process_registry import process_registry
+from terminal_backends.process_registry import process_registry
 
 _ANSWERS = {
     "preview.read": {"value": "page text"},
@@ -106,9 +106,9 @@ def test_tour_fails_fast_once_no_window_answered(window, monkeypatch):
     monkeypatch.setattr(local_desktop_ui, "_TOUR_PROBE_TIMEOUT_S", 0.3)
     window.silent.add("tour")
     local_viewer_events.wire(window.turn, window.agent)
-    assert "No Hasu Desktop window answered the tour" in window.agent.tour_callback({"action": "start"})
+    assert "No Haneka Desktop window answered the tour" in window.agent.tour_callback({"action": "start"})
     sent = len(window.requests)
-    assert "No Hasu Desktop window answered the tour" in window.agent.tour_callback({"action": "start"})
+    assert "No Haneka Desktop window answered the tour" in window.agent.tour_callback({"action": "start"})
     assert len(window.requests) == sent
 
 

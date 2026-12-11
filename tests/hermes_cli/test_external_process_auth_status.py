@@ -280,7 +280,7 @@ def _fake_external_process_plugin(monkeypatch, provider_id="fake-agy"):
 
 def test_cli_command_never_swaps_cli_into_hermes_template(monkeypatch):
     """A handler-less external-process plugin never renders ``agy auth add <slug>``: that is a
-    Hasu command template with another CLI's executable pasted on top — neither side can run
+    Haneka command template with another CLI's executable pasted on top — neither side can run
     it. The dialog must point at the provider CLI instead (#136071)."""
     from hermes_cli.web_server_oauth import _external_process_cli_command
 
@@ -328,7 +328,7 @@ def test_cli_command_is_the_plugins_own_login_when_it_declares_one(monkeypatch, 
 
 def test_cli_command_keeps_hermes_template_when_plugin_owns_auth(monkeypatch):
     """With an ``auth_handler`` the plugin really answers ``hermes auth add``; the executable
-    must NOT be swapped into Hasu' own command."""
+    must NOT be swapped into Haneka' own command."""
     from hermes_cli import auth_plugin_providers as ap
     from hermes_cli.web_server_oauth import _external_process_cli_command
 

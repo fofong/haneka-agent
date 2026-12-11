@@ -20,8 +20,8 @@ screenshots:
   - https://raw.githubusercontent.com/codeybot-labs/signaldesk/5fe8ab9876bf5d8bbb429276556ed91eb675568a/docs/screenshots/03-approved-panel.png
   - https://raw.githubusercontent.com/codeybot-labs/signaldesk/5fe8ab9876bf5d8bbb429276556ed91eb675568a/docs/screenshots/02-board-1280.png
 known_issues:
-  - "The Hasu Desktop board page (desktop/plugin.js) passes catalog desktop-surface validation but was not clicked through in a live Desktop window on the build machine. The interactive HTML board is the supported demo and review UI."
-  - "Product Hunt is optional and stays off unless PRODUCTHUNT_TOKEN is set through Hasu secret_scope. Product Hunt API terms restrict commercial use without permission."
+  - "The Haneka Desktop board page (desktop/plugin.js) passes catalog desktop-surface validation but was not clicked through in a live Desktop window on the build machine. The interactive HTML board is the supported demo and review UI."
+  - "Product Hunt is optional and stays off unless PRODUCTHUNT_TOKEN is set through Haneka secret_scope. Product Hunt API terms restrict commercial use without permission."
   - "BetaList is not included; their site terms are not a clean fit for a keyless built-in source."
   - "Show HN posts hosted only on GitHub often have no company inbox, so those leads are scored but usually have no contact."
   - "LocalLead Map: public Overpass instances can be slow or rate-limited; SignalDesk tries them one at a time and falls back to the bundled Zürich demo extract (dentists, cafes) when all fail. The demo video's map scan used the Swiss instance overpass.osm.ch (SIGNALDESK_OVERPASS_URL) because overpass-api.de was unreachable from the build machine."

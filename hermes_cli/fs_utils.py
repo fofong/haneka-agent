@@ -1,4 +1,4 @@
-"""Filesystem helpers shared across Hasu CLI subsystems."""
+"""Filesystem helpers shared across Haneka CLI subsystems."""
 
 import os
 import shutil

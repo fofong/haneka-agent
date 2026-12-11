@@ -9,8 +9,8 @@ import threading
 from typing import Optional
 
 from agent.interrupt_compat import request_hard_interrupt
-from tools.interrupt import request_yield as _request_yield
-from tools.interrupt import set_interrupt as _set_interrupt
+from tools.context import request_yield as _request_yield
+from tools.context import set_interrupt as _set_interrupt
 
 # Same logger name as the origin module so log records / caplog filters are unchanged.
 logger = logging.getLogger("run_agent")
@@ -234,7 +234,7 @@ class InterruptControlMixin:
             )
             self._pending_redirect = None
 
-        # Codex watches a private interrupt event rather than Hasu' per-thread flag.
+        # Codex watches a private interrupt event rather than Haneka' per-thread flag.
         _request_interrupt = _ic_codex_method(self, "request_interrupt")
         if _request_interrupt is not None:
             try:

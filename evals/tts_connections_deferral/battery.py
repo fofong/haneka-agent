@@ -9,7 +9,7 @@
 Arms (one tree, see worker.py): A eager, B deferred, C deferred + reworded catalog line, D eager + reworded.
 Every cell runs in bubblewrap: its own network namespace (loopback + the relay socket only), /home, /tmp,
 /run and /mnt replaced by empty tmpfs, the tree and the interpreter bound read-only, one writable cell
-dir at /home/cell. The operator's Hasu home, tokens and CLI do not exist inside, and the agent key
+dir at /home/cell. The operator's Haneka home, tokens and CLI do not exist inside, and the agent key
 stays in the relay. ``--dry`` runs the no-model proof cell for each arm.
 """
 import json
@@ -43,7 +43,7 @@ def _sandbox_cmd(cell_dir, worker_args):
     hosts.write_text(f"127.0.0.1 localhost {INFER_HOST}\n", encoding="utf-8")
     cmd = ["bwrap", "--die-with-parent", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--clearenv",
            "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"]
-    # The real Hasu home is hidden wherever it lives (HERMES_HOME may sit outside /home).
+    # The real Haneka home is hidden wherever it lives (HERMES_HOME may sit outside /home).
     real_home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes").resolve()
     for masked in ("/home", "/tmp", "/run", "/mnt", "/media", "/srv", "/var/tmp", str(real_home)):
         cmd += ["--tmpfs", masked]
@@ -142,7 +142,7 @@ def report():
                          f"{a['calls']:.1f}", f"{a['tok_task']:,.0f}"]
             print("| " + " | ".join(line) + " |")
     print(f"\ntotal priced from token counts: ${sum(_usd(r) for r in rows):.2f}; "
-          f"Hasu's own estimate: ${sum(r.get('cost_usd') or 0 for r in rows):.2f}; cells: {len(rows)}")
+          f"Haneka's own estimate: ${sum(r.get('cost_usd') or 0 for r in rows):.2f}; cells: {len(rows)}")
 
 
 if __name__ == "__main__":

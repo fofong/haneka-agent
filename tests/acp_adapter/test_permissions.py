@@ -14,7 +14,7 @@ from acp.schema import (
 )
 
 from acp_adapter.permissions import make_approval_callback
-from tools.approval import prompt_dangerous_approval
+from approval.gate import prompt_dangerous_approval
 
 
 def _make_response(outcome):
@@ -103,7 +103,7 @@ class TestApprovalBridge:
     def test_session_less_gate_offers_only_once_and_deny(self):
         """allow_session=False collapses the editor menu to once/deny.
 
-        Hasu discards any scope broader than one operation for the
+        Haneka discards any scope broader than one operation for the
         protected agent-instruction gate, so an editor that renders
         "Allow for session" would re-prompt on the next write (#81887).
         """
@@ -267,7 +267,7 @@ def test_default_permission_timeout_follows_approvals_config(monkeypatch):
     """No explicit timeout → the ACP bridge waits ``approvals.timeout`` like every other
     surface, instead of a hardcoded 60 s the host cannot raise (#73403)."""
     from acp_adapter import permissions
-    from tools import approval_context
+    from approval import context as approval_context
 
     monkeypatch.setattr(approval_context, "_get_approval_config", lambda: {"timeout": 900})
     assert permissions.resolve_permission_timeout(None) == 900.0

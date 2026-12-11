@@ -1,4 +1,4 @@
-"""Relay subscriber for the persisted Hasu shared-metrics slice."""
+"""Relay subscriber for the persisted Haneka shared-metrics slice."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from . import shared_metrics_engagement as engagement
 from . import shared_metrics_signals as signals
 from .shared_metrics import SharedMetricsStore
 from .shared_metrics_fields import milestones_for
-from .shared_metrics_install import detect_client_install_method
+from .shared_metrics_install import client_os_name, detect_client_install_method
 from .shared_metrics_contract import (
     CLIENT_ACTIVE_METRIC,
     COMMIT_TICKET_KEY,
@@ -66,7 +66,7 @@ def _named(metric_name: str, dimensions: dict | None) -> tuple[str, dict] | None
 
 
 class SharedMetricsSubscriber:
-    """Persist validated Hasu counters from Relay lifecycle events."""
+    """Persist validated Haneka counters from Relay lifecycle events."""
 
     def __init__(
         self,
@@ -78,7 +78,7 @@ class SharedMetricsSubscriber:
         self.store = store
         self._client_resource = client_resource(
             hermes_version,
-            os_name=platform.system(),
+            os_name=client_os_name(),
             architecture=platform.machine(),
             install_method=detect_client_install_method(),
         )
@@ -125,7 +125,7 @@ class SharedMetricsSubscriber:
             try:
                 engagement.record(self.store, self._client_resource, surface=surface, route=route)
             except Exception:
-                logger.warning("Unable to update the Hasu engagement rollup", exc_info=True)
+                logger.warning("Unable to update the Haneka engagement rollup", exc_info=True)
 
     def _persist(self, metric_name: str, dimensions: dict, amount: int) -> None:
         store, resource = self.store, self._client_resource
@@ -182,7 +182,7 @@ class SharedMetricsSubscriber:
                 except Exception:
                     saved = False
                     logger.warning(
-                        "Unable to persist the Hasu shared metric: %s", metric_name, exc_info=True
+                        "Unable to persist the Haneka shared metric: %s", metric_name, exc_info=True
                     )
         if ticket and saved:
             with self._lock:

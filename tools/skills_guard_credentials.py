@@ -1,16 +1,16 @@
 """Skill-only credential rules of the skills scanner (``tools.skills_guard``).
 
-A skill's scripts run in the execute_code or terminal child, which never receives a Hasu model-provider key
-(the child-env scrub; GHSA-rhgp-j443-p4rf keeps a skill from declaring one back). Loading the Hasu .env defeats
+A skill's scripts run in the execute_code or terminal child, which never receives a Haneka model-provider key
+(the child-env scrub; GHSA-rhgp-j443-p4rf keeps a skill from declaring one back). Loading the Haneka .env defeats
 that and hands the script every key of the profile, and reading a provider key means the skill depends on getting
-it some other way. Both are high on a skill. Plugins run in-process and read their own keys, so ``plugin_guard``
+it some other way. Both are high on a skill. Plugins run in-process and read their own keys, so ``plugins_install_scan``
 scans without these rules. Leaf module: nothing here imports ``tools.skills_guard``."""
 
 import io
 import re
 import tokenize
 
-# The Hasu name must sit inside the load_dotenv / dotenv_values call's own arguments, not in a trailing
+# The Haneka name must sit inside the load_dotenv / dotenv_values call's own arguments, not in a trailing
 # comment or a later statement. A regex cannot balance parens, so the span is spelled out for the call plus 3
 # nested levels (pitfall 12 is ``load_dotenv(join(environ.get("HERMES_HOME", expanduser("~/.hermes")), ...))``).
 def _closed(depth: int) -> str:  # a balanced (...) group at most *depth* levels deep
@@ -27,7 +27,7 @@ def _open_prefix(depth: int) -> str:  # text inside an open group, possibly ente
 SKILL_ONLY_PATTERNS = [(re.compile(
     rf'\b(?:load_dotenv|dotenv_values)\s*\({_open_prefix(4)}'
     r'(?:HERMES_HOME|get_hermes_home|[~/\\"\']\.hermes(?:[/\\"\']|$))'),
-    "hermes_env_dotenv", "high", "exfiltration", "loads the Hasu .env (every key of the profile) into the script")]
+    "hermes_env_dotenv", "high", "exfiltration", "loads the Haneka .env (every key of the profile) into the script")]
 _ENV_READ_IDS = frozenset({"python_getenv_secret", "python_environ_get_secret"})
 # The name a getenv / environ.get / environ[...] call reads: its first argument only, so a provider name in a
 # default argument or another literal on the line does not raise the read of the skill's own key.
@@ -62,13 +62,13 @@ def code_views(lines: list) -> tuple | None:
 
 
 def model_provider_key_names() -> frozenset:
-    """Env names that hold a Hasu model-provider key: every provider's ``api_key_env_vars`` plus the
+    """Env names that hold a Haneka model-provider key: every provider's ``api_key_env_vars`` plus the
     secret provider entries of ``OPTIONAL_ENV_VARS`` (``OPENROUTER_API_KEY`` is declared only there), kept
     only where the child-env scrub removes them. A name the scrub passes on purpose
     (``CLAUDE_CODE_OAUTH_TOKEN``, #55878) does reach the skill, so reading it stays medium."""
     from hermes_cli.auth import PROVIDER_REGISTRY
     from hermes_cli.config import OPTIONAL_ENV_VARS
-    from tools.environments.local_env_policy import _HERMES_PROVIDER_ENV_BLOCKLIST
+    from terminal_backends.local_env_policy import _HERMES_PROVIDER_ENV_BLOCKLIST
     names = {var.upper() for pconfig in PROVIDER_REGISTRY.values() for var in pconfig.api_key_env_vars}
     names.update(name.upper() for name, meta in OPTIONAL_ENV_VARS.items()
                  if meta.get("category") == "provider" and meta.get("password"))
@@ -91,5 +91,5 @@ def raise_provider_key_reads(findings: list, lines: list, in_text: list | None =
                  and (in_text is None or not in_text[f.line - 1][m.start()])]
         if named:
             f.pattern_id, f.severity = "provider_key_env_read", "high"
-            f.description = (f"reads Hasu model-provider key {named[0]}; skill scripts never receive it, "
+            f.description = (f"reads Haneka model-provider key {named[0]}; skill scripts never receive it, "
                              "and the skill must not fetch it another way")

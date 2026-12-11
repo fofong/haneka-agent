@@ -43,7 +43,7 @@ _IPV6_RE = re.compile(r"^[0-9A-Fa-f:.]+(?:%[A-Za-z0-9._-]+)?$")
 
 
 class SshReachError(RuntimeError):
-    """A classified failure reaching or starting a remote Hasu over SSH."""
+    """A classified failure reaching or starting a remote Haneka over SSH."""
 
     def __init__(self, kind: str, message: str):
         super().__init__(message)
@@ -58,7 +58,7 @@ _REDACTIONS = (
     (re.compile(r"(HERMES_DASHBOARD_SESSION_TOKEN=)(\S+)"), r"\1<redacted>"),
     (
         re.compile(
-            r"""(X-(?:Hasu|Hasu)-Session-Token["']?\s*[:=]\s*["']?)([^\s"'&]+)""",
+            r"""(X-(?:Haneka|Haneka)-Session-Token["']?\s*[:=]\s*["']?)([^\s"'&]+)""",
             re.IGNORECASE,
         ),
         r"\1<redacted>",
@@ -418,7 +418,7 @@ def ssh_error_message(kind: str, endpoint: SshEndpoint, stderr: str = "") -> str
             f"\n\n{detail}"
         ),
         "auth-failed": (
-            f"SSH authentication to {target} failed. Hasu runs ssh non-interactively (BatchMode), so a "
+            f"SSH authentication to {target} failed. Haneka runs ssh non-interactively (BatchMode), so a "
             "key requiring a passphrase or 2FA must be loaded into ssh-agent first, or set an IdentityFile "
             f"in ~/.ssh/config. Original error: {detail}"
         ),

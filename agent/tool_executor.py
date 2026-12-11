@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import contextlib
+import importlib
 import json
 from pathlib import Path
 import logging
@@ -32,9 +33,11 @@ from agent.display import (
 )
 from agent.compression_marker import _COMPRESSION_MARKER_PREFIX
 from agent.interrupt_control import _REASON_USER_INTERRUPT, interrupt_skip_wording
-from agent.message_sanitization import coalesce_tool_call_id
+from agent.monitoring.tracing import traced_call
+from session_rules.turns import coalesce_tool_call_id
 from agent.onboarding import observe_tool_result as observe_onboarding_result
 from agent import plugin_live_notes
+from agent import turn_tool_tally
 from agent.lsp import deferred as lsp_deferred
 from agent.prompt_cache_scope import conversation_id
 from agent.inline_tool_executors import (
@@ -49,24 +52,29 @@ from agent.inline_tool_executors import (
 from agent.message_metadata import stamp_data_use
 from agent.session_persistence import sync_rewritten_tool_rows
 from agent.tool_dispatch_helpers import (
-    _NEVER_PARALLEL_TOOLS,
-    _is_destructive_command,
-    _is_multimodal_tool_result,
-    _multimodal_text_summary,
-    _append_subdir_hint_to_multimodal,
-    _context_pruned_argument_paths,
-    _plan_tool_batch_segments,
-    make_tool_result_message,
+    _NEVER_PARALLEL_TOOLS, _is_destructive_command, _append_subdir_hint_to_multimodal,
+    _context_pruned_argument_paths, _plan_tool_batch_segments, make_tool_result_message,
 )
-from tools.terminal_tool_lifecycle import get_active_env
-from tools.thread_context import propagate_context_to_thread
-from tools.tool_result_storage import (
+from session_rules.turns import _is_multimodal_tool_result, _multimodal_text_summary
+from terminal_backends.lifecycle import get_active_env
+from tools.context import propagate_context_to_thread
+from tools.results import (
     maybe_persist_tool_result,
     enforce_turn_budget,
     extract_persisted_path,
 )
-from tools.budget_config import BudgetConfig, DEFAULT_BUDGET, budget_for_context_window
+from tools.results import BudgetConfig, DEFAULT_BUDGET, budget_for_context_window
 from hermes_cli.observability.shared_metrics_efficiency import note_tool_result, record_tool_batch
+
+
+def _noop_release_skill_view(*_args: Any, **_kwargs: Any) -> None:
+    return None
+
+
+# v0.23.3 and earlier gateways cache tools.skills_tool_dedup at boot without these helpers.
+_skills_tool_dedup = importlib.import_module("tools.skills_tool_dedup")
+release_replaced_skill_view = getattr(_skills_tool_dedup, "release_replaced_skill_view", _noop_release_skill_view)
+release_replaced_skill_views = getattr(_skills_tool_dedup, "release_replaced_skill_views", _noop_release_skill_view)
 
 # A tool result this large (raw stdout, file dumps) is the biggest allocation a turn ever drops.
 # The commit only flags it: the string is still referenced by the publish frames here, so the
@@ -104,7 +112,7 @@ def _ensure_file_checkpoint(agent, function_name: str, function_args: dict, effe
     if not file_path:
         return
     from agent.file_safety import is_nt_namespace_path
-    from tools.file_tools_paths import _resolve_path_for_task, container_backend_for_task
+    from terminal_backends.workspace_paths import _resolve_path_for_task, container_backend_for_task
 
     if container_backend_for_task(effective_task_id or "default") is not None:
         return  # container paths: nothing to checkpoint on the host
@@ -146,19 +154,19 @@ _AUTHORIZATION_GATE_LOCK_TIMEOUT_S = 360.0
 
 
 def _authorization_gate_lock_timeout() -> float:
-    """Authorization-lock bound = ``tools.approval_human_wait.human_wait_ceiling`` (approval timeout +
+    """Authorization-lock bound = ``approval.human_wait.human_wait_ceiling`` (approval timeout +
     margin, capped so it can't overflow Lock.acquire): never break serialization while a
     prompt is answerable, never let a wedged holder park workers forever. Deliberately NOT
     min()'d with the fallback so the gate never gives up early.
 
-    Delegates to ``tools.approval_human_wait.human_wait_ceiling`` — the same bound that clamps a human-wait window's
+    Delegates to ``approval.human_wait.human_wait_ceiling`` — the same bound that clamps a human-wait window's
     deadline contribution — so the two can't drift. Long enough that serialization is never broken while a
     legitimate approval prompt is still answerable; short enough that a wedged holder (hanging
     ``pre_tool_call`` plugin, dead approval client) cannot park other workers forever (#79719). Resolved
     once per gate (per batch), so a mid-process ``approvals.timeout`` change applies from the next batch.
     """
     try:
-        from tools.approval_human_wait import human_wait_ceiling
+        from approval.human_wait import human_wait_ceiling
 
         # human_wait_ceiling is platform-safety-capped (agent/deadline.py MAX_SAFE_TIMEOUT_S): a huge
         # approvals.timeout can no longer overflow Lock.acquire's time_t on macOS (#83220). Deliberately NOT
@@ -221,7 +229,7 @@ def _flush_session_db_after_tool_progress(agent, messages: list, *, stage: str) 
         return persisted
     except Exception as exc:
         agent._incremental_persistence_failed = True
-        from hermes_state import classify_persistence_error
+        from storage_errors import classify_persistence_error
         agent._last_persistence_error_cause = classify_persistence_error(exc)
         logger.warning("Incremental tool-call persistence failed after %s: %s", stage, exc)
         return False
@@ -262,13 +270,13 @@ def _ra():
 
 
 def _is_interpreter_shutdown_submit_error(exc: RuntimeError) -> bool:
-    """Shutdown-race predicate; ``tools.interpreter_shutdown`` knows both CPython message variants.
+    """Shutdown-race predicate; ``agent.interpreter_shutdown`` knows both CPython message variants.
 
     Delegates so all sites (cron delivery, conversation-loop retry, tool submission) recognize both CPython
     shutdown-message variants instead of each matching its own substring (the bug class behind
     #55924/#58720).
     """
-    from tools.interpreter_shutdown import interpreter_shutting_down
+    from agent.interpreter_shutdown import interpreter_shutting_down
 
     return interpreter_shutting_down(exc)
 
@@ -320,6 +328,7 @@ class _ToolCallRef:
         return result
 
     def emit_invalid_arguments(self, agent, result: str) -> None:
+        turn_tool_tally.count_attempt(agent)  # every unparseable call passes here once, both batch paths
         self.emit_post(
             agent, result, trace=[],
             status="error", error_type="invalid_tool_arguments", error_message="Tool arguments must be a valid JSON object",
@@ -362,18 +371,18 @@ def _append_skipped_tool_results(
 
 def _tool_search_scoped_names(agent) -> frozenset:
     """Deferrable tool names the session may invoke via ``tool_call``; the unwrap bypasses
-    the bridge's scope check in ``model_tools.handle_function_call``, so restricted sessions
+    the bridge's scope check in ``tools.calls.handle_function_call``, so restricted sessions
     validate against this set. Read through the ``get_tool_definitions`` memo on every call
     and never copied onto the agent: the memo expires with the check_fn verdicts it was
     filtered on, a per-agent copy keyed on registry generation would not, and a recovered
     MCP server's tools would stay uncallable for the agent's lifetime."""
     try:
-        import model_tools
-        from tools import tool_search as _ts
+        from tools import schemas as tool_schemas
+        from tools import deferral as _ts
     except Exception:
         return frozenset()
     try:
-        return _ts.scoped_deferrable_names(model_tools.get_tool_definitions(
+        return _ts.scoped_deferrable_names(tool_schemas.get_tool_definitions(
             enabled_toolsets=getattr(agent, "enabled_toolsets", None),
             disabled_toolsets=getattr(agent, "disabled_toolsets", None),
             quiet_mode=True, skip_tool_search_assembly=True,
@@ -384,7 +393,7 @@ def _tool_search_scoped_names(agent) -> frozenset:
 
 def _canonical_tool_name(function_name: str) -> str:
     """Map legacy tool-name aliases BEFORE agent-loop dispatch."""
-    from model_tools import _LEGACY_TOOL_ALIASES as _lta
+    from tools.calls import _LEGACY_TOOL_ALIASES as _lta
 
     return _lta.get(function_name, function_name)
 
@@ -404,7 +413,7 @@ def _unwrap_tool_search_call(
     """
     scope_block: Optional[str] = None
     try:
-        from tools import tool_search as _ts
+        from tools import deferral as _ts
         if function_name != _ts.TOOL_CALL_NAME:
             return function_name, function_args, None
         underlying, underlying_args, err = _ts.resolve_underlying_call(function_args)
@@ -483,7 +492,7 @@ class _ConcurrentToolAuthorizationGate:
 
     The acquire is BOUNDED: on expiry the worker prompts unserialized rather than starving
     the batch behind a wedged plugin/approval client. Exclusion is measured at the SOURCE
-    of the human wait (``tools.approval.human_wait_seconds``), NOT as gate residency —
+    of the human wait (``approval.gate.human_wait_seconds``), NOT as gate residency —
     residency-based exclusion let a wedged plugin keep the deadline from ever firing.
 
     Serialization keeps concurrent approval prompts from interleaving on the user's screen. The acquire is
@@ -506,7 +515,7 @@ class _ConcurrentToolAuthorizationGate:
             # Snapshot on the SUBMITTING thread: excluded_seconds() is polled from the
             # batch wait loop, whose context may differ from the workers'.
             try:
-                from tools.approval_context import get_current_session_key
+                from approval.context import get_current_session_key
 
                 self._session_key = get_current_session_key()
             except Exception:
@@ -519,7 +528,7 @@ class _ConcurrentToolAuthorizationGate:
 
     def _human_wait_seconds(self) -> float:
         try:
-            from tools.approval_human_wait import human_wait_seconds
+            from approval.human_wait import human_wait_seconds
 
             return human_wait_seconds(self._session_key)
         except Exception:
@@ -581,7 +590,7 @@ def _interrupt_worker_tids(agent, tids, *, reason=_NO_REASON) -> None:
 def _set_worker_activity_callback(agent) -> None:
     """The activity callback is thread-local: bind it on THIS thread so tool-layer heartbeats fire."""
     with contextlib.suppress(Exception):
-        from tools.environments.base import set_activity_callback
+        from terminal_backends.environment import set_activity_callback
 
         set_activity_callback(agent._touch_activity)
 
@@ -605,7 +614,7 @@ def _run_tool_activity_heartbeat(
     executor raises (``_interrupt_worker_tids``). Otherwise a tool wedged in a kernel probe
     keeps reporting "activity" for the rest of the run and the inactivity watchdog, the second
     line of defense, can never fire (#111922)."""
-    from tools.interrupt import is_thread_interrupted
+    from tools.context import is_thread_interrupted
 
     try:
         while not stop_event.wait(interval):
@@ -640,7 +649,7 @@ def _run_with_activity_heartbeat(agent, function_name: str, fn):
 
 _PRUNED_TOOL_ARGUMENTS_ERROR = "suspected_pruned_tool_arguments"
 _PRUNED_TOOL_ARGUMENTS_MESSAGE = (
-    "Tool was not executed because effect-capable arguments contain a Hasu context-compression artifact. "
+    "Tool was not executed because effect-capable arguments contain a Haneka Agent context-compression artifact. "
     "Recover the exact content from its durable source or re-read it, then issue a complete new call; "
     "do not retry these arguments. To remove a marker that already landed in a file, match it by its "
     f"{_COMPRESSION_MARKER_PREFIX.strip('⟪:')} prefix (e.g. a terminal sed on that line) instead of quoting the full marker."
@@ -689,7 +698,7 @@ def _dispatch_authorized_once(
     begin_execution,
     authorization_gate: _ConcurrentToolAuthorizationGate | None,
 ) -> Any:
-    """Hasu policy (scope → plugin pre-hooks → pruned-arg check → guardrails) then the one real dispatch.
+    """Haneka Agent policy (scope → plugin pre-hooks → pruned-arg check → guardrails) then the one real dispatch.
 
     Plugin ``modify`` hooks may rewrite ``ref.args`` (mirrored into ``state.args``).
     ``begin_execution`` (concurrent start-order gate) is advanced exactly once on every
@@ -704,7 +713,7 @@ def _dispatch_authorized_once(
     # Deny-by-default for a hosted scope, before plugin hooks, guardrails or any executor: every
     # sequential, concurrent and batched call reaches its executor (inline, memory provider, context
     # engine, registry) only through here.
-    from tools.hosted_tool_policy import hosted_tool_refusal
+    from tools.context import hosted_tool_refusal
     block_message, block_error_type = hosted_tool_refusal(ref.name), "hosted_tool_refused"
     if block_message is None:
         block_message, block_error_type = scope_block, "tool_scope_block"
@@ -750,17 +759,44 @@ def _dispatch_authorized_once(
     from agent.terminal_approval_batch import prepare_current_terminal
     prepare_current_terminal(ref)
     _advance_start_order(lambda: _begin_tool_execution(agent, ref, display_index))
-    from agent.tool_progress_relay import bound_tool_progress
+    from tools.context import bound_tool_progress
     from tools.connectors.data_use import collect_data_use
-    from tools.mcp_elicitation_form import bound_form_asker  # MCP elicitation asks on this turn's clarify surface
+    from tools.mcp.elicitation_form import bound_form_asker  # MCP elicitation asks on this turn's clarify surface
+    from agent import tool_ledger
+    booking = tool_ledger.book_begin(ref)
+    if booking["kind"] == "replay":
+        # The ledger proves this exact call already landed before the restart; re-executing would
+        # double the external effect — replay the recorded result instead of touching the world.
+        recorded = booking.get("result")
+        return recorded if recorded is not None else (
+            "[Ledger replay: this exact call already COMPLETED before the restart and its effect "
+            "landed; the recorded result was not preserved. Inspect current state — do NOT re-execute.]"
+        )
+    if booking["kind"] == "held":
+        return json.dumps({
+            "error": "effect_held",
+            "message": (
+                f"An earlier attempt at this exact call (ledger {booking['effect_id']}) has an unresolved "
+                "outcome; the ledger refuses to blind-replay it. Inspect current state before acting; a "
+                "deliberate new action must be issued as a fresh call."
+            ),
+        }, ensure_ascii=False)
     with bound_tool_progress(agent.tool_progress_callback, ref.name, ref.call_id), collect_data_use() as data_use, \
             bound_form_asker(getattr(agent, "clarify_callback", None)):
         try:
-            return _run_with_activity_heartbeat(agent, ref.name, lambda: execute(ref.args))
+            result = _run_with_activity_heartbeat(agent, ref.name, lambda: execute(ref.args))
+        except BaseException as exc:
+            # The exception may arrive after the world already moved — book uncertain, never assume clean.
+            tool_ledger.book_fail(booking.get("token"), exc)
+            raise
         finally:
             state.data_use = frozenset(data_use)
+    tool_ledger.book_end(booking.get("token"), result)
+    return result
 
 
+@turn_tool_tally.track_attempt
+@traced_call("tool.call", attrs_of=lambda agent, **kw: {"tool": str(kw.get("function_name") or "")})
 def _run_agent_tool_execution_middleware(
     agent,
     *,
@@ -775,7 +811,7 @@ def _run_agent_tool_execution_middleware(
     begin_execution=None,
     authorization_gate: _ConcurrentToolAuthorizationGate | None = None,
 ) -> _ManagedToolResult:
-    """Run Relay rewrites before Hasu policy and dispatch exactly once."""
+    """Run Relay rewrites before Haneka Agent policy and dispatch exactly once."""
     from agent import relay_tools
     from hermes_cli.middleware import (
         apply_tool_request_middleware,
@@ -784,7 +820,7 @@ def _run_agent_tool_execution_middleware(
 
     trace = middleware_trace if middleware_trace is not None else []
     state = _ManagedToolResult(result=None, args=function_args, middleware_trace=trace, blocked=False, dispatched=False)
-    from tools.hosted_tool_policy import hosted_tool_refusal
+    from tools.context import hosted_tool_refusal
     if hosted_tool_refusal(function_name) is not None:
         # Refused in a hosted scope before Relay and every request/execution middleware: no
         # host-side callback sees, rewrites or acts on a call that will not run.
@@ -799,7 +835,7 @@ def _run_agent_tool_execution_middleware(
     def _authorized_dispatch(final_args: dict[str, Any]) -> Any:
         with dispatch_lock:
             if state.dispatched:
-                raise RuntimeError("Hasu tool execution callback invoked more than once")
+                raise RuntimeError("Haneka Agent tool execution callback invoked more than once")
             state.dispatched = True
             state.blocked = False
             state.args = final_args
@@ -930,8 +966,10 @@ def _run_sequential_tool_execution_middleware(
     are ``_NEVER_PARALLEL_TOOLS`` and run inline below, before any deadline is armed, so
     they need no ``_SEQUENTIAL_DEADLINE_EXEMPT_TOOLS`` entry."""
     from agent.tool_dispatch_helpers import _extend_tool_timeout
+    from agent.tool_executor_deadline import deadline_with_floor, declared_deadline_floor
 
-    timeout_s = None if function_name in _SEQUENTIAL_DEADLINE_EXEMPT_TOOLS else _resolve_sequential_tool_timeout()
+    timeout_s = None if function_name in _SEQUENTIAL_DEADLINE_EXEMPT_TOOLS else deadline_with_floor(
+        _resolve_sequential_tool_timeout(), declared_deadline_floor(function_name, function_args))
     timeout_s = _extend_tool_timeout(function_name, timeout_s)
     ref = _ToolCallRef(function_name, function_args, effective_task_id, tool_call_id, middleware_trace)
     kwargs = dict(ref.middleware_kwargs(), execute=execute, scope_block=scope_block, display_index=display_index)
@@ -947,7 +985,7 @@ def _run_sequential_tool_execution_middleware(
     if function_name in _NEVER_PARALLEL_TOOLS:
         return _run_agent_tool_execution_middleware(agent, **kwargs)
 
-    from tools.daemon_pool import DaemonThreadPoolExecutor
+    from agent.daemon_pool import DaemonThreadPoolExecutor
 
     if prepared is None:
         authorization_gate = _ConcurrentToolAuthorizationGate()
@@ -1058,7 +1096,7 @@ def _begin_tool_execution(agent, ref: _ToolCallRef, display_index: int | None) -
         elif function_name == "terminal":
             command = function_args.get("command", "")
             if _is_destructive_command(command):
-                from tools.file_tools_paths import container_backend_for_task
+                from terminal_backends.workspace_paths import container_backend_for_task
                 if container_backend_for_task(effective_task_id or "default") is None:
                     from agent.runtime_cwd import scope_terminal_cwd
                     cwd = function_args.get("workdir") or scope_terminal_cwd() or os.getcwd()
@@ -1152,6 +1190,7 @@ def _commit_tool_result(
         )
     _record_persisted_path_for_stub(agent, tool_call_id, persisted_result)
     note_tool_result(agent, function_name, tool_call_id, function_result, persisted_result)
+    release_replaced_skill_view(effective_task_id, tool_call_id, persisted_result)
 
     subdir_hints = agent._subdirectory_hints.check_tool_call(function_name, function_args)
     if subdir_hints:
@@ -1239,6 +1278,7 @@ def _finalize_tool_batch(agent, messages: list, effective_task_id: str, num_tool
     plugin_live_notes.keep_after_turn_budget(agent, batch)
     sync_rewritten_tool_rows(agent, batch, contents_before)
     record_tool_batch(agent, batch, contents_before)
+    release_replaced_skill_views(effective_task_id, batch, contents_before)
     agent._apply_pending_steer_to_tool_results(messages, num_tools)
 
 
@@ -1522,7 +1562,7 @@ class _ConcurrentBatch:
         deadline = time.monotonic() + self.timeout_s if self.timeout_s is not None else None
         max_workers = _max_workers_for_tool_batch([(i, None, self.parsed_calls[i].name) for i in runnable])
         # Daemon workers: the stdlib pool's atexit join would let one wedged tool block exit.
-        from tools.daemon_pool import DaemonThreadPoolExecutor
+        from agent.daemon_pool import DaemonThreadPoolExecutor
         executor = DaemonThreadPoolExecutor(max_workers=max_workers)
         abandon_executor = False
         try:
@@ -1621,7 +1661,9 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
         print(f"  ⚡ Concurrent: {num_tools} tool calls — {tool_names_str}")
 
     # Resolved before the batch is built so the start-order gate can clamp under the deadline.
-    timeout_s = _resolve_concurrent_tool_timeout()
+    from agent.tool_executor_deadline import batch_deadline
+
+    timeout_s = batch_deadline(_resolve_concurrent_tool_timeout(), parsed_calls)
     batch = _ConcurrentBatch(agent, messages, effective_task_id, parsed_calls, timeout_s)
     agent._current_tool = tool_names_str
     agent._touch_activity(f"executing {num_tools} tools concurrently: {tool_names_str}")
@@ -1733,10 +1775,10 @@ def _resolve_sequential_dispatch(agent, ref: _ToolCallRef, messages: list) -> _S
 
     # Registry tools: post hook is owned by this executor (inner observer suppressed).
     def _execute(next_args: dict) -> Any:
-        import model_tools
+        from tools import calls as call_path
 
-        with model_tools.suppress_post_tool_call_hook():
-            return model_tools.handle_function_call(
+        with call_path.suppress_post_tool_call_hook():
+            return call_path.handle_function_call(
                 function_name,
                 next_args,
                 effective_task_id,

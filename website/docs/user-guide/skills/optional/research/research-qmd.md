@@ -17,7 +17,7 @@ Hybrid local search over notes, docs, and transcripts.
 | Source | Optional — install with `hermes skills install official/research/qmd` |
 | Path | `optional-skills/research/qmd` |
 | Version | `1.0.0` |
-| Author | Hasu agent + Teknium |
+| Author | Haneka Agent + Teknium |
 | License | MIT |
 | Platforms | macos, linux |
 | Tags | `Search`, `Knowledge-Base`, `RAG`, `Notes`, `MCP`, `Local-AI` |
@@ -26,7 +26,7 @@ Hybrid local search over notes, docs, and transcripts.
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Hasu loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Haneka loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # QMD — Query Markup Documents
@@ -238,7 +238,7 @@ qmd multi-get "journals/*.md" --json  # Batch retrieve by glob
 ## MCP Integration (Recommended)
 
 qmd exposes an MCP server that provides search tools directly to
-Hasu agent via the native MCP client. This is the preferred
+Haneka Agent via the native MCP client. This is the preferred
 integration — once configured, the agent gets qmd tools automatically
 without needing to load this skill.
 
@@ -272,7 +272,7 @@ qmd mcp --http --daemon
 # Runs on http://localhost:8181 by default
 ```
 
-Then configure Hasu agent to connect via HTTP:
+Then configure Haneka Agent to connect via HTTP:
 
 ```yaml
 mcp_servers:
@@ -288,8 +288,9 @@ mcp_servers:
 
 #### macOS (launchd)
 
-```bash
-cat > ~/Library/LaunchAgents/com.qmd.daemon.plist << 'EOF'
+`write_file` `~/Library/LaunchAgents/com.qmd.daemon.plist`:
+
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
   "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -314,17 +315,17 @@ cat > ~/Library/LaunchAgents/com.qmd.daemon.plist << 'EOF'
   <string>/Users/YOU/.hermes/cache/scratch/qmd-daemon.log</string>
 </dict>
 </plist>
-EOF
+```
 
+```bash
 launchctl load ~/Library/LaunchAgents/com.qmd.daemon.plist
 ```
 
 #### Linux (systemd user service)
 
-```bash
-mkdir -p ~/.config/systemd/user
+`write_file` `~/.config/systemd/user/qmd-daemon.service` (it creates the directory):
 
-cat > ~/.config/systemd/user/qmd-daemon.service << 'EOF'
+```ini
 [Unit]
 Description=QMD MCP Daemon
 After=network.target
@@ -337,8 +338,9 @@ Environment=PATH=/usr/local/bin:/usr/bin:/bin
 
 [Install]
 WantedBy=default.target
-EOF
+```
 
+```bash
 systemctl --user daemon-reload
 systemctl --user enable --now qmd-daemon
 systemctl --user status qmd-daemon

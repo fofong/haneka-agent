@@ -25,12 +25,12 @@ Article illustrations: type × style × palette consistency.
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Hasu loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Haneka loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # Article Illustrator
 
-Adapted from [baoyu-article-illustrator](https://github.com/JimLiu/baoyu-skills) for Hasu agent's tool ecosystem.
+Adapted from [baoyu-article-illustrator](https://github.com/JimLiu/baoyu-skills) for Haneka Agent's tool ecosystem.
 
 Analyze articles, identify illustration positions, generate images with **Type × Style × Palette** consistency.
 

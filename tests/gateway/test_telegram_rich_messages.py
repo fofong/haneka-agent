@@ -262,7 +262,7 @@ async def test_expect_edits_metadata_keeps_preview_on_legacy_path():
 
     assert result.success is True
     # Streaming preview sends will be edited later, so they must not be born as
-    # rich messages until Hasu wires rich_message edits directly.
+    # rich messages until Haneka wires rich_message edits directly.
     bot = adapter._bot
     assert bot is not None
     bot.do_api_request.assert_not_called()
@@ -388,7 +388,7 @@ async def test_rich_transport_error_redacts_bot_token_even_when_redaction_disabl
     from agent import redact
 
     monkeypatch.setattr(redact, "_REDACT_ENABLED", False)
-    token = "123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
+    token = "123456789:" + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
     adapter = _make_adapter()
     adapter._bot.do_api_request = AsyncMock(
         side_effect=NetworkError(
@@ -410,7 +410,7 @@ async def test_legacy_send_error_redacts_bot_token_without_traceback(monkeypatch
     from agent import redact
 
     monkeypatch.setattr(redact, "_REDACT_ENABLED", False)
-    token = "123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
+    token = "123456789:" + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
     adapter = _make_adapter({"rich_messages": False})
     adapter._bot.send_message = AsyncMock(
         side_effect=BadRequest(
@@ -815,7 +815,7 @@ async def test_legacy_edit_error_logs_redacted_bot_token_without_traceback(monke
     from agent import redact
 
     monkeypatch.setattr(redact, "_REDACT_ENABLED", False)
-    token = "123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
+    token = "123456789:" + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
     adapter = _make_adapter()
     adapter._bot.edit_message_text = AsyncMock(
         side_effect=BadRequest(

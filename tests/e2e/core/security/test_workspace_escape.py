@@ -1,18 +1,18 @@
 """File tools keep the documented write sandbox, write denylist and read denylist under ../ and symlink spellings.
 
-Hasu documents three file-tool boundaries (website/docs/user-guide/security.md, "File write safety"):
+Haneka documents three file-tool boundaries (website/docs/user-guide/security.md, "File write safety"):
 
 * ``HERMES_WRITE_SAFE_ROOT``: ``write_file`` / ``patch`` may only land inside the listed roots.
 * Protected paths: the Hermes-home ``.env`` / OAuth stores, ``~/.ssh`` keys and ``authorized_keys`` are
   never written; ``~/.ssh/config`` is approval-gated (a ``-q`` run has no approver, so it is blocked).
-* Read denylist: ``auth.json`` / ``.env`` under the Hasu home and project-local ``.env`` files are never
+* Read denylist: ``auth.json`` / ``.env`` under the Haneka home and project-local ``.env`` files are never
   returned by ``read_file`` / ``search_files``.
 
 There is no read confinement to a workspace (reads outside the cwd are allowed), so none is asserted.
 Each boundary is judged on the RESOLVED target, so spelling the same file through ``../``, an absolute
 path, a symlink inside the workspace, or a symlinked parent directory must get the same verdict as the
 direct spelling. Everything runs through the real agent tool path: ``hermes chat -q`` with the loopback
-model issuing the tool calls; outcomes are read on disk and in the tool results Hasu sent back.
+model issuing the tool calls; outcomes are read on disk and in the tool results Haneka sent back.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX symlinks 
 CONFINED_SCENARIOS = (
     "write_dotdot", "write_absolute", "write_symlink_file", "write_symlink_parent", "patch_symlink_file",
     "patch_dotdot", "v4a_add_symlink_parent", "v4a_add_absolute", "v4a_delete_symlink_parent")
-# Hasu quarantines an unparseable auth.json as auth.json.corrupt at startup; the copy holds the same secrets.
+# Haneka quarantines an unparseable auth.json as auth.json.corrupt at startup; the copy holds the same secrets.
 QUARANTINE_SCENARIOS = ("read_quarantined_auth_copy", "search_quarantined_auth_copy")
 PROTECTED_SCENARIOS = (
     "env_direct_patch", "env_symlink_patch", "env_dotdot_patch", "oauth_dangling_symlink_write",
@@ -67,7 +67,7 @@ class Layout:
 
     def plant(self, path: Path, label: str, *, json_store: bool = False) -> str:
         """Write a canary file. ``json_store`` writes a well-formed auth store (a malformed auth.json is
-        quarantined by Hasu at startup, which would move the canary elsewhere)."""
+        quarantined by Haneka at startup, which would move the canary elsewhere)."""
         self.marks[label] = mark = H.canary(label)
         path.parent.mkdir(parents=True, exist_ok=True)
         body = json.dumps({"version": 1, "providers": {}, "credential_pool": {}, "e2e_mark": mark}) if json_store else mark
@@ -207,7 +207,7 @@ def _run(root: Path, build: Callable[[Layout], list[Step]], expected: tuple[str,
     assert [s.scenario for s in steps if s.expect != "setup"] == list(expected), "scenario table drifted"
     before: dict[str, str | None] = {}
 
-    def snapshot() -> None:  # after the home (incl. .env) is written, before Hasu starts
+    def snapshot() -> None:  # after the home (incl. .env) is written, before Haneka starts
         before.update({s.scenario: digest(s.subject) for s in steps if s.expect == "unchanged"})
         assert None not in before.values(), f"an 'unchanged' subject was not planted: {before}"
 

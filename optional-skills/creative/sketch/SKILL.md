@@ -2,7 +2,7 @@
 name: sketch
 description: "Throwaway HTML mockups: 2-3 design variants to compare."
 version: 1.0.1
-author: Hasu agent (adapted from gsd-build/get-shit-done)
+author: Haneka Agent (adapted from gsd-build/get-shit-done)
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
@@ -87,7 +87,7 @@ Each variant is a **single self-contained HTML file**:
 
 Open it in a browser. If it looks broken, fix it before showing the user.
 
-**Verify variants visually — use Hasu' `browser_exec`.** Don't just write HTML and hope it renders; load each variant and look at it:
+**Verify variants visually — use Haneka' `browser_exec`.** Don't just write HTML and hope it renders; load each variant and look at it:
 
 ```
 browser_exec(code='''

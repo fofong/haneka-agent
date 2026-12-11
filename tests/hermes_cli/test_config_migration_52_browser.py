@@ -1,4 +1,4 @@
-"""Config v52: agent-browser and the built-in browser tools left Hermes.
+"""Config v52: agent-browser and the built-in browser tools left Haneka Agent.
 
 browser.backend is dropped (``off`` gets a one-time notice); AGENT_BROWSER_* from a profile's own
 .env (plus the process env for the launch home only) moves to browser.* keys that are unset or hold the
@@ -10,6 +10,7 @@ import pytest
 
 from hermes_cli.config_defaults import DEFAULT_CONFIG
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+from hermes_cli.left_core_migration import migrate as lcm_migrate
 
 _AB_ENV = ("AGENT_BROWSER_EXECUTABLE_PATH", "AGENT_BROWSER_PROFILE", "AGENT_BROWSER_ARGS",
            "AGENT_BROWSER_HEADED", "AGENT_BROWSER_ENGINE")
@@ -72,7 +73,7 @@ def _boot_agents(home, monkeypatch, starts: int) -> list[str]:
     from hermes_cli import post_update
 
     monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setattr(lcm, "_attempted", set())
+    monkeypatch.setattr(lcm_migrate, "_attempted", set())
     post_update.step_migrate_config()
     said = []
     for _ in range(starts):
@@ -96,10 +97,10 @@ def test_boot_migration_shows_the_off_notice_at_the_first_agent_start_once(tmp_p
 
 @pytest.mark.parametrize(("value", "reason"), [
     ("camofox", "Camofox is now the camofox plugin (`hermes plugins install camofox`)"),
-    ("local", "browser_exec launches Hasu's packaged Chromium itself"),
+    ("local", "browser_exec launches Haneka's packaged Chromium itself"),
     ("browserbase", "a cloud browser is chosen with browser.cloud_provider"),
     ("Browser-Use", "browser_exec (Browser Use mode) is the only browser now"),
-    ("agent-browser", "agent-browser left Hasu"),
+    ("agent-browser", "agent-browser left Haneka"),
     ("lynx", "browser_exec is the only browser now"),
 ])
 def test_a_removed_backend_value_is_named_with_its_reason(tmp_path, monkeypatch, value, reason):
@@ -177,7 +178,7 @@ def test_unquoted_backend_off_gets_the_notice(tmp_path, monkeypatch, capsys):
 
 
 def test_relative_profile_keeps_the_directory_core_used(tmp_path, monkeypatch):
-    """agent-browser resolved a relative AGENT_BROWSER_PROFILE against Hasu's cwd; browser.user_data_dir
+    """agent-browser resolved a relative AGENT_BROWSER_PROFILE against Haneka's cwd; browser.user_data_dir
     anchors relative paths at HERMES_HOME, so the migration pins the absolute directory."""
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "launch"))
     cwd = tmp_path / "work"

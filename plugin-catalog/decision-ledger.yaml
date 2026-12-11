@@ -11,10 +11,10 @@ requires_hermes: ">=0.22.4"
 version: "0.3.2"
 readme: true
 known_issues:
-  - Live Hasu 0.22.4 /decisions gateway mutation refuses LOCAL context; use bundled direct foreground operator console.
+  - Live Haneka 0.22.4 /decisions gateway mutation refuses LOCAL context; use bundled direct foreground operator console.
   - Same-UID Python and SQLite access can bypass application-level approval checks.
   - Manual terminal step required; historical-source-backed proposals require another verified reviewer.
-  - Decision Board targets the Hasu web dashboard; native Desktop/HP frontend integration is not verified.
+  - Decision Board targets the Haneka web dashboard; native Desktop/HP frontend integration is not verified.
 capabilities:
   provides_tools: [decision_ledger]
   provides_hooks: []

@@ -53,4 +53,4 @@ def test_haneka_entrypoint_uses_haneka_in_help_and_hermes_remains_compatible(mon
     monkeypatch.setattr(sys, "argv", ["/opt/hermes/bin/hermes"])
     hermes_help = build_top_level_parser()[0].format_help()
     assert hermes_help.startswith("usage: hermes ")
-    assert "Hasu agent" in hermes_help
+    assert "Haneka Agent" in hermes_help

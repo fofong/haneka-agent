@@ -6,7 +6,7 @@ description: "How the messaging gateway boots, authorizes users, routes sessions
 
 # Gateway Internals
 
-The messaging gateway is the long-running process that connects Hasu to 20+ external messaging platforms through a unified architecture.
+The messaging gateway is the long-running process that connects Haneka to 20+ external messaging platforms through a unified architecture.
 
 ## Canonical group metadata and profile discovery
 
@@ -81,7 +81,7 @@ last event of that turn. Desktop translates both paths into its existing
 `pending_submissions` queue store.
 
 A turn that was `started` when its owning gateway died is recovered by the next owner
-as `unknown`: Hasu cannot prove which side effects happened, so it neither replays
+as `unknown`: Haneka cannot prove which side effects happened, so it neither replays
 the input nor lets the queued turns behind it run. `prompt.resolve_unknown`
 (`session:control`, params `session_id`, `admission_id`, `execution_generation`)
 acknowledges the loss: the row settles as `interrupted`, the session FIFO resumes and
@@ -90,7 +90,7 @@ row (visible in the resume/`session.info` projection), so a stale or already-res
 row is refused with `stale_generation`. Desktop shows such a row in the queue panel as
 "Turn lost during restart" with a **Discard** button; the gateway CLI exposes it as
 `/discard <admission_id>`. The lost input stays in the transcript for the user to resend; the
-discard closes it with a Hasu notice (like a failed turn), so it is never merged into the
+discard closes it with a Haneka notice (like a failed turn), so it is never merged into the
 follower's model request.
 
 A messaging user (Telegram, Discord, ...) whose session is paused this way is told once per
@@ -150,7 +150,7 @@ An optional `profile` selector must match the owning daemon's profile. Caller so
 and routing overrides are rejected; another authenticated actor cannot operate the
 session.
 
-Supported read commands are `/help`, `/commands`, `/status`, `/context`, `/version`,
+Supported read commands are `/help` (including `/help <page>`), `/status`, `/context`, `/version`,
 and `/whoami` (`session:read`). `/title` requires `session:control`, even for a query,
 and retains the existing busy rejection. Registry aliases work. Handler results use
 `{type: "exec", output}`.
@@ -379,7 +379,7 @@ works without a service, including with no messaging platforms configured.
 
 `hermes setup`, quick setup, and `hermes gateway setup` ask interactive users once:
 
-> Install the gateway service so Hasu starts automatically at login and keeps scheduled jobs and messaging available?
+> Install the gateway service so Haneka starts automatically at login and keeps scheduled jobs and messaging available?
 
 The profile's `gateway.service_install_choice` stores `null`, `install`, or `decline`.
 An unset value is not permission to install. Declining records `decline` without creating,
@@ -391,7 +391,9 @@ run while the host is off.
 Noninteractive setup and imports do not install a missing service, even when the imported
 config says `install`. Existing installed services remain authoritative and can be started
 regardless of the saved preference. To opt in explicitly later, run `hermes gateway install`;
-the choice is recorded only after successful installation. To be asked again during setup,
+the choice is recorded only after successful installation. The installers' step after setup,
+`hermes gateway install --if-missing`, is not a second opt-in: it installs nothing after a
+recorded decline and asks the same question when setup never did. To be asked again during setup,
 reset the choice with `hermes config set gateway.service_install_choice null`.
 
 Setup orchestration lives in `hermes_cli/gateway_setup_service.py`. Its
@@ -436,6 +438,10 @@ queries the actual task XML, principal, and installed launcher.
   arbitrary shell launchers and modified Windows launcher scripts are not
   interpreted by `ensure`. Restore an explicit supported definition through an
   intentional service-management operation before retrying.
+- `profile_runs_elsewhere` (state `inaccessible`): a plugin runs this profile's
+  backend somewhere other than this host and has marked it under
+  `<hermes root>/profiles_run_elsewhere/<profile>.json`. `detail` names the
+  profile and the plugin. Turn it off in that plugin to run the profile here.
 
 These refusals do not start a service, rewrite configuration, or launch an
 unmanaged replacement. Standard explicitly bound default and custom-root installs
@@ -480,7 +486,7 @@ Each gateway listens on a local control socket. It is how a client on the same m
 gateway that serves its profile and gets a WebSocket ticket, without spawning Python. Three verbs
 are public: `identify` (read-only), `resolve-profile` and the public form of `session-ticket`.
 Every other verb, the `session-ticket` parameters `subject` and `scope`, and purposes other than
-`interactive` are internal to Hasu (Desktop, the dashboard, the updater) and may change.
+`interactive` are internal to Haneka (Desktop, the dashboard, the updater) and may change.
 Starting or recovering a gateway stays `hermes gateway attach --start` / `--recover`
 ([below](#hermes-gateway-attach)).
 
@@ -530,15 +536,18 @@ every connection and reconnect.
 | 1024 tickets outstanding | `PermissionError: bootstrap capacity exhausted` |
 
 **Rendezvous.** The socket node and its `gateway.sock.path` pointer are the only files in a
-profile home a client touches. They are a rendezvous, not Hasu data: read no lock, state file or
+profile home a client touches. They are a rendezvous, not Haneka data: read no lock, state file or
 config. Try the profile home, then, for a named profile `<root>/profiles/<name>` (name not starting
 with `.`), the root, whose multiplexer answers for the profiles it serves. For each candidate,
 canonicalized like Python's `Path.resolve`:
 
 - **POSIX (Linux, macOS):** the candidate must be a directory you own that others cannot write
   (a group-writable home needs the group-privacy check Python does: use the CLI). Use
-  `<candidate>/gateway.sock` when it exists; it must be a socket you own with no group or other
-  access. Otherwise read `<candidate>/gateway.sock.path` (opened without following links: a
+  `<candidate>/gateway.sock` when it exists and is a socket you own with no group or other access.
+  An owned socket that still has group or other access (a shared mount such as a Docker Desktop
+  bind mount that ignores chmod and cannot remove the node) is replaced by the pointer: when the
+  pointer below passes every check, use its target; otherwise refuse with the direct socket's
+  permission error. Without a direct socket, read `<candidate>/gateway.sock.path` (opened without following links: a
   regular file you own, mode 0600, at most 4096 bytes). Its target must be absolute and end in
   `hermes-gw-<sha256 of the canonical home, 16 hex>/control.sock`, inside a 0700 directory you own,
   and be a 0600 socket you own. Do not compare the target's temp root with your own `TMPDIR`: a
@@ -571,7 +580,7 @@ out of the root resolves outside and is refused. Only then does it follow a priv
 `profile_mismatch` with `control: null`, and nothing outside the root is opened, created or
 changed (the only calls that reach outside are resolving the home's path and an in-root
 `gateway.lock` link). For a home it accepts it does what discovery does: an unserved profile's
-same-user lock left at mode 0644 by an older Hasu is narrowed to 0600, as
+same-user lock left at mode 0644 by an older Haneka is narrowed to 0600, as
 `hermes gateway attach` does. None of this protects against code already running as your user,
 or root.
 
@@ -590,7 +599,7 @@ same discovery, start, recovery and verdicts.
 |------|---------|
 | (none) | Discover the owner that serves the active profile. Never start one. |
 | `--start` | Ensure the owner, as `ensure` does (a client's first launch). |
-| `--recover` | Discover; when the owner is not ready (it crashed, ended by its idle exit, was stopped, or an older Hasu's gateway answers), ensure it. Bound how often a client uses this, as Ink does with `OWNER_RECOVERY_LIMIT`, so a crash-looping owner is not restarted without pause. |
+| `--recover` | Discover; when the owner is not ready (it crashed, ended by its idle exit, was stopped, or an older Haneka's gateway answers), ensure it. Bound how often a client uses this, as Ink does with `OWNER_RECOVERY_LIMIT`, so a crash-looping owner is not restarted without pause. |
 | `--timeout S` | Start deadline for `--start`/`--recover` (default `60`). Discovery and the ticket mint each add at most 5 seconds. `--start` and `--recover` are mutually exclusive. |
 
 When no service is installed, `attach` starts an unmanaged gateway with the idle exit: it stops
@@ -636,7 +645,7 @@ the exception: `--start` runs it, and it starts the gateway in the signed-in use
 integrity. `attach --start` still starts the gateway and exits as before, and prints a one-line
 warning on stderr first. A remote client that
 sees `true` should run `attach` without `--start` (a gateway the user's own session started
-serves both), and when none is running ask the user to start Hasu from a normal
+serves both), and when none is running ask the user to start Haneka from a normal
 (non-administrator) window on that machine's desktop. Do not suggest `hermes gateway install`
 there: approved through the administrator prompt it can start the gateway elevated, which normal
 windows are refused by as well (`gateway_elevated`).
@@ -781,16 +790,12 @@ plugins/platforms/                  # plugin-packaged adapters (one dir each)
 ├── mattermost/adapter.py   # Mattermost WebSocket API
 ├── email/adapter.py        # Email via IMAP/SMTP
 ├── sms/adapter.py          # SMS via Twilio
-├── dingtalk/adapter.py     # DingTalk WebSocket
 ├── feishu/adapter.py       # Feishu/Lark WebSocket or webhook
-├── wecom/adapter.py        # WeCom (WeChat Work) callback
 ├── line/adapter.py         # LINE Messaging API
 ├── teams/adapter.py        # Microsoft Teams
 ├── signal/adapter.py       # Signal via signal-cli HTTP daemon (SSE + JSON-RPC)
 ├── irc/adapter.py          # IRC (canonical scoped-lock example)
 ├── bluebubbles/adapter.py  # Apple iMessage via BlueBubbles macOS server
-├── weixin/adapter.py       # Weixin (personal WeChat) via iLink Bot API
-├── qqbot/                  # QQ Bot (Tencent QQ) via Official API v2
 └── …                       # google_chat, ntfy, photon, raft, simplex, …
 
 gateway/platforms/                  # core base + HTTP ingress adapters
@@ -802,7 +807,7 @@ gateway/platforms/                  # core base + HTTP ingress adapters
 
 **Deferred loading:** Bundled `kind: platform` plugins register cheap `register_deferred` loaders in `gateway/platform_registry.py` (via `hermes_cli/plugins.py`) so platform SDKs import only when the gateway starts, delivers, or runs setup/status — not on plain `hermes chat`. Resolution loads one adapter on lookup; full enumeration runs pending loaders only on paths that need every platform.
 
-Experimental connector-backed platforms use the generic relay adapter in `gateway/relay/` instead of a direct platform module. When `GATEWAY_RELAY_URL` or `gateway.relay_url` is configured, the gateway registers the `relay` platform, dials the connector over an outbound WebSocket, and receives `descriptor`, `inbound`, and `interrupt_inbound` frames on that same socket. The connector advertises a `CapabilityDescriptor`; Hasu can send normal outbound replies, token-less `follow_up` operations, and interrupt frames back through the relay. The source-grounded wire contract lives in [Relay ↔ Connector contract](relay-connector-contract.md).
+Experimental connector-backed platforms use the generic relay adapter in `gateway/relay/` instead of a direct platform module. When `GATEWAY_RELAY_URL` or `gateway.relay_url` is configured, the gateway registers the `relay` platform, dials the connector over an outbound WebSocket, and receives `descriptor`, `inbound`, and `interrupt_inbound` frames on that same socket. The connector advertises a `CapabilityDescriptor`; Haneka can send normal outbound replies, token-less `follow_up` operations, and interrupt frames back through the relay. The source-grounded wire contract lives in [Relay ↔ Connector contract](relay-connector-contract.md).
 
 Adapters implement a common interface:
 - `connect()` / `disconnect()` — lifecycle management
@@ -951,7 +956,7 @@ DM the bot can run it. Operators of shared gateways must set it.
 
 The handler returns its ack at once and drains `anon_auth.run_sign_in` on a **private single-worker
 executor** (`_login_executor`), never the shared 10-thread gateway pool — the token poll can last
-the code's full expiry, and a live worker in the shared pool makes shutdown skip the SessionDB
+the code's full expiry, and a live worker in the shared pool makes shutdown skip the session store's
 close/checkpoint. One attempt per process, stamped with the identity that started it: the same
 identity's second `/login` cancels the first (the loser ends with the cancelled copy pushed into its
 own chat); a different identity is refused. `task.cancel()` cannot interrupt a blocking poll inside
@@ -978,7 +983,7 @@ With `gateway.multiplex_profiles: true` one process serves the default profile p
 | Shutdown | `gateway/run_shutdown.py::_finalize_session` |
 | Post-turn media delivery | `gateway/platforms/base.py::_media_delivery_scope` |
 | Cron tick | `cron/scheduler_provider.py::_profile_cron_scope(home)` (one ticker, profiles in sequence) |
-| Child processes (`hermes -p X` workers, relay turns, browser drivers) | `tools/environments/local.py::served_profile_child_env` |
+| Child processes (`hermes -p X` workers, relay turns, browser drivers) | `terminal_backends/local.py::served_profile_child_env` |
 | Background threads | `agent/memory_provider.py::spawn_context_thread` |
 
 Secret reads fail closed (`agent.secret_scope.get_secret` raises `UnscopedSecretError`) only after `set_multiplex_active(True)`, which the gateway, cron, `gateway migrate` and the Desktop/dashboard `serve` backend set. Adapter YAML never reaches `os.environ` under multiplex: `gateway/platforms/_shared.py::apply_yaml_bridge` seeds `PlatformConfig.extra` and skips the environ write under a secondary's scope; gates read through `platform_gate_env`. Shared-ingress platforms (WhatsApp bridge, Relay) run on the default profile only; a secondary that enables one is logged once and stamped into runtime status (`run_adapters.py::_note_unserved_secondary_platform`). Per-profile isolation as the user sees it: [Multi-profile gateways § What is isolated per profile](../user-guide/multi-profile-gateways.md#what-is-isolated-per-profile).

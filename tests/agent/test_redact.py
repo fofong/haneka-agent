@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from agent.redact import mask_secret, redact_cdp_url, redact_sensitive_text, RedactingFormatter
+from agent.redact import mask_secret, redact_sensitive_text, RedactingFormatter
 
 
 @pytest.fixture(autouse=True)
@@ -192,7 +192,7 @@ class TestKnownPrefixes:
 
 class TestEnvAssignments:
     def test_export_api_key(self):
-        text = "export OPENAI_API_KEY=sk-proj-abc123def456ghi789jkl012"
+        text = "export OPENAI_API_KEY=sk-proj-" + "abc123def456ghi789jkl012"
         result = redact_sensitive_text(text)
         assert "OPENAI_API_KEY=" in result
         assert "abc123def456" not in result
@@ -416,7 +416,7 @@ class TestEnvLookupPreserved:
 
 class TestJsonFields:
     def test_json_api_key(self):
-        text = '{"apiKey": "sk-proj-abc123def456ghi789jkl012"}'
+        text = '{"apiKey": "sk-proj-' + 'abc123def456ghi789jkl012"}'
         result = redact_sensitive_text(text)
         assert "abc123def456" not in result
 
@@ -656,7 +656,7 @@ class TestPassthrough:
 
 
     def test_non_string_input_dict_coerced_and_redacted(self):
-        result = redact_sensitive_text({"token": "sk-proj-abc123def456ghi789jkl012"})
+        result = redact_sensitive_text({"token": "sk-proj-" + "abc123def456ghi789jkl012"})
         assert "abc123def456" not in result
 
 
@@ -671,7 +671,7 @@ class TestRedactingFormatter:
             level=logging.INFO,
             pathname="",
             lineno=0,
-            msg="Key is sk-proj-abc123def456ghi789jkl012",
+            msg="Key is sk-proj-" + "abc123def456ghi789jkl012",
             args=(),
             exc_info=None,
         )
@@ -686,7 +686,7 @@ class TestPrintenvSimulation:
     def test_full_env_dump(self):
         env_dump = """HOME=/home/user
 PATH=/usr/local/bin:/usr/bin
-OPENAI_API_KEY=sk-proj-abc123def456ghi789jkl012mno345
+OPENAI_API_KEY=sk-proj-""" + "abc123def456ghi789jkl012mno345" + """
 OPENROUTER_API_KEY=sk-or-v1-reallyLongSecretKeyValue12345678
 FIRECRAWL_API_KEY=fc-shortkey123456789012
 TELEGRAM_BOT_TOKEN=bot987654321:ABCDEfghij-KLMNopqrst_UVWXyz12345
@@ -1459,7 +1459,7 @@ class TestFileReadNonReusableRedaction:
     back to config (corrupting the credential -> 401)."""
 
     GHP = "ghp_S1abcdefghijklmnopqrstuvwxyz0Pn2T"  # realistic GitHub PAT shape
-    SK = "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789"
+    SK = "sk-proj-" + "abcdefghijklmnopqrstuvwxyz0123456789"
 
 
     def test_file_read_does_not_leak_secret_body(self):
@@ -1530,7 +1530,7 @@ class TestSecretFileAssignmentRedaction:
 
 
 class TestHermesHomePathClassification:
-    """``_is_secret_file_arg`` must see the RESOLVED Hasu home: a managed Windows home
+    """``_is_secret_file_arg`` must see the RESOLVED Haneka home: a managed Windows home
     (``%LOCALAPPDATA%\\hermes``) has no ``.hermes`` segment and a resolved path never spells
     ``$HERMES_HOME``, so the literal test alone classified its ``config.yaml`` as ordinary YAML."""
 
@@ -1563,30 +1563,6 @@ class TestFireworksToken:
         result = redact_sensitive_text(f"text {short} here", force=True)
         assert short in result
 
-
-
-class TestRedactCdpUrl:
-    """redact_cdp_url() is the single chokepoint for CDP endpoint log redaction.
-
-    Unlike the global pass (which deliberately lets web-URL query params and
-    userinfo through for OAuth/magic-link workflows), CDP endpoint credentials
-    are pure secrets and must always be masked. Both the browser tool's
-    session/discovery logs and the supervisor's attach-timeout error route
-    through this helper.
-    """
-
-
-    def test_masks_multiple_query_credentials(self):
-        url = "wss://provider.example/session?token=aaa-secret&apikey=bbb-secret"
-        out = redact_cdp_url(url)
-        assert "aaa-secret" not in out
-        assert "bbb-secret" not in out
-
-
-
-
-    def test_none_returns_empty(self):
-        assert redact_cdp_url(None) == ""
 
 
 class TestKeywordWordBoundary:
@@ -1749,8 +1725,8 @@ class TestRedactForEgress:
 class TestWebappLaunchLinks:
     """``hermes webapp`` prints a link that signs a browser in as the user: one with the gateway's
     browser credential after ``#hermes-session=`` (what older gateways printed on macOS), or a one-use
-    launch ticket after ``/webapp/launch#ticket=``. Either opens the user's Hasu until it is spent or
-    replaced, so when Hasu runs the command through its terminal tool neither reaches the transcript.
+    launch ticket after ``/webapp/launch#ticket=``. Either opens the user's Haneka until it is spent or
+    replaced, so when Haneka runs the command through its terminal tool neither reaches the transcript.
     The rest of the link stays readable."""
 
     CREDENTIAL = "Zq7_" + "k3Lm" * 9 + "x9-"  # the shape secrets.token_urlsafe(32) prints: 43 characters

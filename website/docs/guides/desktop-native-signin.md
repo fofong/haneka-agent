@@ -1,12 +1,12 @@
 ---
 sidebar_position: 18
 title: "Desktop Native Sign-In (RFC 8252)"
-description: "How the Hasu Desktop app signs in to a gated gateway using your system browser and PKCE — no embedded webview, no session cookies"
+description: "How the Haneka Desktop app signs in to a gated gateway using your system browser and PKCE — no embedded webview, no session cookies"
 ---
 
 # Desktop Native Sign-In (RFC 8252)
 
-When the Hasu Desktop app connects to a **gated gateway** (a hosted or
+When the Haneka Desktop app connects to a **gated gateway** (a hosted or
 self-hosted dashboard that sits behind an OAuth provider), it can sign in two
 ways:
 
@@ -33,7 +33,7 @@ and the app relies on reading a session cookie out of a private webview. RFC
 all of that: **do the authorization in the system browser and hand the app its
 own tokens.**
 
-For Hasu specifically, native sign-in means:
+For Haneka specifically, native sign-in means:
 
 - **No embedded webview.** The authorization happens in Safari / Chrome /
   Firefox / Edge — whatever you use — with your logins, extensions, and
@@ -77,13 +77,14 @@ an `auth_flows` array:
 
 | `auth_flows` value | Meaning |
 |--------------------|---------|
-| `["cookie", "native_pkce"]` | Gateway supports native sign-in → the app uses it |
+| `["cookie", "native_pkce"]` | Gateway supports native sign-in → the app uses it when at least one advertised provider is not password-only |
 | `["cookie"]` | Gateway supports only the legacy flow → the app uses the embedded webview |
 | *(field absent)* | Older gateway → the app uses the embedded webview |
 
 If native sign-in is advertised but fails for a local reason — e.g. a security
 tool blocks the loopback listener, or you close the browser tab — the app
-**falls back to the embedded flow automatically** so you can still sign in.
+reports the error instead of opening a second, embedded sign-in window; one
+sign-in click opens at most one window.
 
 ## Token lifecycle
 
@@ -105,11 +106,20 @@ interactive session provider registered. No configuration is required — the
 `/auth/native/*` routes and the `auth_flows` advertisement are part of the
 dashboard-auth subsystem. OAuth providers (e.g. the bundled **Nous** provider)
 broker the upstream IDP redirect; password providers (e.g. the bundled
-**basic-auth** plugin) land the system browser on the gateway's `/login`
-credential form instead — which is what lets OS password managers (macOS
-Passwords, etc.) autofill the form, something no embedded desktop webview can
-offer. Token-only credentials (e.g. drain) are not interactive sign-ins and do
+**basic-auth** plugin) can land a native client's system browser on the
+gateway's `/login` credential form instead, where OS password managers (macOS
+Passwords, etc.) can autofill it. Haneka Agent Desktop itself currently chooses its
+embedded login window when every advertised provider is password-only (see
+below). Token-only credentials (e.g. drain) are not interactive sign-ins and do
 not advertise `native_pkce`.
+
+From the desktop app, the sign-in button on a Remote gateway form
+(**Sign in with `<provider>`**, or the generic **Sign in** on a password-only
+gateway) picks the flow by capability probe: a gateway that advertises
+`native_pkce` **and** offers a non-password provider runs this system-browser
+PKCE flow, while for a password-only backend Desktop chooses its embedded login
+window rendering the same `/login` form. See [Connecting to a remote
+backend](../user-guide/desktop.md#connecting-to-a-remote-backend).
 
 The relevant endpoints (all public, pre-auth bootstrap, same as the existing
 `/auth/*` OAuth routes):
@@ -122,4 +132,4 @@ The relevant endpoints (all public, pre-auth bootstrap, same as the existing
 
 - [OAuth over SSH / Remote Hosts](./oauth-over-ssh.md) — the loopback-callback
   pattern for provider/MCP OAuth on remote machines.
-- [Run Hasu with Nous Portal](./run-hermes-with-nous-portal.md)
+- [Run Haneka with Nous Portal](./run-hermes-with-nous-portal.md)

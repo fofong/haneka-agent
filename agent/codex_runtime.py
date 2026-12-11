@@ -16,7 +16,9 @@ from types import SimpleNamespace
 from typing import Any, Callable, Dict, List
 
 from agent.display import redact_tool_args_for_display
+from agent.reasoning_summaries import redact_reasoning_fields
 from agent.redact import redact_sensitive_text
+from agent.redact_phone_policy import redact_assistant_reply
 from agent.stream_single_writer import claim_stream_writer, stream_writer_is_current
 from agent.transports.hermes_tools_mcp_server import HERMES_TOOLS_MCP_SERVER_NAME
 from agent.sdk_transform_bypass import bypass_sdk_request_transform
@@ -90,8 +92,8 @@ def _prune_zero_event_retry_payload(api_kwargs: dict, attempt: int, attempts: in
     policy -- bounded preview + recoverable ``<persisted-output>`` reference -- and ONE log line
     records the size delta. When nothing is prunable the resend is logged as unchanged. The
     caller's kwargs are never mutated; only the retried wire payload changes."""
-    from tools.budget_config import DEFAULT_BUDGET
-    from tools.tool_result_storage import maybe_persist_tool_result
+    from tools.results import DEFAULT_BUDGET
+    from tools.results import maybe_persist_tool_result
 
     items = api_kwargs.get("input")
     if not isinstance(items, list):
@@ -135,22 +137,22 @@ def _coerce_usage_int(value: Any) -> int:
 
 
 def _queue_token_counts(agent, fail_msg: str, *fail_extra: Any, counts: Callable[[], dict]) -> None:
-    """Enqueue per-call accounting for the SessionDB background writer. ``counts`` is built
+    """Enqueue per-call accounting for the session store's usage writer. ``counts`` is built
     lazily inside the guarded try so a stub agent without a session DB is never touched."""
     if not (agent._session_db and agent.session_id):
         return
     try:
         if not agent._session_db_created:
             agent._ensure_db_session()
-        from agent.turn_usage import _agent_session_source
-        agent._session_db.queue_token_counts(agent.session_id, source=_agent_session_source(agent), **counts())
+        from agent.turn_usage import queue_usage
+        queue_usage(agent, **counts())
     except Exception as exc:
         logger.debug(fail_msg, agent.session_id, *fail_extra, exc)
 
 
 def _record_codex_app_server_usage(agent, turn, messages=None) -> dict[str, Any]:
-    """Translate Codex app-server token usage into Hasu accounting. Prompt bucket = uncached + cached
-    input (the protocol exposes no cache-write tokens); a turn with no usage still counts as one API call.
+    """Translate Codex app-server token usage into Haneka Agent accounting. Prompt bucket = uncached + cached
+    + cache-write input; a turn with no usage still counts as one API call.
     ``messages`` (the transcript mirror) lets real usage anchor the next preflight: this runtime bypasses
     the main loop's capture, and the mirror is never compacted natively, so without an anchor the rough
     estimate grows monotonically and hermes-mode fires thread compaction on tiny threads (#100381)."""
@@ -173,11 +175,14 @@ def _record_codex_app_server_usage(agent, turn, messages=None) -> dict[str, Any]
     # ``inputTokens`` is INCLUSIVE of ``cachedInputTokens`` (same contract as the Responses API, see
     # normalize_usage's codex_responses branch); CanonicalUsage.prompt_tokens re-adds cache_read on top of
     # input_tokens, so the canonical input bucket must be the UNCACHED remainder or cached tokens count twice.
+    # ``cacheWriteInputTokens`` (codex-rs TokenUsageBreakdown, from Responses
+    # ``input_tokens_details.cache_write_tokens``) is inside ``inputTokens`` too; older servers omit it (0).
     cache_read_tokens = _coerce_usage_int(usage.get("cachedInputTokens"))
+    cache_write_tokens = _coerce_usage_int(usage.get("cacheWriteInputTokens"))
     canonical_usage = CanonicalUsage(
-        input_tokens=max(0, _coerce_usage_int(usage.get("inputTokens")) - cache_read_tokens),
+        input_tokens=max(0, _coerce_usage_int(usage.get("inputTokens")) - cache_read_tokens - cache_write_tokens),
         output_tokens=_coerce_usage_int(usage.get("outputTokens")),
-        cache_read_tokens=cache_read_tokens, cache_write_tokens=0,
+        cache_read_tokens=cache_read_tokens, cache_write_tokens=cache_write_tokens,
         reasoning_tokens=_coerce_usage_int(usage.get("reasoningOutputTokens")), raw_usage=usage,
     )
     prompt_tokens = canonical_usage.prompt_tokens
@@ -210,9 +215,14 @@ def _record_codex_app_server_usage(agent, turn, messages=None) -> dict[str, Any]
         agent.session_estimated_cost_usd += cost_usd
     agent.session_cost_status, agent.session_cost_source = cost_result.status, cost_result.source
     cost_fields = {"estimated_cost_usd": cost_usd, "cost_status": cost_result.status, "cost_source": cost_result.source}
+    # The app-server builds its own requests (cache options included), so Haneka Agent cannot know the
+    # window: an explicit unknown keeps an older window from outliving this cache activity.
+    from agent.prompt_cache_clock import record_unobserved_cache_response
+    from agent.turn_usage import cache_clock_column
+    clock = cache_clock_column(record_unobserved_cache_response(agent, canonical_usage, reason="codex_app_server"))
     _queue_token_counts(
         agent, "Codex app-server token persistence failed (session=%s, tokens=%d): %s", total_tokens,
-        counts=lambda: billing(**token_counts, **cost_fields,
+        counts=lambda: billing(**token_counts, **cost_fields, **clock,
                                billing_mode="subscription_included" if cost_result.status == "included" else None),
     )
     return {**usage_dict, "last_prompt_tokens": prompt_tokens, **cost_fields}
@@ -234,7 +244,7 @@ def _record_codex_app_server_compaction(agent, turn, *, approx_tokens: int | Non
     if compressor is not None:
         compressor.compression_count = getattr(compressor, "compression_count", 0) + 1
         compressor.last_compression_rough_tokens = approx_tokens or 0
-        # Codex owns this summary: a prior Hasu deterministic-fallback flag must not leak into it.
+        # Codex owns this summary: a prior Haneka Agent deterministic-fallback flag must not leak into it.
         record_boundary = getattr(type(compressor), "record_completed_compaction", None)
         if callable(record_boundary):
             record_boundary(compressor, used_fallback=False)
@@ -260,11 +270,11 @@ def _record_codex_app_server_compaction(agent, turn, *, approx_tokens: int | Non
     return True
 
 
-# --- Codex app-server → Hasu UI bridge -------------------------------------
-# The app-server bypasses the Hasu tool loop, so the bridge translates JSON-RPC notifications
+# --- Codex app-server → Haneka Agent UI bridge -------------------------------------
+# The app-server bypasses the Haneka Agent tool loop, so the bridge translates JSON-RPC notifications
 # into the callbacks the standard runtime fires (tool_progress_callback, _fire_stream_delta, ...).
 
-# Item types that project to a Hasu tool_call (keep in sync with agent/transports/codex_event_projector.py
+# Item types that project to a Haneka Agent tool_call (keep in sync with agent/transports/codex_event_projector.py
 # so UI names match recorded names). webSearch is codex's built-in tool; the projector records it under the same id.
 _CODEX_TOOL_ITEM_TYPES = frozenset({"commandExecution", "fileChange", "mcpToolCall", "dynamicToolCall", "webSearch"})
 # Text-delta notifications → the agent stream hook each one feeds. Single source for both the display
@@ -281,8 +291,8 @@ _CODEX_PROGRESS_DELTA_METHODS = frozenset(m for m, _ in _CODEX_TEXT_DELTA_METHOD
     "item/commandExecution/outputDelta", "item/fileChange/outputDelta",
 }
 _CODEX_PROGRESS_ITEM_TYPES = _CODEX_TOOL_ITEM_TYPES | {"agentMessage", "reasoning"}
-# Internal MCP server wrapping Hasu' native tools: its inner dispatch has no tool_progress_callback, so the
-# codex-level mcpToolCall IS the display event and the mcp.hermes-tools.* prefix is stripped (users see Hasu tools).
+# Internal MCP server wrapping Haneka Agent' native tools: its inner dispatch has no tool_progress_callback, so the
+# codex-level mcpToolCall IS the display event and the mcp.hermes-tools.* prefix is stripped (users see Haneka Agent tools).
 _STATIC_TOOL_NAMES = {"commandExecution": "exec_command", "fileChange": "apply_patch", "webSearch": "web_search"}
 _STABLE_ID_PREFIXES = {"commandExecution": "exec", "fileChange": "apply_patch"}
 _MCP_LIKE_ITEM_TYPES = {"mcpToolCall", "dynamicToolCall"}
@@ -301,7 +311,7 @@ def _item_changes(item: dict) -> list[dict]:
 
 
 def _codex_item_to_tool_name(item: dict) -> str:
-    """Synthetic Hasu tool name for a codex item (mirrors CodexEventProjector)."""
+    """Synthetic Haneka Agent tool name for a codex item (mirrors CodexEventProjector)."""
     item_type = item.get("type") or ""
     if item_type == "mcpToolCall":
         server, tool = item.get("server") or "mcp", item.get("tool") or "unknown"
@@ -348,7 +358,7 @@ def _codex_display_args(name: str, args: dict) -> dict:
     """Display-safe copy of a codex item's args for progress previews and tool cards.
 
     Native ``exec_command`` text gets the same forced secret redaction as the terminal tool's display
-    path; Hermes-tools MCP items carry the bare Hasu tool name, so the shared display redactor applies."""
+    path; Hermes-tools MCP items carry the bare Haneka Agent tool name, so the shared display redactor applies."""
     if name == "exec_command" and isinstance(args.get("command"), str):
         return {**args, "command": redact_sensitive_text(args["command"], force=True)}
     return redact_tool_args_for_display(name, args) or args
@@ -516,9 +526,9 @@ def _codex_developer_instructions(agent) -> str:
 
 
 # Durable codex thread binding: ``sessions.model_config.codex_thread_id`` (hermes_state), written after the
-# turn's projected rows were committed, read by the next AIAgent built for the same Hasu session so an
+# turn's projected rows were committed, read by the next AIAgent built for the same Haneka Agent session so an
 # API-server restart (or the per-request agents of /api/sessions/{id}/chat) resumes the model-side thread
-# instead of starting an empty one while Hasu' own transcript continues (#100531).
+# instead of starting an empty one while Haneka Agent' own transcript continues (#100531).
 _CODEX_THREAD_ID_KEY = "codex_thread_id"
 _CODEX_THREAD_RESUME_NOTICE = "Codex thread could not be resumed; starting a new one."
 
@@ -527,7 +537,10 @@ def _stored_codex_thread_id(agent) -> str | None:
     db, session_id = getattr(agent, "_session_db", None), getattr(agent, "session_id", None)
     if db is None or not session_id:
         return None
-    thread_id = db.get_session_model_config_value(session_id, _CODEX_THREAD_ID_KEY)
+    from agent.agent_init_session import agent_interface
+    store = agent_interface(agent)
+    getter = store.sessions.get_model_config_value if store is not None else db.get_session_model_config_value
+    thread_id = getter(session_id, _CODEX_THREAD_ID_KEY)
     return thread_id if isinstance(thread_id, str) and thread_id else None
 
 
@@ -536,7 +549,10 @@ def _store_codex_thread_id(agent, thread_id: str | None) -> None:
     db, session_id = getattr(agent, "_session_db", None), getattr(agent, "session_id", None)
     if db is None or not session_id:
         return
-    _call_guarded(db.patch_session_model_config, "codex thread id could not be stored on the session row",
+    from agent.agent_init_session import agent_interface
+    store = agent_interface(agent)
+    patcher = store.sessions.patch_model_config if store is not None else db.patch_session_model_config
+    _call_guarded(patcher, "codex thread id could not be stored on the session row",
                   args=(session_id, {_CODEX_THREAD_ID_KEY: thread_id}))
 
 
@@ -556,7 +572,7 @@ def _start_codex_thread(agent) -> str:
 
 def _codex_model_provider(agent) -> str | None:
     """codex's ``[model_providers.<id>]`` for a named custom provider (``providers.<name>``); None means codex's
-    own provider. Only the stable id is sent and codex resolves base_url/env_key itself, so Hasu' credential
+    own provider. Only the stable id is sent and codex resolves base_url/env_key itself, so Haneka Agent' credential
     never enters the JSON-RPC payload (#75186)."""
     if str(getattr(agent, "provider", "") or "").strip().lower() != "custom":
         return None
@@ -565,7 +581,7 @@ def _codex_model_provider(agent) -> str | None:
 
 
 def _codex_wire_model(agent, model_provider: str | None) -> str | None:
-    """The slug codex should run. ``-900k`` picker variants are Hasu-side aliases the backend rejects
+    """The slug codex should run. ``-900k`` picker variants are Hermes-side aliases the backend rejects
     ("not supported when using Codex with a ChatGPT account"); codex applies the catalog's extended window
     to the base slug itself. On codex's own provider the slug is bare (``openai/gpt-5.5`` -> ``gpt-5.5``),
     as for openai-codex; a named custom provider's model ids are its own and pass through."""
@@ -578,7 +594,7 @@ def _codex_wire_model(agent, model_provider: str | None) -> str | None:
 
 
 def _codex_turn_effort(agent, model: str | None) -> str | None:
-    """``turn/start.effort``: only an explicit Hasu reasoning setting overrides codex's own default, clamped
+    """``turn/start.effort``: only an explicit Haneka Agent reasoning setting overrides codex's own default, clamped
     to the route's vocabulary like the Responses path (a level the model lacks fails the turn with 400
     "Unsupported value"). ``ultra`` stays ``ultra`` where the model reaches ``max``: codex runs it as its
     harness mode. Disabled reasoning goes out as ``none`` where the route accepts it."""
@@ -605,7 +621,7 @@ def _codex_turn_effort(agent, model: str | None) -> str | None:
 
 
 def _codex_turn_service_tier(agent) -> str | None:
-    """``turn/start.serviceTier``: the tier Hasu' own Responses path would request this turn (a static
+    """``turn/start.serviceTier``: the tier Haneka Agent' own Responses path would request this turn (a static
     ``/fast`` tier pinned in request_overrides, or an open ``auto``/``cold`` window), in codex's words: the
     OpenAI ``priority`` tier is codex's ``fast``. A tier codex has no word for (``ultrafast``) is not sent."""
     from agent.fast_mode import CODEX_TIER_WORDS, effective_request_overrides
@@ -635,11 +651,11 @@ def _ensure_codex_session(agent, messages: list[dict[str, Any]] | None = None) -
     from agent.transports.codex_app_server_session import CodexAppServerSession, _ServerRequestRouting
     from hermes_cli.codex_runtime_switch import get_configured_codex_binary
     from hermes_cli.config import load_config
-    # Approval callback: Hasu' standard prompt flow when a CLI thread installed one. `hermes chat -q`, cron and
+    # Approval callback: Haneka Agent' standard prompt flow when a CLI thread installed one. `hermes chat -q`, cron and
     # unattended platforms can have one registered with nobody to answer it, so they get none and fail closed at once.
     approval_callback = None
     with suppress(Exception):
-        from tools.approval_context import _no_user_can_answer
+        from approval.context import _no_user_can_answer
         from tools.terminal_tool import _get_approval_callback
         if not _no_user_can_answer():
             approval_callback = _get_approval_callback()
@@ -647,16 +663,16 @@ def _ensure_codex_session(agent, messages: list[dict[str, Any]] | None = None) -
     # explicit approval bypass (approvals.mode: off, /yolo, --yolo, HERMES_YOLO_MODE) hands policy to codex's sandbox.
     auto_approve_requests = False
     try:
-        from tools.approval import is_approval_bypass_active
+        from approval.gate import is_approval_bypass_active
         auto_approve_requests = is_approval_bypass_active()
     except Exception:
         logger.debug("codex app-server: approval-bypass lookup failed; keeping fail-closed default", exc_info=True)
     # Bridge codex JSON-RPC notifications (item/started, item/completed, item/agentMessage/delta, ...) into
-    # Hasu' gateway UI callbacks (tool_progress_callback, _fire_stream_delta,
+    # Haneka Agent' gateway UI callbacks (tool_progress_callback, _fire_stream_delta,
     # _emit_interim_assistant_message). Without this, Discord/Telegram users see no live tool-progress or
     # interim commentary while codex_app_server is running — only the final answer (#33200). Supersedes the
     # narrower item/started-only bridge from #38835.
-    # Hasu owns the prompt: the same composition the standard loop sends as its system message
+    # Haneka Agent owns the prompt: the same composition the standard loop sends as its system message
     # (cached per-session prompt + ephemeral additions such as channel overrides) rides along ONCE per
     # thread as developerInstructions. A retired/recreated session re-sends the current composition.
     # A thread started from scratch (no resumable codex thread) also receives the session's prior turns
@@ -666,7 +682,7 @@ def _ensure_codex_session(agent, messages: list[dict[str, Any]] | None = None) -
     agent._codex_session_model_provider = model_provider
     from agent.codex_runtime_history_seed import render_history_seed
     history_seed = render_history_seed(messages) or None
-    # The model always rides along: codex's home is shared, while the Hasu model is per profile/session,
+    # The model always rides along: codex's home is shared, while the Haneka Agent model is per profile/session,
     # so omitting it ran codex's own default instead of the selection.
     agent._codex_session = CodexAppServerSession(
         cwd=getattr(agent, "session_cwd", None) or str(resolve_agent_cwd()), approval_callback=approval_callback,
@@ -677,6 +693,19 @@ def _ensure_codex_session(agent, messages: list[dict[str, Any]] | None = None) -
         model=_codex_wire_model(agent, model_provider), model_provider=model_provider,
         resume_thread_id=resume_thread_id, history_seed=history_seed,
     )
+
+
+def _redact_projected_assistant_row(message: dict[str, Any]) -> None:
+    """Storage-boundary scrub of one projected assistant row, as ``build_assistant_message`` does on the
+    chat path (#43666): ``content`` and the unsigned ``reasoning`` copy are masked in place (no-op with
+    ``security.redact_secrets`` off). Runs after ``_transform_codex_reply``, which finds the final row by
+    its raw text. Tool-call arguments stay verbatim (#43083)."""
+    if message.get("role") != "assistant":
+        return
+    content = message.get("content")
+    if isinstance(content, str) and content:
+        message["content"] = redact_assistant_reply(content)
+    redact_reasoning_fields(message)
 
 
 def _persist_projected_messages(agent, turn, messages: list[dict[str, Any]]) -> bool:
@@ -698,6 +727,7 @@ def _persist_projected_messages(agent, turn, messages: list[dict[str, Any]]) -> 
             and first.get("content") == submitted_user_text):
         projected_messages = projected_messages[1:]
     for projected_message in projected_messages:
+        _redact_projected_assistant_row(projected_message)
         append_message(messages, projected_message)
     if getattr(agent, "_session_db", None) is None:
         return False
@@ -785,7 +815,7 @@ def run_codex_app_server_turn(agent, *, user_message: str, original_user_message
         _close_codex_session(agent)
         return _turn_result(
             _consume_user_interrupt(agent), messages, api_calls=0, completed=False, error=str(exc),
-            final_response=f"Codex app-server turn failed: {exc}. Fall back to default runtime with `/codex-runtime auto`.",
+            final_response=f"Codex app-server turn failed: {exc}. Fall back to default runtime with `/model --runtime auto`.",
         )
     interrupt = _consume_user_interrupt(agent, turn.interrupted)
     # Wedged client (turn deadline blown, OAuth refresh died, subprocess exited): retire it. Post-tool

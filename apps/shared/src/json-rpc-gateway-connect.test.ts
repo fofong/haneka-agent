@@ -13,7 +13,7 @@ class StuckSocket extends EventTarget {
   }
 }
 
-const connectErrorMessage = 'Could not connect to Hasu gateway'
+const connectErrorMessage = 'Could not connect to Haneka gateway'
 
 const rejection = (pending: Promise<void>): Promise<Error> =>
   pending.then(

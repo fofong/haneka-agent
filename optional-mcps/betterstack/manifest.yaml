@@ -7,10 +7,10 @@ connector_slug: better_stack_mcp
 description: 'Better Stack: logs, uptime monitors, incidents, and status pages.'
 source: https://betterstack.com/docs/getting-started/integrations/mcp/
 
-# Official vendor-hosted remote MCP (URL-only — Hasu never spawns a local
+# Official vendor-hosted remote MCP (URL-only — Hermes never spawns a local
 # process for this entry). Native OAuth 2.1 + Dynamic Client Registration
 # (verified live: RFC 9728 protected-resource metadata -> AS metadata with
-# registration_endpoint); Hasu's MCP client + mcp_oauth_manager handle
+# registration_endpoint); Hermes's MCP client + tools.mcp.oauth_manager handle
 # discovery, PKCE, token exchange, and refresh.
 transport:
   type: http
@@ -52,12 +52,12 @@ suggest:
     - betterstack.com
 
 post_install: |
-  On first connection Hasu opens a browser to authorize with
+  On first connection Hermes opens a browser to authorize with
   Better Stack (or run `hermes mcp login betterstack`). Approve access,
   then restart the session so tools load.
 
   Heads-up: this server exposes a LARGE tool surface (~106 tools as of
-  Aug 2026). Hasu applies a curated exclude list automatically at install
+  Aug 2026). Hermes applies a curated exclude list automatically at install
   (docs search, instruction pseudo-tools, the raw-SQL query hatch, cloud
   credential minting, and team-membership tools); everything else stays
   enabled. Review or change the selection any time with:

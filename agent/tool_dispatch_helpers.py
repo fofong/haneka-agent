@@ -13,16 +13,20 @@ import json
 import logging
 import os
 import re
+import shlex
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from agent.compression_marker import _COMPRESSION_MARKER_ARTIFACT_RE
 from agent.message_metadata import stamp_message_timestamp
-from agent.tool_result_classification import (
+from agent.redact_secret_sources import redact_secret_source_values
+from tools.patch_parser import PatchShape, patch_shape
+from tools.results import (
     FILE_MUTATING_TOOL_NAMES as _FILE_MUTATING_TOOLS,
     tool_may_have_side_effect,
 )
-from tools.threat_patterns import scan_for_threats
+from approval.threat_patterns import scan_for_threats
+from session_rules.turns import _is_multimodal_tool_result, _is_text_part, _multimodal_text_summary
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +75,7 @@ def _context_pruned_argument_paths(tool_name: str, args: Any) -> list[str]:
 
     A minted marker is identified by its prefix plus the first rendered numeric
     count. This catches a marker cut short before its fixed sentence while still
-    letting Hasu edit source/docs that mention the bare prefix or template.
+    letting Haneka edit source/docs that mention the bare prefix or template.
     Unknown/plugin/MCP tools stay effect-capable by default; known read-only
     tools may inspect or quote compressed history.
     """
@@ -104,6 +108,110 @@ def _is_destructive_command(cmd: str) -> bool:
     return bool(cmd) and bool(_DESTRUCTIVE_PATTERNS.search(cmd) or _REDIRECT_OVERWRITE.search(cmd))
 
 
+# ── Read-only terminal parallel admission ─────────────────────────────────────
+# The terminal tool shares per-session cwd/env state, so the whole tool was a
+# sequential barrier. A command that provably mutates neither shell state nor the
+# filesystem can run concurrently with the other parallel-safe calls: every
+# top-level segment must begin with a read-only binary from the allowlist below,
+# with no output redirects, substitutions, background operators or multi-line
+# scripts. Anything the heuristic cannot prove read-only stays a barrier
+# (fail-closed).
+_TERMINAL_READONLY_COMMANDS = frozenset({
+    # inert / timing / identity
+    "true", "false", "sleep", "echo", "printf", "date", "pwd", "whoami", "id",
+    "hostname", "uname", "uptime", "printenv",
+    # filesystem reads
+    "ls", "cat", "head", "tail", "wc", "grep", "rg", "find", "du", "df", "stat",
+    "file", "which", "whereis", "basename", "dirname", "realpath", "readlink",
+    "diff", "cmp", "shasum", "sha256sum", "md5", "md5sum", "cksum", "base64",
+    # text filters (stdout only)
+    "sort", "uniq", "cut", "tr", "sed",
+    # process / system introspection
+    "ps", "pgrep", "sysctl", "type",
+})
+
+# Read-only only under certain flags: reject the write/exec-capable ones.
+_TERMINAL_READONLY_FLAG_BANS: dict[str, Any] = {
+    "sed": re.compile(r"^-[a-zA-Z]*i"),   # -i edits in place
+    "sort": re.compile(r"^-o"),           # -o writes a file
+    "base64": re.compile(r"^-o"),         # BSD base64 -o writes a file
+    "sysctl": re.compile(r"^-w"),         # -w writes kernel state
+    "date": re.compile(r"^-s"),           # -s sets the clock
+    "find": frozenset({"-exec", "-execdir", "-ok", "-okdir", "-delete",
+                       "-fprint", "-fprint0", "-fls", "-fprintf"}),
+    "rg": frozenset({"--pre", "--hostname-bin"}),
+}
+# `hostname <name>` sets the hostname on some systems; only the bare form is safe.
+_TERMINAL_BARE_ONLY_COMMANDS = frozenset({"hostname"})
+_TERMINAL_BATCH_OPERATORS = frozenset({"&&", "||", ";", "|", "&"})
+
+
+def _terminal_command_is_readonly(command: Any) -> bool:
+    """Conservatively prove a shell command read-only for parallel admission.
+
+    Splits top-level segments on ``&&``, ``||``, ``;``, ``|``, ``&``; each segment's
+    head must be a bare allowlisted read-only binary (no path, no assignment prefix)
+    without write/exec-enabling flags. Output redirects, command/process substitution,
+    heredocs, multi-line scripts and unparseable quoting all return False (the call
+    stays a sequential barrier).
+    """
+    if not isinstance(command, str) or not command.strip():
+        return False
+    raw = command.strip()
+    if "\n" in raw or "`" in raw or "$(" in raw or "<(" in raw or ">(" in raw:
+        return False
+    try:
+        tokens = shlex.split(raw, posix=True)
+    except ValueError:
+        return False
+    segments: list[list[str]] = [[]]
+    for tok in tokens:
+        if tok in _TERMINAL_BATCH_OPERATORS:
+            segments.append([])
+            continue
+        if ">" in tok or tok in {"<", "<<", "<<<"}:
+            return False
+        segments[-1].append(tok)
+    for seg in segments:
+        if not seg:
+            return False
+        head = seg[0]
+        if "/" in head or "=" in head:
+            return False
+        if head not in _TERMINAL_READONLY_COMMANDS:
+            return False
+        if head in _TERMINAL_BARE_ONLY_COMMANDS and len(seg) > 1:
+            return False
+        bans = _TERMINAL_READONLY_FLAG_BANS.get(head)
+        if bans is None:
+            continue
+        for tok in seg[1:]:
+            if isinstance(bans, frozenset):
+                if tok.split("=", 1)[0] in bans:
+                    return False
+            elif bans.match(tok):
+                return False
+    return True
+
+
+def _terminal_parallel_reads_enabled() -> bool:
+    """Config gate ``tools.terminal_parallel_reads`` (default on); set false to restore
+    the all-terminal sequential barrier."""
+    try:
+        from hermes_cli.config import load_config
+
+        cfg = load_config() or {}
+        tools_cfg = cfg.get("tools") if isinstance(cfg, dict) else None
+        value = tools_cfg.get("terminal_parallel_reads") if isinstance(tools_cfg, dict) else None
+    except Exception:
+        return True
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() not in {"false", "0", "off", "no"}
+    return True
+
+
 def _extend_tool_timeout(tool_name: str, default: float | None) -> float | None:
     """A registered transport budget must not be cut short by the generic executor."""
     from tools.registry import registry
@@ -124,7 +232,7 @@ def _requires_extended_tool_deadline(tool_name: str) -> bool:
 def _is_mcp_tool_parallel_safe(tool_name: str) -> bool:
     """Whether an MCP tool's server opted into parallel calls; False if MCP is unavailable."""
     try:
-        from tools.mcp_tool_discovery import is_mcp_tool_parallel_safe
+        from tools.mcp.discovery import is_mcp_tool_parallel_safe
         return is_mcp_tool_parallel_safe(tool_name)
     except Exception:
         return False
@@ -149,7 +257,7 @@ def _peel_bridge_call(tool_name: str, function_args: dict) -> tuple[str, dict]:
     bridge call stays a sequential barrier and fails at dispatch as before.
     """
     try:
-        from tools.tool_search import (
+        from tools.deferral import (
             CONNECTOR_BATCH_SENTINEL,
             TOOL_CALL_NAME,
             is_connector_name,
@@ -200,6 +308,19 @@ def _batch_admission(tool_call, execution_cwd: Optional[Path]) -> tuple[str, lis
 
     name, args = _peel_bridge_call(tool_name, function_args)
     if name in _NEVER_PARALLEL_TOOLS or _requires_extended_tool_deadline(name):
+        return None
+    if name == "terminal":
+        if (
+            _terminal_parallel_reads_enabled()
+            and not args.get("background")
+            and not args.get("pty")
+            and not args.get("workdir")
+            and _terminal_command_is_readonly(args.get("command"))
+        ):
+            # Whole-filesystem reader reservation: overlaps every writer path, so a
+            # batched write_file/patch/destructive terminal never shares a run with
+            # it; reader↔reader overlap stays parallel.
+            return "terminal", [Path("/")], False
         return None
     if name in _PATH_SCOPED_TOOLS:
         scoped = _extract_parallel_scope_paths(name, args, execution_cwd=execution_cwd)
@@ -286,7 +407,7 @@ def _extract_parallel_scope_paths(
     if tool_name not in _PATH_SCOPED_TOOLS:
         return []
 
-    if tool_name == "patch" and (function_args.get("mode") or "replace") == "patch":
+    if tool_name == "patch" and patch_shape(function_args) is PatchShape.V4A:
         raw_paths = _extract_file_mutation_targets(tool_name, function_args)
     else:
         raw_path = function_args.get("path")
@@ -316,30 +437,6 @@ def _paths_overlap(left: Path, right: Path) -> bool:
     return left_parts[:common_len] == right_parts[:common_len]
 
 
-def _is_multimodal_tool_result(value: Any) -> bool:
-    """True for the multimodal envelope: dict with ``_multimodal=True`` and a ``content`` list."""
-    return isinstance(value, dict) and value.get("_multimodal") is True and isinstance(value.get("content"), list)
-
-
-def _is_text_part(p: Any) -> bool:
-    return isinstance(p, dict) and p.get("type") == "text"
-
-
-def _multimodal_text_summary(value: Any) -> str:
-    """Plain-text view of a tool result (logging, previews, string-only providers)."""
-    if isinstance(value, str):
-        return value
-    if _is_multimodal_tool_result(value):
-        if value.get("text_summary"):
-            return str(value["text_summary"])
-        parts = [str(p.get("text", "")) for p in value.get("content") or [] if _is_text_part(p)]
-        return "\n".join(parts) if parts else "[multimodal tool result]"
-    try:
-        return json.dumps(value, default=str)
-    except Exception:
-        return str(value)
-
-
 def _append_subdir_hint_to_multimodal(value: dict[str, Any], hint: str) -> None:
     """Append a subdir hint to the envelope's first text part (and ``text_summary``) in place."""
     if not _is_multimodal_tool_result(value):
@@ -363,19 +460,17 @@ _V4A_MOVE_HEADER = re.compile(r'^\*\*\*\s*Move\s+File:\s*(.+?)\s*->\s*(.+)$', re
 
 
 def _extract_file_mutation_targets(tool_name: str, args: dict[str, Any]) -> list[str]:
-    """File paths a ``write_file`` / ``patch`` call targets: ``args["path"]`` in replace mode,
-    every ``*** Update/Add/Delete/Move File:`` header in V4A patch mode."""
+    """File paths a ``write_file`` / ``patch`` call targets: ``args["path"]`` for a write or a
+    find-and-replace, every ``*** Update/Add/Delete/Move File:`` header in a V4A patch."""
     if tool_name not in _FILE_MUTATING_TOOLS:
         return []
-    mode = "replace" if tool_name == "write_file" else (args.get("mode") or "replace")
-    if mode == "replace":
+    shape = PatchShape.REPLACE if tool_name == "write_file" else patch_shape(args)
+    if shape is PatchShape.REPLACE:
         p = args.get("path")
         return [str(p)] if p else []
-    if mode != "patch":
+    if shape is None:
         return []
-    body = args.get("patch") or ""
-    if not isinstance(body, str) or not body:
-        return []
+    body = args["patch"]
     paths = [m.group(1).strip() for m in _V4A_FILE_HEADER.finditer(body)]
     for m in _V4A_MOVE_HEADER.finditer(body):
         paths.extend((m.group(1).strip(), m.group(2).strip()))
@@ -438,6 +533,17 @@ def _trajectory_normalize_msg(msg: dict[str, Any]) -> dict[str, Any]:
     return msg
 
 
+def _redact_secret_source_content(content: Any) -> Any:
+    """Scrub applied secret-source values from a result's text before it becomes provider context:
+    not every tool runs its output through ``redact_sensitive_text`` (MCP, web, plugin tools)."""
+    if isinstance(content, str):
+        return redact_secret_source_values(content)
+    if isinstance(content, list):
+        return [{**item, "text": redact_secret_source_values(item["text"])} if _is_text_item(item) else item
+                for item in content]
+    return content
+
+
 def _normalize_tool_call_id(tool_call_id: Any) -> Any:
     """Normalize a composite bridge id to its canonical call-id half."""
     if isinstance(tool_call_id, str) and "|" in tool_call_id:
@@ -460,6 +566,7 @@ def make_tool_result_message(
     tool_call_id = _normalize_tool_call_id(tool_call_id)
     # Elision notice is appended to the RAW content first, THEN wrapped, so it sits inside
     # the untrusted block next to the data it describes — once, at construction (cache-safe).
+    content = _redact_secret_source_content(content)
     wrapped = _maybe_wrap_untrusted(name, _maybe_append_elision_notice(name, content))
     message = stamp_message_timestamp({
         "role": "tool",
@@ -606,6 +713,7 @@ __all__ = [
     "_PATH_SCOPED_TOOLS",
     "_PATH_SCOPED_WRITERS",
     "_REDIRECT_OVERWRITE",
+    "_TERMINAL_READONLY_COMMANDS",
     "_append_subdir_hint_to_multimodal",
     "_canonical_path",
     "_context_pruned_argument_paths",
@@ -616,12 +724,12 @@ __all__ = [
     "_extract_parallel_scope_path",
     "_extract_parallel_scope_paths",
     "_is_destructive_command",
-    "_is_multimodal_tool_result",
     "_maybe_append_elision_notice",
-    "_multimodal_text_summary",
     "_paths_overlap",
     "_plan_tool_batch_segments",
     "_should_parallelize_tool_batch",
+    "_terminal_command_is_readonly",
+    "_terminal_parallel_reads_enabled",
     "_trajectory_normalize_msg",
     "make_tool_result_message",
 ]

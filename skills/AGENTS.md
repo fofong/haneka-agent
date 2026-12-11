@@ -29,9 +29,9 @@ Every new or modernised skill — bundled, optional, or contributed — meets al
    and dilute attention when many skills load. State the capability, not the implementation; no
    marketing words ("powerful", "comprehensive", "seamless", "advanced"); don't repeat the name or
    the category name (the skill index already prints the category above the skill). 60 is the width
-   the index shows (`SKILL_PROMPT_DESC_LIMIT`); `skill_manage` rejects a new or changed description
-   over it.
-2. **Prose references native Hasu tools or the MCP servers the skill expects, in backticks**
+   the index shows by default (`SKILL_PROMPT_DESC_LIMIT`); a user's `skills.index_desc_limit` widens
+   their own index and `skill_manage` budget, never this standard.
+2. **Prose references native Haneka Agent tools or the MCP servers the skill expects, in backticks**
    (`terminal`, `web_extract`, `read_file`, `patch`, `search_files`, `vision_analyze`,
    `browser_exec`, `delegate_task`). Never name shell utilities the agent has wrapped: `grep` →
    `search_files`, `cat`/`head`/`tail` → `read_file`, `sed`/`awk` → `patch`, `find`/`ls` →
@@ -44,7 +44,7 @@ Every new or modernised skill — bundled, optional, or contributed — meets al
    first (`tempfile.gettempdir`, `pathlib.Path`, `psutil.pid_exists`, Python filtering instead of
    `grep`); gate narrower only when the dependency is genuinely platform-bound.
 4. **`author` credits the human first.** External contributor's real name + GitHub handle first,
-   "Hasu agent" second. A commit authored as "Hasu agent" (they drafted with Hasu) is replaced
+   "Haneka Agent" second. A commit authored as "Haneka Agent" (they drafted with Haneka Agent) is replaced
    with the human's name — credit the human, not the tool.
 5. **Modern section order:** `# <Skill> Skill`, 2–3 sentence intro (what it does and doesn't),
    `## When to Use`, `## Prerequisites`, `## How to Run`, `## Quick Reference`, `## Procedure`,

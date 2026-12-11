@@ -6,7 +6,7 @@ description: "安全模型、危险命令审批、用户授权、容器隔离及
 
 # 安全
 
-Hasu agent 采用纵深防御安全模型。本页涵盖所有安全边界——从命令审批到容器隔离，再到消息平台上的用户授权。
+Haneka Agent 采用纵深防御安全模型。本页涵盖所有安全边界——从命令审批到容器隔离，再到消息平台上的用户授权。
 
 ## 概述
 
@@ -22,7 +22,7 @@ Hasu agent 采用纵深防御安全模型。本页涵盖所有安全边界——
 
 ## 危险命令审批
 
-在执行任何命令之前，Hasu 会将其与一份精心维护的危险模式列表进行比对。若匹配，用户必须明确批准。
+在执行任何命令之前，Haneka 会将其与一份精心维护的危险模式列表进行比对。若匹配，用户必须明确批准。
 
 ### 审批模式
 
@@ -64,7 +64,7 @@ YOLO 模式会绕过当前会话中**所有**危险命令审批提示。可通�
 
 YOLO 模式在 CLI 和 gateway 会话中均可使用。在内部，它会设置 `HERMES_YOLO_MODE` 环境变量，该变量在每次命令执行前都会被检查。
 
-当 YOLO 激活时，Hasu 会显示两个持久的视觉提醒，以确保用户不会忘记审批提示已被绕过：
+当 YOLO 激活时，Haneka 会显示两个持久的视觉提醒，以确保用户不会忘记审批提示已被绕过：
 
 - 当 YOLO 已激活时，会话开始时显示一条红色横幅：`⚠ YOLO mode — all approval prompts bypassed`。YOLO 关闭时隐藏，以保持默认横幅整洁。
 - 状态栏中所有宽度层级均显示 `⚠ YOLO` 片段，随着 YOLO 的切换实时更新（富文本渲染器和纯文本回退均支持）。
@@ -77,14 +77,14 @@ YOLO 模式会禁用会话中**所有**危险命令安全检查——**但硬性
 
 ### 硬性黑名单（始终生效的底线）
 
-某些命令极具破坏性——不可逆的文件系统清除、fork 炸弹、直接写入块设备——无论以下任何情况，Hasu 都**拒绝**执行：
+某些命令极具破坏性——不可逆的文件系统清除、fork 炸弹、直接写入块设备——无论以下任何情况，Haneka 都**拒绝**执行：
 
 - `--yolo` / `/yolo` 已开启
 - `approvals.mode: off`
 - Cron 任务以无头 `approve` 模式运行
 - 用户明确点击"始终允许"
 
-黑名单是 `--yolo` 之下的底线。它在审批层看到命令**之前**就会触发，且没有任何覆盖标志。当前涵盖的模式（非详尽列表；与 `tools/approval.py::UNRECOVERABLE_BLOCKLIST` 保持同步）：
+黑名单是 `--yolo` 之下的底线。它在审批层看到命令**之前**就会触发，且没有任何覆盖标志。当前涵盖的模式（非详尽列表；与 `approval/gate.py::UNRECOVERABLE_BLOCKLIST` 保持同步）：
 
 | 模式 | 为何列为硬性规则 |
 |---|---|
@@ -110,7 +110,7 @@ approvals:
 
 ### 触发审批的条件
 
-以下模式会触发审批提示（定义于 `tools/approval.py`）：
+以下模式会触发审批提示（定义于 `approval/gate.py`）：
 
 | 模式 | 描述 |
 |---------|-------------|
@@ -195,7 +195,7 @@ command_allowlist:
 
 ## 用户授权（Gateway）
 
-运行消息 gateway 时，Hasu 通过分层授权系统控制谁可以与机器人交互。
+运行消息 gateway 时，Haneka 通过分层授权系统控制谁可以与机器人交互。
 
 ### 授权检查顺序
 
@@ -241,7 +241,7 @@ or configure platform allowlists (e.g., TELEGRAM_ALLOWED_USERS=your_id).
 
 ### DM 配对系统
 
-为实现更灵活的授权，Hasu 提供了基于验证码的配对系统。无需预先提供用户 ID，未知用户会收到一次性配对码，由机器人所有者通过 CLI 批准。
+为实现更灵活的授权，Haneka 提供了基于验证码的配对系统。无需预先提供用户 ID，未知用户会收到一次性配对码，由机器人所有者通过 CLI 批准。
 
 **工作原理：**
 
@@ -299,11 +299,11 @@ hermes pairing clear-pending
 
 ## 容器隔离
 
-使用 `docker` 终端后端时，Hasu 对每个容器应用严格的安全加固。
+使用 `docker` 终端后端时，Haneka 对每个容器应用严格的安全加固。
 
 ### Docker 安全标志
 
-每个容器均使用以下标志运行（定义于 `tools/environments/docker.py`）：
+每个容器均使用以下标志运行（定义于 `terminal_backends/docker.py`）：
 
 ```python
 _SECURITY_ARGS = [
@@ -408,7 +408,7 @@ required_credential_files:
     description: Google OAuth2 client credentials
 ```
 
-加载后，Hasu 会检查这些文件是否存在于活跃 profile 的 `HERMES_HOME` 中，并将其注册为挂载：
+加载后，Haneka 会检查这些文件是否存在于活跃 profile 的 `HERMES_HOME` 中，并将其注册为挂载：
 
 - **Docker**：只读绑定挂载（`-v host:container:ro`）
 - **Modal**：在沙箱创建时挂载，并在每次命令前同步（处理会话中途的 OAuth 配置）
@@ -430,7 +430,7 @@ terminal:
 | 沙箱 | 默认过滤 | 透传覆盖 |
 |---------|---------------|---------------------|
 | **execute_code** | 阻止名称中包含 `KEY`、`TOKEN`、`SECRET`、`PASSWORD`、`CREDENTIAL`、`PASSWD`、`AUTH` 的变量；仅允许安全前缀变量通过 | ✅ 透传变量绕过两项检查 |
-| **terminal**（本地） | 阻止明确的 Hasu 基础设施变量（提供商密钥、gateway token、工具 API 密钥） | ✅ 透传变量绕过黑名单 |
+| **terminal**（本地） | 阻止明确的 Haneka 基础设施变量（提供商密钥、gateway token、工具 API 密钥） | ✅ 透传变量绕过黑名单 |
 | **terminal**（Docker） | 默认不传入宿主机环境变量 | ✅ 透传变量 + `docker_forward_env` 通过 `-e` 转发 |
 | **terminal**（Modal） | 默认不传入宿主机环境/文件 | ✅ 凭据文件挂载；环境变量通过同步透传 |
 | **MCP** | 阻止所有变量，仅允许安全系统变量 + 显式配置的 `env` | ❌ 不受透传影响（改用 MCP `env` 配置） |
@@ -441,7 +441,7 @@ terminal:
 - 凭据文件以**只读**方式挂载到 Docker 容器中
 - Skills Guard 在安装前会扫描技能内容中的可疑环境变量访问模式
 - 缺失/未设置的变量永远不会被注册（不存在的内容无法泄露）
-- Hasu 基础设施密钥（提供商 API 密钥、gateway token）不应添加到 `env_passthrough`——它们有专用机制。声明此类名称时会被拒绝；已声明的名称若之后被某个平台适配器占用（例如在技能加载后才注册的插件适配器），从那时起便不再转发
+- Haneka 基础设施密钥（提供商 API 密钥、gateway token）不应添加到 `env_passthrough`——它们有专用机制。声明此类名称时会被拒绝；已声明的名称若之后被某个平台适配器占用（例如在技能加载后才注册的插件适配器），从那时起便不再转发
 
 ## MCP 凭据处理
 
@@ -457,7 +457,7 @@ PATH, HOME, USER, LANG, LC_ALL, TERM, SHELL, TMPDIR
 
 以及所有 `XDG_*` 变量。所有其他环境变量（API 密钥、token、密钥）均被**剥离**。
 
-由[外部密钥源](secrets/index.md)（Bitwarden、1Password、命令辅助程序）提供的变量也会传递，但 Hasu 管理的凭据除外：模型提供商密钥、Hasu 自身使用的工具密钥，以及机器人、网关和中继 token。这包括 Hasu 读取此类凭据时使用的所有名称：带编号的轮换密钥（`DEEPSEEK_API_KEY_2`）、[凭据池](features/credential-pools.md)条目所指向的任何变量（`source: env:MY_KEY`）、profile 的 `config.yaml` 作为提供商密钥指定的任何变量（`model`、`custom_providers`、`providers`、`auxiliary` 或 fallback 条目上的 `key_env` / `api_key_env`，或以 `${VAR}` / `${env:VAR}` 形式写入的 `api_key` 等凭据字段），以及当前 profile 使用的带 profile 后缀的形式（`TELEGRAM_BOT_TOKEN_<PROFILE>`）。无论这些凭据存放在哪里，都会被剥离。如果某个服务器需要其中之一，请在该服务器的 `env` 中显式声明（例如 `OPENAI_API_KEY: "${OPENAI_API_KEY}"`）。
+由[外部密钥源](secrets/index.md)（Bitwarden、1Password、命令辅助程序）提供的变量也会传递，但 Haneka 管理的凭据除外：模型提供商密钥、Haneka 自身使用的工具密钥，以及机器人、网关和中继 token。这包括 Haneka 读取此类凭据时使用的所有名称：带编号的轮换密钥（`DEEPSEEK_API_KEY_2`）、[凭据池](features/credential-pools.md)条目所指向的任何变量（`source: env:MY_KEY`）、profile 的 `config.yaml` 作为提供商密钥指定的任何变量（`model`、`custom_providers`、`providers`、`auxiliary` 或 fallback 条目上的 `key_env` / `api_key_env`，或以 `${VAR}` / `${env:VAR}` 形式写入的 `api_key` 等凭据字段），以及当前 profile 使用的带 profile 后缀的形式（`TELEGRAM_BOT_TOKEN_<PROFILE>`）。无论这些凭据存放在哪里，都会被剥离。如果某个服务器需要其中之一，请在该服务器的 `env` 中显式声明（例如 `OPENAI_API_KEY: "${OPENAI_API_KEY}"`）。
 
 在 MCP 服务器的 `env` 配置中显式定义的变量会被透传：
 
@@ -616,7 +616,7 @@ SSH 连接详情保存在 `.env`（而非 `config.yaml`）中，以避免随 pro
 
 ## 供应链安全公告检查
 
-Hasu 内置了一个公告扫描器，用于标记活跃 venv 中与已知受损版本目录匹配的 Python 包（例如 2026 年 5 月的 `mistralai 2.4.6` 供应链投毒事件）。实现位于 `hermes_cli/security_advisories.py`。
+Haneka 内置了一个公告扫描器，用于标记活跃 venv 中与已知受损版本目录匹配的 Python 包（例如 2026 年 5 月的 `mistralai 2.4.6` 供应链投毒事件）。实现位于 `hermes_cli/security_advisories.py`。
 
 运行方式：
 

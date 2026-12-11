@@ -377,7 +377,7 @@ if (!/^[A-Za-z0-9_-]{43}$/.test(ticket)) {
   fail();
 } else {
   fetch(`${basePath}/webapp/window-session`, {
-    method: 'POST', credentials: 'same-origin', headers: {'X-Hasu-Window-Ticket': ticket}
+    method: 'POST', credentials: 'same-origin', headers: {'X-Haneka-Window-Ticket': ticket}
   }).then(response => response.ok ? response.json() : Promise.reject()).then(({token}) => {
     if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error();
     try {
@@ -423,7 +423,7 @@ async def launch_page(request: Request):
     sessionStorage and enters the Webapp at an address that carries neither."""
     _require_private_webapp(request)
     return _handoff_page(
-        request, "Opening Hasu", "Opening Hasu Webapp…", _LAUNCH_SCRIPT
+        request, "Opening Haneka", "Opening Haneka Webapp…", _LAUNCH_SCRIPT
     )
 
 
@@ -436,7 +436,7 @@ history.replaceState(null, '', location.pathname);
 const id = params.get('channel') || '';
 const status = document.getElementById('status');
 if (!/^[a-f0-9-]{36}$/.test(id)) {
-  status.textContent = 'Open this window from an authorized Hasu Webapp tab.';
+  status.textContent = 'Open this window from an authorized Haneka Webapp tab.';
 } else {
   const channel = new BroadcastChannel(`hermes.webapp.window:${id}`);
   let receiving = false;
@@ -461,7 +461,7 @@ if (!/^[a-f0-9-]{36}$/.test(id)) {
     try {
       const response = await fetch(`${basePath}/webapp/window-session`, {
         method: 'POST', credentials: 'same-origin',
-        headers: {'X-Hasu-Window-Ticket': ticket}, signal: controller.signal
+        headers: {'X-Haneka-Window-Ticket': ticket}, signal: controller.signal
       });
       if (!response.ok) throw new Error('Window authorization expired. Open a new window from the original tab.');
       const {token} = await response.json();
@@ -487,5 +487,5 @@ if (!/^[a-f0-9-]{36}$/.test(id)) {
 async def child_window_page(request: Request):
     _require_private_webapp(request)
     return _handoff_page(
-        request, "Opening Hasu", "Authorizing this Hasu window…", _WINDOW_SCRIPT
+        request, "Opening Haneka", "Authorizing this Haneka window…", _WINDOW_SCRIPT
     )

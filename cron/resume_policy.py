@@ -1,4 +1,4 @@
-"""Failure classification that decides whether a dead run is worth resuming (HASU B3b / D2b).
+"""Failure classification that decides whether a dead run is worth resuming (HANEKA B3b / D2b).
 
 Pure functions only: no clock, no I/O, no config reads. ``classify_failure`` maps an error
 signature (plus the executor's exit reason and the configured timeout, when known) onto a

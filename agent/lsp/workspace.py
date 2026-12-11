@@ -155,13 +155,13 @@ def resolve_workspace_for_file(file_path: str, *, cwd: Optional[str] = None) -> 
 
 
 def operator_workspace_roots() -> set[str]:
-    """Git worktrees the operator pointed Hasu at: the launch dir and the surface-set workspace
+    """Git worktrees the operator pointed Haneka at: the launch dir and the surface-set workspace
     (``resolve_agent_cwd``: the Desktop/TUI session cwd, ``hermes -w``'s worktree, a gateway's
     ``terminal.cwd``).  The agent's ``cd`` moves neither (it only moves the terminal's cwd).  A repo at
     or above ``$HOME`` never counts: a dotfiles repo would trust every directory below it."""
     from agent.runtime_cwd import resolve_agent_cwd
     from gateway.session_context import get_session_env
-    from tools.terminal_scope import TerminalPolicyUnavailable
+    from terminal_backends.terminal_scope import TerminalPolicyUnavailable
     from utils import is_truthy_value
     # Work the model can schedule has no operator anchor: a kanban worker is launched in (with
     # TERMINAL_CWD =) the task's workspace and a cron run's session cwd is the job's workdir, and the

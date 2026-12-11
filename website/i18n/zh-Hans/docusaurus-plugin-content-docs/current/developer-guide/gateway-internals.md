@@ -6,7 +6,7 @@ description: "消息 gateway 如何启动、授权用户、路由会话以及投
 
 # Gateway 内部机制
 
-消息 gateway 是一个长期运行的进程，通过统一架构将 Hasu 连接到 20 余个外部消息平台。
+消息 gateway 是一个长期运行的进程，通过统一架构将 Haneka 连接到 20 余个外部消息平台。
 
 ## 关键文件
 
@@ -157,16 +157,12 @@ plugins/platforms/                  # 插件打包的适配器（每个一个目
 ├── mattermost/adapter.py   # Mattermost WebSocket API
 ├── email/adapter.py        # 电子邮件（通过 IMAP/SMTP）
 ├── sms/adapter.py          # 短信（通过 Twilio）
-├── dingtalk/adapter.py     # 钉钉 WebSocket
 ├── feishu/adapter.py       # 飞书/Lark WebSocket 或 webhook
-├── wecom/adapter.py        # 企业微信（WeCom）回调
 ├── line/adapter.py         # LINE Messaging API
 ├── teams/adapter.py        # Microsoft Teams
 ├── signal/adapter.py       # Signal（通过 signal-cli HTTP 守护进程，SSE + JSON-RPC）
 ├── irc/adapter.py          # IRC（作用域锁的标准示例）
 ├── bluebubbles/adapter.py  # Apple iMessage（通过 BlueBubbles macOS 服务端）
-├── weixin/adapter.py       # 微信（个人版，通过 iLink Bot API）
-├── qqbot/                  # QQ Bot（腾讯 QQ，通过官方 API v2）
 └── …                       # google_chat、ntfy、photon、raft、simplex 等
 
 gateway/platforms/                  # 核心 base 与 HTTP 入站适配器

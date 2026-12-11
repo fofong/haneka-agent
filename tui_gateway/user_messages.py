@@ -22,6 +22,7 @@ _TURN_ERROR_CODE_COPY: dict[str, tuple[str, str]] = {
     "rate_limit": ("The model provider is rate-limiting requests", "Wait a moment, then /retry."),
     "upstream_rate_limit": ("The model provider is rate-limiting requests", "Wait a moment, then /retry."),
     "upstream_blocked": ("A firewall/CDN in front of the model provider blocked the request", "Set a User-Agent via the provider's extra_headers, or switch with /model."),
+    "region_blocked": ("The model provider does not serve requests from your region", "Switch provider or model with /model."),
     "overloaded": ("The model provider is overloaded", "Wait a moment, then /retry."),
     "server_error": ("The model provider had an internal error", "Wait a moment, then /retry."),
     "timeout": ("The model provider did not answer in time", "Try /retry; if it keeps happening, switch with /model."),
@@ -45,8 +46,8 @@ _TURN_ERROR_LAYER_COPY: dict[str, tuple[str, str]] = {
     "billing": ("The model provider reports no credit left", "Top up the account or switch with /model."),
     "endpoint": ("Your custom model endpoint did not answer", "Check the endpoint is running, then /retry."),
     "streaming": ("The connection to the model provider dropped mid-reply", "Send /retry."),
-    "disk": ("The disk is full, so Hasu could not save the turn", "Free some space, then /retry."),
-    "gateway": ("Hasu hit an internal error while running this turn", "Send /retry; type /logs for the trace."),
+    "disk": ("The disk is full, so Haneka could not save the turn", "Free some space, then /retry."),
+    "gateway": ("Haneka hit an internal error while running this turn", "Send /retry; type /logs for the trace."),
     "provider": ("The model provider returned an error", "Send /retry, or switch with /model."),
 }
 
@@ -54,7 +55,7 @@ _TURN_ERROR_LAYER_COPY: dict[str, tuple[str, str]] = {
 # ``retryable: false``), for codes whose retry hint cannot be reworded mechanically.
 _TURN_ERROR_NO_RETRY_HINT: dict[str, str] = {
     # Switched off: nothing comes up on its own, so the user starts it or picks another model.
-    "local_runtime_unavailable": ("Start the local model server (Hasu desktop app, or `hermes model` → "
+    "local_runtime_unavailable": ("Start the local model server (Haneka desktop app, or `hermes model` → "
                                   "Local models), or switch with /model."),
 }
 
@@ -106,7 +107,7 @@ def busy_message(command: str, compressing: bool = False) -> str:
     the session busy, but nothing is replying and Stop does not end it: say to wait instead."""
     if compressing:
         return f"session busy — a /compress is running; run /{command.lstrip('/')} when it finishes."
-    return (f"session busy — Hasu is still replying. Stop the current reply first (Stop button, "
+    return (f"session busy — Haneka is still replying. Stop the current reply first (Stop button, "
             f"or Ctrl+C in a terminal), then run /{command.lstrip('/')}.")
 
 
@@ -125,15 +126,15 @@ _AUTH_LOCK_TIMEOUT_PREFIXES = (
 def agent_init_failed_message(exc: Any) -> str:
     detail = str(exc).rstrip(". ")  # resolver messages end in a sentence; no ".." before the hint
     if any(prefix in detail for prefix in _AUTH_LOCK_TIMEOUT_PREFIXES):
-        return (f"Hasu could not start the assistant for this session. Details: {detail}. "
+        return (f"Haneka could not start the assistant for this session. Details: {detail}. "
                 "Wait for the other process to release the lock (or exit it — check for a running "
                 "dashboard or background hermes process), then retry.")
-    return (f"Hasu could not start the assistant for this session. Details: {detail}. "
+    return (f"Haneka could not start the assistant for this session. Details: {detail}. "
             "Check the model and provider with /model, or run `hermes setup` in a terminal to reconfigure.")
 
 
 AGENT_STILL_STARTING = (
-    "Hasu is still starting this session (loading tools), so this command could not run yet. "
+    "Haneka is still starting this session (loading tools), so this command could not run yet. "
     "Wait for the status bar to show ready and try again.")
 
 # A deferred build that finished WITHOUT attaching an agent (its session record was replaced or
@@ -141,7 +142,7 @@ AGENT_STILL_STARTING = (
 AGENT_BUILD_ABANDONED = "agent build aborted: the session was closed or replaced before the build finished"
 # Turn refusal when the record still has no agent at admission time (reason unknown).
 AGENT_MISSING_FOR_TURN = (
-    "Hasu could not start the assistant for this session, so your message was not run. "
+    "Haneka could not start the assistant for this session, so your message was not run. "
     "Reopen the session (or start a new one with /new) and send it again.")
 
 

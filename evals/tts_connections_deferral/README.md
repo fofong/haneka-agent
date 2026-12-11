@@ -44,7 +44,7 @@ TCD_RESULTS=<dir> python3 battery.py --report
 
 Every cell runs in bubblewrap (`bwrap` and `socat` must be installed): its own network namespace with
 only loopback and the relay socket, `/home`, `/tmp`, `/run`, `/mnt` replaced by empty tmpfs, the tree and
-the interpreter bound read-only, one writable dir at `/home/cell`. The operator's Hasu home, tokens
+the interpreter bound read-only, one writable dir at `/home/cell`. The operator's Haneka home, tokens
 and CLI do not exist inside a cell, and `relay.jsonl` lists every outbound request the battery made.
 The dry cell checks all of that plus the stubs (inline executor, registry and bridge paths) before any
 model is called. Battery: four MCP-install phrasings (5 reps), four hosted-connection tasks, two

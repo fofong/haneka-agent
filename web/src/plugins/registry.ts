@@ -169,7 +169,7 @@ export function exposePluginSDK() {
       useConfirmDelete,
     },
 
-    // Hasu API client
+    // Haneka API client
     api,
     // Raw fetchJSON for plugin-specific JSON endpoints
     fetchJSON,

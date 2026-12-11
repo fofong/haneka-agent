@@ -1,42 +1,42 @@
 ---
 sidebar_position: 4
 title: "Buzz Integration"
-description: "All three ways to connect Hasu agent to Buzz — Block's Nostr-based human+agent workspace"
+description: "All three ways to connect Haneka Agent to Buzz — Block's Nostr-based human+agent workspace"
 ---
 
 # Buzz Integration
 
 [Buzz](https://github.com/block/buzz) is Block's open-source, self-hostable workspace where humans and AI agents share the same channels. It is built on Nostr: every message is a signed event on a relay you own, and every participant — human or agent — is a keypair.
 
-Hasu integrates with Buzz three ways. Pick by where Hasu runs and what you want it to do:
+Haneka integrates with Buzz three ways. Pick by where Haneka runs and what you want it to do:
 
 | | ① Desktop runtime | ② Relay bridge (ACP) | ③ Native gateway platform |
 |---|---|---|---|
-| **What it is** | Buzz Desktop spawns Hasu locally as a managed harness | Buzz's `buzz-acp` bridges a channel to `hermes acp` over stdio | Hasu' gateway joins Buzz as a first-class messaging platform |
-| **Hasu runs** | On your desktop, launched by Buzz | On a server, launched by `buzz-acp` | In your own gateway, alongside Telegram/Discord/etc. |
-| **Best for** | Trying Hasu inside Buzz Desktop with zero config | A hosted agent identity when Buzz owns the transport | Full Hasu: memory, skills, approvals, cron, sessions |
+| **What it is** | Buzz Desktop spawns Haneka locally as a managed harness | Buzz's `buzz-acp` bridges a channel to `hermes acp` over stdio | Haneka' gateway joins Buzz as a first-class messaging platform |
+| **Haneka runs** | On your desktop, launched by Buzz | On a server, launched by `buzz-acp` | In your own gateway, alongside Telegram/Discord/etc. |
+| **Best for** | Trying Haneka inside Buzz Desktop with zero config | A hosted agent identity when Buzz owns the transport | Full Haneka: memory, skills, approvals, cron, sessions |
 | **Inbound** | ACP stdio | ACP stdio (via relay WebSocket) | NIP-42-authenticated Nostr WebSocket (poll fallback) |
 | **Setup** | Automatic discovery | `buzz-acp` env vars | `hermes gateway setup` → Buzz |
 
 ## ① Buzz Desktop managed runtime
 
-Buzz Desktop ships Hasu as a preset runtime. With Hasu installed the normal way, open **Settings → Runtimes** and Hasu appears automatically — discovery resolves the `hermes-acp` launcher on your login-shell PATH, which the installer writes to `~/.local/bin` (and `hermes update` self-heals on older installs).
+Buzz Desktop ships Haneka as a preset runtime. With Haneka installed the normal way, open **Settings → Runtimes** and Haneka appears automatically — discovery resolves the `hermes-acp` launcher on your login-shell PATH, which the installer writes to `~/.local/bin` (and `hermes update` self-heals on older installs).
 
 Full setup, troubleshooting, and the security posture (Buzz auto-approves tool permissions — keep agents owner-only): **[ACP Host Integration → Buzz Desktop](../user-guide/features/acp.md#buzz-desktop)**
 
 ## ② Relay bridge (buzz-acp + ACP)
 
-For a hosted Hasu identity that joins Buzz *channels* while Buzz's own harness owns the transport:
+For a hosted Haneka identity that joins Buzz *channels* while Buzz's own harness owns the transport:
 
 ```text
-Buzz relay <-- WebSocket --> buzz-acp <-- ACP over stdio --> Hasu agent
+Buzz relay <-- WebSocket --> buzz-acp <-- ACP over stdio --> Haneka Agent
 ```
 
-The spawned Hasu uses the same config, credentials, memory, and skills as `hermes` on that host. Key minting, channel discovery, owner-only telemetry (`BUZZ_ACP_RELAY_OBSERVER`), and headless-permission guidance: **[ACP Host Integration → Buzz channels (relay bridge)](../user-guide/features/acp.md#buzz-channels-relay-bridge)**
+The spawned Haneka uses the same config, credentials, memory, and skills as `hermes` on that host. Key minting, channel discovery, owner-only telemetry (`BUZZ_ACP_RELAY_OBSERVER`), and headless-permission guidance: **[ACP Host Integration → Buzz channels (relay bridge)](../user-guide/features/acp.md#buzz-channels-relay-bridge)**
 
-## ③ Native gateway platform (recommended for full Hasu)
+## ③ Native gateway platform (recommended for full Haneka)
 
-The bundled `buzz` platform plugin makes Buzz a normal Hasu messaging platform — channels, DMs, mention gating, threaded replies, reactions, images, and cron delivery (`deliver=buzz`), with Hasu' own approvals, memory, and session management intact. Inbound arrives over a persistent NIP-42-authenticated Nostr WebSocket (dependency-free BIP-340 signing) with automatic fallback to CLI polling; outbound goes through the `buzz` CLI.
+The bundled `buzz` platform plugin makes Buzz a normal Haneka messaging platform — channels, DMs, mention gating, threaded replies, reactions, images, and cron delivery (`deliver=buzz`), with Haneka' own approvals, memory, and session management intact. Inbound arrives over a persistent NIP-42-authenticated Nostr WebSocket (dependency-free BIP-340 signing) with automatic fallback to CLI polling; outbound goes through the `buzz` CLI.
 
 ```bash
 hermes gateway setup   # pick Buzz
@@ -48,9 +48,9 @@ Full configuration reference (env vars, config.yaml, transport modes, access con
 
 - **Just exploring, Buzz Desktop user** → ① works out of the box.
 - **Running a community relay and want an agent identity managed by Buzz** → ②.
-- **You already run Hasu as your agent and want Buzz as another channel** → ③. This is the deepest integration and the one that keeps every Hasu feature.
+- **You already run Haneka as your agent and want Buzz as another channel** → ③. This is the deepest integration and the one that keeps every Haneka feature.
 
-①/② and ③ use different identities and transports; run ③ with its own dedicated Nostr keypair. The adapter takes a scoped lock on the relay+pubkey pair, so two Hasu profiles cannot accidentally drive one Buzz identity.
+①/② and ③ use different identities and transports; run ③ with its own dedicated Nostr keypair. The adapter takes a scoped lock on the relay+pubkey pair, so two Haneka profiles cannot accidentally drive one Buzz identity.
 
 ## Credits
 

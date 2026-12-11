@@ -1,4 +1,4 @@
-"""Single source of truth for provider identity in Hasu agent."""
+"""Single source of truth for provider identity in Haneka Agent."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from utils import base_url_host_matches, base_url_hostname
 logger = logging.getLogger(__name__)
 
 
-# -- Hasu overlay: metadata models.dev doesn't provide ----------------------
+# -- Haneka overlay: metadata models.dev doesn't provide ----------------------
 
 @dataclass(frozen=True)
 class HermesOverlay:
-    """Hasu-specific provider metadata layered on top of models.dev."""
+    """Haneka-specific provider metadata layered on top of models.dev."""
 
     transport: str = "openai_chat"        # openai_chat | anthropic_messages | codex_responses
     is_aggregator: bool = False
@@ -137,6 +137,9 @@ _ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
     "custom": ("ollama", "local", "vllm", "llamacpp", "llama.cpp", "llama-cpp"),
 }
 ALIASES: dict[str, str] = {alias: canon for canon, aliases in _ALIAS_GROUPS.items() for alias in aliases}
+# Legacy typed names that alias a provider other than the one whose host they name: ``openai``
+# still selects OpenRouter when typed, but a URL inferred as ``openai`` is api.openai.com.
+_HOST_IDENTITY_ALIAS_EXCEPTIONS = frozenset({"openai"})
 
 
 # -- Display labels for providers not in the models.dev catalog ---------------
@@ -220,6 +223,15 @@ def normalize_provider(name: str, overlay_profiles: Optional[list] = None) -> st
     return _profile_overlay_key(prof) if prof is not None else key
 
 
+def normalize_host_provider(name: str) -> str:
+    """Canonical id for a provider *inferred from an endpoint host* (``_infer_provider_from_url``).
+
+    Like :func:`normalize_provider`, except a legacy alias naming another provider's host keeps
+    its own identity, so api.openai.com never reads as OpenRouter's endpoint."""
+    key = name.strip().lower()
+    return key if key in _HOST_IDENTITY_ALIAS_EXCEPTIONS else normalize_provider(key)
+
+
 def _get_overlay(canonical: str) -> tuple[Optional[HermesOverlay], str]:
     """``(overlay, label)`` for a canonical id: the static table, else a profile's ``provider_overlay``,
     labelled with the profile's ``display_name`` also when keyed by its models.dev id: without a
@@ -280,8 +292,8 @@ def _plugin_alias_owner(canonical: str) -> str:
 
 
 def get_provider(name: str, *, allow_network: bool = True) -> Optional[ProviderDef]:
-    """Look up a built-in provider by id or alias: models.dev catalog merged with the Hasu overlay;
-    Hasu-only overlay (nous, openai-codex, …); plugin provider profiles with a concrete endpoint."""
+    """Look up a built-in provider by id or alias: models.dev catalog merged with the Haneka overlay;
+    Haneka-only overlay (nous, openai-codex, …); plugin provider profiles with a concrete endpoint."""
     canonical = _plugin_alias_owner(normalize_provider(name))
     from hermes_cli.left_core_migration import provider_left_core
     if provider_left_core(canonical):  # its plugin is not loaded: models.dev must not stand in for it
@@ -573,10 +585,10 @@ def resolve_custom_provider(name: str, custom_providers: Optional[list[dict[str,
 
 
 def _lossy_alias_registry_pdef(raw: str, canonical: str) -> Optional[ProviderDef]:
-    """Exact Hasu registry ids win over LOSSY alias collapsing (kimi-coding-cn must stay distinct
+    """Exact Haneka registry ids win over LOSSY alias collapsing (kimi-coding-cn must stay distinct
     from kimi-coding instead of collapsing through the shared models.dev alias "kimi-for-coding").
     A collapse is lossy only when MULTIPLE registry providers normalize to the same canonical name;
-    single-entry rewrites (a Hasu id -> its models.dev id) are correct routing and keep resolving
+    single-entry rewrites (a Haneka id -> its models.dev id) are correct routing and keep resolving
     through the built-in chain so overlay transports apply."""
     try:
         from hermes_cli.auth import PROVIDER_REGISTRY as _AUTH_PROVIDER_REGISTRY
@@ -605,7 +617,7 @@ LLAMACPP_ALIASES: tuple[str, ...] = (LLAMACPP_PROVIDER_ID, "llama.cpp", "llama-c
 
 
 def _has_staged_local_models() -> bool:
-    """True when GGUFs are staged under the Hasu home's ``models/`` — the model the picker's Local
+    """True when GGUFs are staged under the Haneka home's ``models/`` — the model the picker's Local
     row offers, which the runtime seam serves by booting/attaching a server on selection."""
     try:
         from hermes_cli.local_runtime.bootstrap import staged_model_ids

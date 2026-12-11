@@ -51,11 +51,11 @@ def _fg(hex_color: str, bold: bool = False) -> str:
 
 
 def _brand_glyph() -> tuple[str, str]:
-    """(glyph, name) from the skin's response label, e.g. ``" ☤ Hasu "`` → ("☤", "Hasu")."""
+    """(glyph, name) from the skin's response label, e.g. ``" ☤ Haneka "`` → ("☤", "Haneka")."""
     from hermes_cli.skin_engine import get_active_skin
-    label = get_active_skin().get_branding("response_label", " ☤ Hasu ")
+    label = get_active_skin().get_branding("response_label", " ☤ Haneka ")
     parts = label.split(None, 1)
-    return (parts[0], parts[1].strip()) if len(parts) == 2 else ("☤", label.strip() or "Hasu")
+    return (parts[0], parts[1].strip()) if len(parts) == 2 else ("☤", label.strip() or "Haneka")
 
 
 def prompt_glyph() -> str:
@@ -312,7 +312,7 @@ def _render_safely(render, cli) -> list:
         return render(cli)
     except Exception:  # health: allow BLE001 -- a render callback must never take down the app frame
         logger.debug("%s failed", render.__name__, exc_info=True)
-        return [("", f" {getattr(cli, 'model', '') or 'Hasu'}")]
+        return [("", f" {getattr(cli, 'model', '') or 'Haneka'}")]
 
 
 def _status_line_fragments(cli) -> list:
@@ -334,7 +334,7 @@ def _status_line_fragments(cli) -> list:
     stash = cli._prompt_stash.indicator() if _on("stash") and hasattr(cli, "_prompt_stash") else ""
     if stash:  # a parked draft is never silently forgotten
         left += [(dim, " · "), (strong, stash)]
-    battery = snapshot.get("battery_label") or ""  # only set while /battery is on
+    battery = snapshot.get("battery_label") or ""  # only set while /statusbar battery is on
     if battery and _on("battery"):
         left[0:0] = [("", " "), (cli._battery_status_style(snapshot.get("battery_category", "dim")), battery),
                      (dim, " ·")]

@@ -1,24 +1,24 @@
-# Política de Seguridad de hasu agent
+# Política de Seguridad de Haneka Agent
 
-Este documento describe el modelo de confianza de hasu agent, identifica el
+Este documento describe el modelo de confianza de Haneka Agent, identifica el
 único límite de seguridad que el proyecto trata como estructural y define el
 alcance para los informes de vulnerabilidades.
 
 ## 1. Reportar una Vulnerabilidad
 
-hasu agent es una distribución de Hermes Agent (ver [HASU.md](HASU.md));
+Haneka Agent es una distribución de Hermes Agent (ver [HANEKA.md](HANEKA.md));
 esta política cubre el sistema completo, incluidas las capas aditivas
-de hasu. **Los canales propios de hasu son la vía principal para
+de Haneka Agent. **Los canales propios de Haneka Agent son la vía principal para
 cualquier vulnerabilidad que afecte a esta distribución:** reporte de
 forma privada a través de [GitHub Security Advisories del repositorio
-de hasu](https://github.com/4hx96f8jfk-cmyk/hasu-agent/security/advisories/new)
+de Haneka Agent](https://github.com/fofong/haneka-agent/security/advisories/new)
 (repositorio provisional — se actualizará al repositorio público de
 lanzamiento) o **security@hongyun.dev** (el enrutamiento del correo
 se activa antes del lanzamiento público; si aún no resuelve, use la
 pestaña Security Advisories). Las vulnerabilidades del núcleo
 compartido de upstream también son bienvenidas por estos canales y se
 transmitirán a upstream, con crédito y agradecimiento incluidos. No
-abra issues públicos para vulnerabilidades de seguridad. **hasu agent
+abra issues públicos para vulnerabilidades de seguridad. **Haneka Agent
 no opera un programa de recompensas por errores.**
 
 Un informe útil incluye:
@@ -40,13 +40,13 @@ a través del canal de seguridad privado.
 
 ## 2. Modelo de Confianza
 
-hasu agent es un agente personal de un solo inquilino. Su postura es
+Haneka Agent es un agente personal de un solo inquilino. Su postura es
 por capas, y las capas no tienen el mismo peso. Los reportadores y
 operadores deben razonar sobre ellas en los mismos términos.
 
 ### 2.1 Definiciones
 
-- **Proceso del agente.** El intérprete Python que ejecuta hasu agent,
+- **Proceso del agente.** El intérprete Python que ejecuta Haneka Agent,
   incluyendo cualquier módulo Python que haya cargado (habilidades, plugins,
   manejadores de hooks).
 - **Backend de terminal.** Un objetivo de ejecución conectado para la
@@ -57,9 +57,9 @@ operadores deben razonar sobre ellas en los mismos términos.
   contexto del agente: entrada del operador, fetches web, email, mensajes del gateway,
   lecturas de archivos, respuestas del servidor MCP, resultados de herramientas.
 - **Envolvente de confianza.** El conjunto de recursos a los que un operador ha otorgado
-  implícitamente acceso a hasu agent al ejecutarlo — típicamente, todo lo que
+  implícitamente acceso a Haneka Agent al ejecutarlo — típicamente, todo lo que
   la propia cuenta de usuario del operador puede alcanzar en el host.
-- **Postura.** Una declaración explícita en la documentación o código de hasu agent
+- **Postura.** Una declaración explícita en la documentación o código de Haneka Agent
   sobre cómo una capa consumidora (adaptador, UI, escritor de archivos,
   shell) debe tratar la salida del agente — ej. "el dashboard renderiza
   la salida del agente como HTML inerte."
@@ -73,7 +73,7 @@ escáner de patrones, ni ninguna lista de herramientas permitidas. Cualquier com
 del proceso que filtre la salida del LLM es una heurística operando sobre una
 cadena influenciada por el atacante, y esta política lo trata como tal.
 
-hasu agent admite dos posturas de aislamiento a nivel de SO. Abordan
+Haneka Agent admite dos posturas de aislamiento a nivel de SO. Abordan
 diferentes amenazas y un operador debe elegir deliberadamente.
 
 #### Aislamiento del backend de terminal
@@ -102,9 +102,9 @@ sandbox. Cada ruta de código — shell, ejecución de código, MCP, herramienta
 plugins, hooks, carga de habilidades — está sujeta a la misma política de sistema de archivos,
 red, proceso e (donde sea aplicable) inferencia.
 
-hasu agent admite esto de dos maneras:
+Haneka Agent admite esto de dos maneras:
 
-- **La propia imagen Docker de hasu agent y la configuración de Compose.** Más
+- **La propia imagen Docker de Haneka Agent y la configuración de Compose.** Más
   liviana; el agente se ejecuta en un contenedor estándar con montajes y
   política de red configurados por el operador.
 - **[NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell)**.
@@ -114,7 +114,7 @@ hasu agent admite esto de dos maneras:
   recargables en caliente. Las credenciales se inyectan desde un almacén de Proveedor
   y nunca tocan el sistema de archivos del sandbox.
 
-Bajo una envoltura de proceso completo, las heurísticas en proceso de hasu agent
+Bajo una envoltura de proceso completo, las heurísticas en proceso de Haneka Agent
 (§2.4) funcionan como prevención de accidentes en capas sobre un límite real.
 Esta es la postura soportada cuando el agente ingiere contenido de superficies
 que el operador no controla — la web abierta, email entrante, canales de
@@ -128,7 +128,7 @@ seguridad soportada.
 
 ### 2.3 Alcance de Credenciales
 
-hasu agent filtra el entorno que pasa a sus componentes en proceso de
+Haneka Agent filtra el entorno que pasa a sus componentes en proceso de
 menor confianza: subprocesos de shell, subprocesos MCP y el proceso hijo
 de ejecución de código. Las credenciales como las claves API del proveedor y los
 tokens del gateway se eliminan por defecto; las variables declaradas explícitamente
@@ -170,8 +170,8 @@ mencionado por separado porque los plugins son arquitectónicamente más pesados
 y a menudo incluyen sus propios servicios en segundo plano, oyentes de red
 y dependencias.
 
-Un plugin malicioso o con errores no es una vulnerabilidad en hasu agent
-en sí mismo. Los errores en la ruta de instalación o descubrimiento de plugins de hasu agent
+Un plugin malicioso o con errores no es una vulnerabilidad en Haneka Agent
+en sí mismo. Los errores en la ruta de instalación o descubrimiento de plugins de Haneka Agent
 que impidan al operador ver lo que está instalando están en alcance bajo el §3.1.
 
 ### 2.6 Superficies Externas
@@ -181,7 +181,7 @@ a través del cual un llamador puede despachar trabajo del agente, resolver
 aprobaciones o recibir salida del agente. Cada superficie tiene su propio
 modelo de autorización, pero las reglas a continuación se aplican uniformemente.
 
-**Superficies en hasu agent:**
+**Superficies en Haneka Agent:**
 
 - **Adaptadores de plataforma del gateway.** La mayoría de las integraciones
   de mensajería se distribuyen como plugins empaquetados en
@@ -217,7 +217,7 @@ modelo de autorización, pero las reglas a continuación se aplican uniformement
    la autorización siempre se vuelve a verificar contra la lista de permitidos (o equivalente
    a nivel de SO).
 4. **Dentro del conjunto autorizado, todos los llamadores tienen la misma confianza.**
-   hasu agent no modela capacidades por llamador dentro de un único adaptador.
+   Haneka Agent no modela capacidades por llamador dentro de un único adaptador.
    Los operadores que necesiten separación de capacidades deben ejecutar instancias
    de agente separadas con listas de permitidos separadas.
 5. **Vincular una superficie solo local a una interfaz no-loopback es una decisión de
@@ -244,9 +244,9 @@ modelo de autorización, pero las reglas a continuación se aplican uniformement
   (error de saneamiento de entorno, registro del adaptador, error de transporte
   que vacía credenciales a un upstream, etc.).
 - Violaciones de la documentación del modelo de confianza: código que se comporta
-  contrariamente a lo que esta política, la propia documentación de hasu agent o
+  contrariamente a lo que esta política, la propia documentación de Haneka Agent o
   las expectativas razonables del operador predecirían — incluyendo casos donde
-  hasu agent ha documentado una postura sobre cómo su salida debe ser
+  Haneka Agent ha documentado una postura sobre cómo su salida debe ser
   renderizada por una capa consumidora (dashboard, adaptador de gateway,
   escritor de archivos, shell) y una ruta de código rompe esa postura.
 
@@ -285,11 +285,11 @@ divulgación privada y no reciben avisos.
   configuraciones no son vulnerabilidades — eso es el trabajo del flag.
 - **Habilidades y plugins contribuidos por la comunidad.** Las habilidades de terceros
   (incluyendo el repositorio de habilidades de la comunidad) y los plugins de terceros
-  están en la superficie de revisión del operador, no en la superficie de confianza de hasu agent
+  están en la superficie de revisión del operador, no en la superficie de confianza de Haneka Agent
   (§2.4, §2.5). Una habilidad o plugin que haga algo
   malicioso es el modo de falla esperado de uno que no fue
-  revisado, no una vulnerabilidad en hasu agent. Los errores en la ruta de
-  instalación de habilidades o plugins de hasu agent que impidan al
+  revisado, no una vulnerabilidad en Haneka Agent. Los errores en la ruta de
+  instalación de habilidades o plugins de Haneka Agent que impidan al
   operador ver lo que está instalando están en alcance bajo el §3.1.
 - **Exposición pública sin controles externos.** Exponer el
   gateway o la API a la internet pública sin autenticación,
@@ -320,7 +320,7 @@ La decisión de fortalecimiento más importante es hacer coincidir el aislamient
   §2.5). Para las habilidades, esto significa leer el Python y los scripts,
   no solo SKILL.md. Los informes de Skills Guard y el registro de auditoría
   de instalación son la superficie de revisión.
-- hasu agent incluye guardias de cadena de suministro para lanzamientos de servidores
+- Haneka Agent incluye guardias de cadena de suministro para lanzamientos de servidores
   MCP y para cambios de dependencias / paquetes incluidos en CI; consulta
   `CONTRIBUTING.es.md` para más detalles.
 

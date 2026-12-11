@@ -17,6 +17,7 @@ from typing import Any, Dict, Optional
 from agent.error_classifier import FailoverReason
 from agent.agent_runtime_helpers_placeholders import hidden_interrupt_placeholder_row
 from agent.message_metadata import append_message
+from agent.monitoring.tracing import traced_call
 from agent.repetition_guard import REPETITION_LOOP_INTERRUPTED, is_runaway_repetition
 from agent.turn_failure_copy import site_copy, stamp_failure
 
@@ -69,6 +70,10 @@ def _should_stream(agent: Any) -> bool:
     return True
 
 
+@traced_call("llm.call", attrs_of=lambda agent, **_kw: {
+    "provider": str(getattr(agent, "provider", "") or ""),
+    "model": str(getattr(agent, "model", "") or ""),
+})
 def perform_api_call(
     agent: Any, *, api_kwargs: Any, _original_api_kwargs: Any, _llm_middleware_trace: Any,
     _moa_prepared_request: Any, _retry: Any, thinking_spinner: Any, retry_count: Any,
@@ -204,11 +209,12 @@ def handle_api_interrupt(
         # The interrupted row is replayed next turn; looped bytes there re-seed the loop
         # (#112764). Same hidden shape as the redirect placeholder: nothing visible in the
         # transcript, a neutral api_content so the pre-call sanitizer does not re-heal it.
-        append_message(messages, hidden_interrupt_placeholder_row())
+        append_message(messages, {**hidden_interrupt_placeholder_row(), "finish_reason": "interrupted"})
         final_response = REPETITION_LOOP_INTERRUPTED
     elif _partial:
         append_message(messages, {
-            "role": "assistant", "content": _partial, "display_metadata": {"interrupted": True},
+            "role": "assistant", "content": _partial, "finish_reason": "interrupted",
+            "display_metadata": {"interrupted": True},
         })
         final_response = _partial
     else:

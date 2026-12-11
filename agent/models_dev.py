@@ -8,6 +8,7 @@ pass ``allow_network=False`` and never do I/O. A corrupt/empty disk cache is
 quarantined, never served as ``{}``. ``models_dev.url`` in config.yaml = mirror."""
 
 import contextlib
+import copy
 import json
 import logging
 import re
@@ -108,7 +109,7 @@ class ModelCapabilities:
     model_family: str = ""
 
 
-# Hasu provider names → models.dev provider IDs
+# Haneka provider names → models.dev provider IDs
 PROVIDER_TO_MODELS_DEV: dict[str, str] = {
     "openrouter": "openrouter", "novita": "novita-ai", "anthropic": "anthropic",
     "openai": "openai", "openai-api": "openai", "openai-codex": "openai", "zai": "zai",
@@ -125,13 +126,13 @@ PROVIDER_TO_MODELS_DEV: dict[str, str] = {
     "xai-oauth": "xai",  # OAuth is a transport path for the same xAI catalog
     "xiaomi": "xiaomi", "nvidia": "nvidia",
     # Meta Model API (Muse Spark, api.meta.ai): models.dev keys it "meta", the
-    # Hasu provider is "meta-ai"; both aliases are needed or muse-spark-*
+    # Haneka provider is "meta-ai"; both aliases are needed or muse-spark-*
     # falls back to the generic 256K default instead of its true 1M window.
     "meta-ai": "meta", "meta": "meta", "groq": "groq", "mistral": "mistral",
     "togetherai": "togetherai", "perplexity": "perplexity", "cohere": "cohere",
     "ollama-cloud": "ollama-cloud",
 }
-# Reverse mapping: models.dev id → Hasu ids (built lazily; many-to-one).
+# Reverse mapping: models.dev id → Haneka ids (built lazily; many-to-one).
 _MODELS_DEV_TO_PROVIDER: Optional[dict[str, list[str]]] = None
 
 
@@ -144,12 +145,12 @@ def _profile_models_dev_ids() -> dict[str, str]:
 
 
 def models_dev_provider_map() -> dict[str, str]:
-    """Hasu provider id → models.dev id: ``PROVIDER_TO_MODELS_DEV``, then profile ``models_dev_id``s."""
+    """Haneka provider id → models.dev id: ``PROVIDER_TO_MODELS_DEV``, then profile ``models_dev_id``s."""
     return {**PROVIDER_TO_MODELS_DEV, **_profile_models_dev_ids()}
 
 
 def models_dev_id_for(provider: str) -> Optional[str]:
-    """models.dev id for an exact Hasu provider id (static map first, then its profile), or None."""
+    """models.dev id for an exact Haneka provider id (static map first, then its profile), or None."""
     key = (provider or "").strip()
     if not key or key in PROVIDER_TO_MODELS_DEV:
         return PROVIDER_TO_MODELS_DEV.get(key)
@@ -157,7 +158,7 @@ def models_dev_id_for(provider: str) -> Optional[str]:
 
 
 def _models_dev_to_hermes_ids(mdev_id: str) -> list[str]:
-    """Return the Hasu provider ids that map to *mdev_id* (may be [])."""
+    """Return the Haneka provider ids that map to *mdev_id* (may be [])."""
     global _MODELS_DEV_TO_PROVIDER
     if _MODELS_DEV_TO_PROVIDER is None:
         _MODELS_DEV_TO_PROVIDER = {}
@@ -202,7 +203,7 @@ def _configured_catalog_provider(
 def _models_dev_id(
     provider: str, *, config: Optional[dict[str, Any]] = None,
 ) -> Optional[str]:
-    """models.dev provider id for a Hasu provider id, or None. A custom provider reaches the
+    """models.dev provider id for a Haneka provider id, or None. A custom provider reaches the
     catalog only through its configured ``catalog_provider`` alias (#112649)."""
     key = (provider or "").strip()
     mdev_id = models_dev_id_for(key)
@@ -214,7 +215,7 @@ def _models_dev_id(
             # A mistyped alias must not leak into ModelInfo.provider_id; the row stays on its own slug.
             if (key, alias) not in _UNKNOWN_CATALOG_PROVIDER_WARNED:
                 _UNKNOWN_CATALOG_PROVIDER_WARNED.add((key, alias))
-                logger.warning("providers.%s: catalog_provider %r is neither a Hasu provider id nor a "
+                logger.warning("providers.%s: catalog_provider %r is neither a Haneka provider id nor a "
                                "models.dev id; ignoring", key, alias)
             mdev_id = None
     return mdev_id
@@ -565,7 +566,7 @@ def _registry_models(mdev_id: str, *, allow_network: bool) -> Optional[dict[str,
 def _get_provider_models(
     provider: str, *, allow_network: bool = False, config: Optional[dict[str, Any]] = None,
 ) -> Optional[dict[str, Any]]:
-    """Resolve a Hasu provider ID to its models dict, or None if unknown.
+    """Resolve a Haneka provider ID to its models dict, or None if unknown.
     ``allow_network`` defaults to False — hot-path callers must never block."""
     mdev_id = _models_dev_id(provider, config=config)
     return _registry_models(mdev_id, allow_network=allow_network) if mdev_id else None
@@ -669,7 +670,7 @@ def lookup_models_dev_context(provider: str, model: str, *, allow_network: bool 
 # accept): context_window, supports_tools, supports_vision, supports_reasoning,
 # model_family. ``<provider>.<model_id>`` is an explicit partial patch that always wins over the
 # catalog. ``<provider>._default`` / top-level ``_default`` are FILL-GAP defaults: they apply ONLY to
-# models the catalog does not know and never displace catalog data. Provider keys accept the Hasu
+# models the catalog does not know and never displace catalog data. Provider keys accept the Haneka
 # or models.dev id; model ids match exactly, then case-insensitively (mirroring catalog lookup).
 # Resolution semantics: 1. 2. See #84482, #8731.
 _OVERRIDE_WARNED_KEYS: set = set()
@@ -689,6 +690,13 @@ _DEEPSEEK_FLASH_VISION: dict[str, Any] = {
 }
 
 _BUILTIN_MODEL_METADATA: dict[tuple[str, str], dict[str, Any]] = {
+    # https://developers.openai.com/api/docs/models/gpt-6.2-astra (Sol shares these limits).
+    **{("openai", slug): {
+        "limit": {"context": 1_050_000, "input": 922_000, "output": 128_000},
+        "modalities": {"input": ["text", "image"], "output": ["text"]},
+        "tool_call": True, "reasoning": True, "structured_output": True,
+        "temperature": False, "family": "gpt-6",
+    } for slug in ("gpt-6.2-astra", "gpt-6.2-sol")},
     ("openai", "gpt-6-astra"): {
         "limit": {"context": 1_050_000, "output": 128_000},
         "modalities": {"input": ["text", "image"], "output": ["text"]},
@@ -707,20 +715,39 @@ _BUILTIN_MODEL_METADATA: dict[tuple[str, str], dict[str, Any]] = {
 }
 
 
+_worker_overrides_lock = threading.Lock()
+_worker_overrides_policy = None
+_worker_overrides_cache: dict[str, Any] = {}
+
+
 def _load_model_overrides(*, config: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    """The ``model_overrides`` config section ({} on any failure). Deliberately not memoized:
-    ``load_config_readonly()`` is already (mtime, size)-cached upstream, and an ``id(cfg)``-keyed
-    layer can serve stale overrides after a reload when CPython reuses the dict address."""
-    overrides = (
-        _cfg_get("model_overrides", default={}, config=config)
-        if config is not None
-        else _cfg_get("model_overrides", default={})
-    )
-    return _dict_or_empty(overrides)
+    """Load live overrides, or memoize a detached section for a bound frozen worker."""
+    if config is not None:
+        return _dict_or_empty(_cfg_get("model_overrides", default={}, config=config))
+
+    try:
+        from agent.safe_worker_policy import _current_policy
+        policy = _current_policy()  # raises for a policy inherited across fork
+    except Exception:  # health: allow BLE001 -- the live loader also returns {} here
+        return {}
+    if policy is None:
+        return _dict_or_empty(_cfg_get("model_overrides", default={}))
+
+    global _worker_overrides_policy, _worker_overrides_cache
+    with _worker_overrides_lock:
+        if _worker_overrides_policy is not policy:
+            try:
+                from hermes_cli.config import cfg_get, load_config_readonly
+                overrides = cfg_get(load_config_readonly(), "model_overrides", default={})
+                _worker_overrides_cache = copy.deepcopy(_dict_or_empty(overrides))
+                _worker_overrides_policy = policy
+            except Exception:  # health: allow BLE001 -- match _cfg_get fallback without caching failures
+                return {}
+        return copy.deepcopy(_worker_overrides_cache)
 
 
 def _provider_override_section(provider: str, *, config: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
-    """Override section for *provider* (keyed by Hasu OR models.dev id), or None."""
+    """Override section for *provider* (keyed by Haneka OR models.dev id), or None."""
     overrides = (
         _load_model_overrides(config=config)
         if config is not None
@@ -729,7 +756,7 @@ def _provider_override_section(provider: str, *, config: Optional[dict[str, Any]
     provider_key = (provider or "").strip()
     if not overrides or not provider_key:
         return None
-    # Forward (Hasu → models.dev id) and reverse (caller passed a models.dev id, config keyed by Hasu id) aliases.
+    # Forward (Haneka → models.dev id) and reverse (caller passed a models.dev id, config keyed by Haneka id) aliases.
     candidates = [provider_key, models_dev_id_for(provider_key), *_models_dev_to_hermes_ids(provider_key)]
     return next((section for section in (overrides.get(key) if key else None for key in candidates) if isinstance(section, dict)), None)
 
@@ -744,7 +771,7 @@ def _explicit_model_override(provider: str, model: str, *, config: Optional[dict
     if isinstance(entry, dict):
         return entry
     model_lower = model_key.lower()
-    return next((mdata for mid, mdata in section.items() if mid != "_default" and mid.lower() == model_lower and isinstance(mdata, dict)), None)
+    return next((mdata for mid, mdata in section.items() if isinstance(mid, str) and mid != "_default" and mid.lower() == model_lower and isinstance(mdata, dict)), None)
 
 
 def _default_model_override(provider: str, *, config: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
@@ -846,7 +873,7 @@ def _merge_catalog_entry_with_override(raw: dict[str, Any], override: dict[str, 
 def _builtin_model_metadata(
     provider: str, model: str, *, config: Optional[dict[str, Any]] = None,
 ) -> Optional[dict[str, Any]]:
-    """Built-in metadata for a provider/model pair, if Hasu has a vendor-specific entry."""
+    """Built-in metadata for a provider/model pair, if Haneka has a vendor-specific entry."""
     provider_key = _models_dev_id(provider, config=config) or (provider or "").strip()
     return _BUILTIN_MODEL_METADATA.get((provider_key, (model or "").strip().lower()))
 
@@ -1006,7 +1033,7 @@ def _parse_provider_info(provider_id: str, raw: dict[str, Any]) -> ProviderInfo:
 def get_provider_info(
     provider_id: str, *, allow_network: bool = True, config: Optional[dict[str, Any]] = None,
 ) -> Optional[ProviderInfo]:
-    """Provider metadata by Hasu or models.dev ID, or None if not cataloged. ``allow_network`` defaults to True (interactive setup)."""
+    """Provider metadata by Haneka or models.dev ID, or None if not cataloged. ``allow_network`` defaults to True (interactive setup)."""
     mdev_id = _models_dev_id(provider_id, config=config) or provider_id
     raw = _registry_provider(mdev_id, allow_network)
     return _parse_provider_info(mdev_id, raw) if raw is not None else None
@@ -1015,7 +1042,7 @@ def get_provider_info(
 def get_model_info(
     provider_id: str, model_id: str, *, allow_network: bool = False, config: Optional[dict[str, Any]] = None,
 ) -> Optional[ModelInfo]:
-    """Full model metadata by Hasu or models.dev provider ID (exact match, then case-insensitive), or
+    """Full model metadata by Haneka or models.dev provider ID (exact match, then case-insensitive), or
     None if not found. EXPLICIT ``model_overrides`` patch known catalog models; ``_default`` fills the gap
     only for unknown ones. ``allow_network`` defaults to False — cost guard and inventory are hot paths.
 

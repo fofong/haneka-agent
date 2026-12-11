@@ -26,25 +26,25 @@ Haneka Agent is installed from this repository. (The upstream one-liner installs
 uv sync --group dev           # requires uv; Python 3.11–3.14
 ```
 
-Use the `hetu` CLI. The upstream `hermes` command remains available for compatibility:
+Use the `haneka` CLI. The upstream `hermes` command (and the deprecated `hetu` alias) remain available for compatibility:
 
 ```bash
-hetu                # interactive CLI — start a conversation
-hetu model          # choose your LLM provider and model
-hetu tools          # configure which tools are enabled
-hetu gateway        # messaging gateway (Telegram, Discord, etc.)
-hetu desktop        # build & launch the desktop app
-hetu setup          # full setup wizard
-hetu doctor         # diagnose any issues
+haneka                # interactive CLI — start a conversation
+haneka model          # choose your LLM provider and model
+haneka tools          # configure which tools are enabled
+haneka gateway        # messaging gateway (Telegram, Discord, etc.)
+haneka desktop        # build & launch the desktop app
+haneka setup          # full setup wizard
+haneka doctor         # diagnose any issues
 ```
 
 ## Version & upstream sync
 
-Haneka Agent preserves the upstream MIT license and copyright notices; see [NOTICE](NOTICE). The upstream source is HermesMIT by Nous Research. Fork-specific changes and verification notes are documented in [HASU.md](HASU.md).
+Haneka Agent preserves the upstream MIT license and copyright notices; see [NOTICE](NOTICE). The upstream source is HermesMIT by Nous Research. Fork-specific changes and verification notes are documented in [HANEKA.md](HANEKA.md).
 
 ## Documentation
 
-- [HASU.md](HASU.md) — fork-specific changes and test status
+- [HANEKA.md](HANEKA.md) — fork-specific changes and test status
 - [docs/hooks/](docs/hooks/README.md) — sample shell hooks shipped with the distribution
 - [CONTRIBUTING.md](CONTRIBUTING.md) — development setup and contribution guide (upstream guide; applies to the shared core)
 - [SECURITY.md](SECURITY.md) — trust model and vulnerability reporting
@@ -52,19 +52,19 @@ Haneka Agent preserves the upstream MIT license and copyright notices; see [NOTI
 
 ## Migrating from OpenClaw, Claude Code, Codex CLI or Cursor
 
-`hetu setup` can import your settings, memories and skills from those agents (and, for OpenClaw, API keys when you ask for them). Anytime after install:
+`haneka setup` can import your settings, memories and skills from those agents (and, for OpenClaw, API keys when you ask for them). Anytime after install:
 
 ```bash
-hetu plugins install agent-importers          # once per profile
-hetu import-agent openclaw                    # interactive migration (full preset)
-hetu import-agent openclaw --dry-run          # preview what would be migrated
-hetu import-agent openclaw --migrate-secrets  # also bring allowlisted API keys
-hetu import-agent claude-code                 # or codex / cursor
+haneka plugins install agent-importers          # once per profile
+haneka import-agent openclaw                    # interactive migration (full preset)
+haneka import-agent openclaw --dry-run          # preview what would be migrated
+haneka import-agent openclaw --migrate-secrets  # also bring allowlisted API keys
+haneka import-agent claude-code                 # or codex / cursor
 ```
 
 ## Contributing
 
-Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, code style, and PR process. Haneka-specific design notes live in [HASU.md](HASU.md).
+Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, code style, and PR process. Haneka-specific design notes live in [HANEKA.md](HANEKA.md).
 
 ## License
 

@@ -159,7 +159,7 @@ def test_contextvar_session_key_wins_over_environ(monkeypatch):
 # --- Persistent Docker is PROFILE-scoped, not session-scoped ------------------
 #
 # Product contract: TERMINAL_ENV=docker + container_persistent:true means ONE
-# long-lived container per Hasu profile, shared by every session of that
+# long-lived container per Haneka profile, shared by every session of that
 # profile (CLI, gateway chats, WebUI). The a270c4ade session-key fallback must
 # NOT fragment persistent Docker into per-session containers; it exists for
 # backends where cross-session reuse is dangerous (SSH).
@@ -303,7 +303,7 @@ def test_shared_key_ignored_outside_persistent_docker(monkeypatch):
 
 
 def _use_home(monkeypatch, tmp_path, name):
-    """Run as a real home: ``"default"`` = the Hasu root, ``None`` = a home outside the root (which
+    """Run as a real home: ``"default"`` = the Haneka root, ``None`` = a home outside the root (which
     is then its own root), anything else = ``<root>/profiles/<name>``."""
     import hermes_constants
 
@@ -371,7 +371,7 @@ def test_sessionless_named_profile_ignored_when_not_persistent_docker(monkeypatc
 
 
 def test_sessionless_home_outside_the_root_stays_default(monkeypatch, tmp_path):
-    """A home outside the Hasu root is its own root: it keys "default", never profile:custom."""
+    """A home outside the Haneka root is its own root: it keys "default", never profile:custom."""
     from gateway.session_context import reset_session_vars
 
     _persistent_docker(monkeypatch)
@@ -422,7 +422,7 @@ def test_file_panel_mirror_names_the_unnamed_chat_sandbox(monkeypatch, tmp_path)
     profile actually uses, with and without a mounted workspace."""
     from gateway.platforms.docker_media_paths import _docker_sandbox_dir_candidates
     from gateway.session_context import clear_session_vars, set_session_vars
-    from tools.environments.path_utils import sanitize_task_id_for_path
+    from terminal_backends.path_utils import sanitize_task_id_for_path
 
     _persistent_docker(monkeypatch)
     monkeypatch.delenv("TERMINAL_DOCKER_SHARED_CONTAINER_KEY", raising=False)
@@ -465,12 +465,12 @@ def test_a_profile_literally_named_custom_keys_its_own_container(monkeypatch, tm
 
 @pytest.mark.parametrize("home_parts", [("profiles", "work", "nested"), ("profiles", ".hidden"), ("loose",)])
 def test_a_home_the_tui_stamps_custom_keys_one_container_for_every_path(monkeypatch, tmp_path, home_parts):
-    """Inside the Hasu root but not a ``profiles/<name>`` home, the TUI stamps Desktop sessions
+    """Inside the Haneka root but not a ``profiles/<name>`` home, the TUI stamps Desktop sessions
     ``custom``; that home's chats and session-less work key the same container, and it is the file
     panel's first candidate (the one a Save may write to), plain and mounted."""
     from gateway.platforms.docker_media_paths import _docker_sandbox_dir_candidates
     from gateway.session_context import clear_session_vars, reset_session_vars, set_session_vars
-    from tools.environments.path_utils import sanitize_task_id_for_path
+    from terminal_backends.path_utils import sanitize_task_id_for_path
 
     import hermes_constants
 
@@ -505,7 +505,7 @@ def test_a_home_the_tui_stamps_custom_keys_one_container_for_every_path(monkeypa
 
 
 def test_home_profile_name_is_cached_per_home_never_across_homes(monkeypatch, tmp_path):
-    from tools.terminal_tool_config import home_profile_name
+    from terminal_backends.config import home_profile_name
 
     for name in ("tenant-a", "tenant-b", "default", "tenant-a"):
         _use_home(monkeypatch, tmp_path, name)
@@ -515,7 +515,7 @@ def test_home_profile_name_is_cached_per_home_never_across_homes(monkeypatch, tm
 def test_an_unresolvable_home_keeps_the_shared_default_key(monkeypatch):
     import hermes_constants
     from gateway.platforms.docker_media_paths import _docker_sandbox_dir_candidates
-    from tools.terminal_tool_config import home_profile_name
+    from terminal_backends.config import home_profile_name
 
     def _boom():
         raise RuntimeError("no home")

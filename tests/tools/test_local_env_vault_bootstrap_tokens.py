@@ -1,4 +1,4 @@
-"""A secret source's bootstrap credential (the vault machine token Hasu itself reads
+"""A secret source's bootstrap credential (the vault machine token Haneka itself reads
 to fetch every other secret) must never reach a spawned child. Provider keys are Tier 2
 and already stripped; the vault token outranks them and was not on any list, so a
 ``terminal("env")`` or any LSP / browser / TTS child inherited it. Each source hands the
@@ -8,7 +8,7 @@ the generic spawn paths needs it."""
 import pytest
 
 from tests.tools._child_env_fixtures import child_env, observe_child
-from tools.environments import local
+from terminal_backends import local
 
 # Default bootstrap env names declared by the bundled sources
 # (agent/secret_sources/bitwarden.py, agent/secret_sources/onepassword.py).
@@ -52,7 +52,7 @@ def test_sources_still_hand_the_token_to_their_own_cli(monkeypatch):
 
 @pytest.mark.usefixtures("child_env")
 def test_launch_home_credentialed_children_keep_the_token(monkeypatch, tmp_path):
-    """A gateway Hasu starts for its own home and a ``key_cmd`` helper (``op read``) authenticate
+    """A gateway Haneka starts for its own home and a ``key_cmd`` helper (``op read``) authenticate
     to the vault themselves, so they keep the token, also when the process env (systemd, Docker -e)
     holds it. A routed profile's child never gets the launch home's token."""
     import shlex

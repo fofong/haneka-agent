@@ -108,6 +108,10 @@ class MonitoringEmitter:
         if not self._subscribers:
             self._enabled = False
 
+    def is_active(self) -> bool:
+        """True while a live subscriber listens — the free gate for optional producers."""
+        return self._enabled
+
     # ── introspection / shutdown (tests, CLI) ───────────────────────────────
     def flush(self, timeout: float = 2.0) -> None:
         """Wait boundedly for queued and in-flight batches to finish dispatch."""
@@ -152,6 +156,11 @@ def get_emitter() -> MonitoringEmitter:
 def emit(event: Any) -> None:
     """Module-level convenience: emit via the singleton."""
     get_emitter().emit(event)
+
+
+def is_active() -> bool:
+    """Module-level convenience: is anyone listening?"""
+    return get_emitter().is_active()
 
 
 def reset_emitter_for_tests(emitter: Optional[MonitoringEmitter] = None) -> None:

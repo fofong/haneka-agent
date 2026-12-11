@@ -187,11 +187,11 @@ export const zhHantAssistant = {
         },
         free_tier_disabled: {
           title: '登入以繼續聊天',
-          body: '使用 雲帳戶登入即可繼續聊天，完全免費。'
+          body: '使用 Nous 帳戶登入即可繼續聊天，完全免費。'
         },
         free_tier_rate_limited: {
           title: '免費額度已用完',
-          body: '額度很快就會恢復。使用 雲帳戶登入可獲得更多額度，完全免費。'
+          body: '額度很快就會恢復。使用 Nous 帳戶登入可獲得更多額度，完全免費。'
         },
         free_tier_at_capacity: {
           title: '免費方案忙碌中',
@@ -199,11 +199,11 @@ export const zhHantAssistant = {
         },
         free_tier_model_not_free: {
           title: '此模型需要登入',
-          body: 'Haneka Agent 目前改用免費模型。使用 雲帳戶登入即可使用更多模型，完全免費。'
+          body: 'Haneka Agent 目前改用免費模型。使用 Nous 帳戶登入即可使用更多模型，完全免費。'
         },
         free_tier_route: {
           title: '無法連線到免費模型',
-          body: '請使用 雲帳戶登入（完全免費），或檢查 NOUS_INFERENCE_BASE_URL 設定。'
+          body: '請使用 Nous 帳戶登入（完全免費），或檢查 NOUS_INFERENCE_BASE_URL 設定。'
         },
         free_tier_outage: {
           title: '免費模型發生問題',
@@ -211,7 +211,7 @@ export const zhHantAssistant = {
         },
         free_tier_refused: {
           title: '登入以繼續聊天',
-          body: '使用 雲帳戶登入完全免費。'
+          body: '使用 Nous 帳戶登入完全免費。'
         },
         cron_session_read_only: {
           title: '此聊天屬於一個排程工作',
@@ -223,7 +223,7 @@ export const zhHantAssistant = {
         },
         usage_window: {
           title: '包含用量已用完',
-          body: '你的方案包含的用量已用完，將在重設後恢復。在 /topup 中新增額度即可繼續。'
+          body: '你的方案包含的用量已用完，將在重設後恢復。在 /billing topup 中新增額度即可繼續。'
         },
         workspace_unavailable: {
           title: '此聊天的資料夾已不存在',
@@ -303,7 +303,26 @@ export const zhHantAssistant = {
       alwaysTitle: '一律允許此指令？',
       alwaysDescription: pattern =>
         `這會將「${pattern}」模式加入永久允許清單（~/.hermes/config.yaml）。Haneka Agent 對類似指令將不再詢問，包括目前工作階段和未來工作階段。`,
-      alwaysAllow: '一律允許'
+      alwaysAllow: '一律允許',
+      deny: '拒絕',
+      allow: '允許',
+      allowHint: '直到關閉沙箱',
+      denyReason: '拒絕原因',
+      denyReasonPlaceholder: '告訴 Haneka Agent 原因（選填）',
+      access: {
+        title: '資料夾存取',
+        readOnly: '唯讀',
+        readWrite: '讀寫',
+        timedOut: folder => `要求已逾時 — 未授予資料夾 ${folder} 的存取權。請讓 Haneka Agent 重試。`,
+        alwaysTitle: '一律允許此資料夾？',
+        alwaysDescription: '此資料夾將加入此設定檔的沙箱。Haneka Agent 在任何對話中都不會再詢問。'
+      },
+      network: {
+        title: '網站存取',
+        timedOut: site => `要求已逾時 — 未授予 ${site} 的存取權。請讓 Haneka Agent 重試。`,
+        alwaysTitle: '一律允許此網站？',
+        alwaysDescription: '此網站將加入此設定檔的允許網站。Haneka Agent 在任何對話中都不會再詢問。'
+      }
     },
     clarify: {
       notReady: '澄清請求尚未就緒',

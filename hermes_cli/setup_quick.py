@@ -57,7 +57,7 @@ def _run_nous_flow(config: dict, *, context: str, cancel_exc: tuple, cancel_line
 def _run_portal_one_shot(config: dict) -> None:
     """One-shot Nous Portal setup (``hermes setup --portal`` / ``hermes portal``)."""
     from hermes_cli.setup import _info, _print_banner, _record_setup_completed, print_error, print_info, print_success
-    _print_banner("│     ☤ Hasu Setup — Nous Portal (one-shot)             │")
+    _print_banner("│     ☤ Haneka Setup — Nous Portal (one-shot)             │")
     _info(None, "  One subscription, 300+ models, plus the Tool Gateway:",
           "    web search, image generation, TTS, browser automation",
           "    — all routed through your Nous Portal sub.", None,
@@ -87,7 +87,7 @@ def _run_portal_one_shot(config: dict) -> None:
 
 def _imported_model_label(config: dict) -> str:
     """``"<provider> · <model>"`` when *config* (just written by an agent import) names a model
-    Hasu has credentials for, else ``""``."""
+    Haneka has credentials for, else ``""``."""
     from hermes_cli.auth import AuthError, resolve_provider
     from hermes_cli.models import provider_label
     from hermes_cli.setup_migration import _model_section_has_credentials
@@ -100,21 +100,6 @@ def _imported_model_label(config: dict) -> str:
     except AuthError:
         return ""
     return f"{provider_label(provider)} · {name.strip()}"
-
-
-def _keep_imported_model(config: dict, imported_from: str) -> bool:
-    """After an import that brought a model, ask whether to keep it (the default) or switch to
-    Nous Portal; True keeps it."""
-    from hermes_cli.setup import _info, print_header, prompt_choice
-    label = _imported_model_label(config) if imported_from else ""
-    if not label:
-        return False
-    print_header("Model & Provider", gap=True)
-    _info(f"Settings were imported from {imported_from}.")
-    return prompt_choice(f"Keep your imported model ({label}) or switch to Nous Portal?", [
-        f"Keep {label}",
-        "Switch to Nous Portal — free OAuth login, 300+ models plus the Tool Gateway",
-    ], 0, description=f"  Settings were imported from {imported_from}.") == 0
 
 
 def _quick_setup_nous_portal(config: dict) -> None:
@@ -138,43 +123,109 @@ def _quick_setup_nous_portal(config: dict) -> None:
     _reload_config_into(config)
 
 
-def _run_first_time_quick_setup(config: dict, hermes_home, is_existing: bool, imported_from: str = ""):
-    """Streamlined first-time setup via Nous Portal: OAuth, model, terminal & messaging;
-    everything else gets defaults. A model brought by an agent import (*imported_from* names the
-    agents) is offered first and kept by default, which skips the Nous Portal step."""
-    from hermes_cli.setup import (
-        _apply_default_agent_settings, _info, print_info, _print_setup_summary, print_success,
-        prompt_choice, save_config, setup_gateway, setup_terminal_backend
-    )
-    # Step 1: the imported model, or Nous Portal.
-    if not _keep_imported_model(config, imported_from):
-        _quick_setup_nous_portal(config)
+def _claim_free_tier(config: dict) -> None:
+    """"Free, start now": claim the once-per-user welcome trial (``nous/welcome``). A claim that fails
+    or is no longer available says why and offers the two sign-up routes instead."""
+    from hermes_cli import anon_auth
+    from hermes_cli.auth_constants import AuthError
+    from hermes_cli.setup import print_success, print_warning, prompt_choice
+    from hermes_cli.welcome_trial import claim_desktop_free_tier
 
-    # Step 2: Terminal Backend; Step 3: defaults for everything else.
-    setup_terminal_backend(config)
-    _apply_default_agent_settings(config)
-    save_config(config)
+    try:
+        claimed = claim_desktop_free_tier(surface="cli_setup")
+        reason = "" if claimed else "The free tier is not available on this machine."
+    except AuthError as exc:
+        claimed, reason = None, str(exc)
+    if claimed:
+        print_success(f"Free tier ready: {anon_auth.GUEST_MODEL}. No account or API key needed.")
+        return
+    print_warning(reason)
+    rest = [key for key, _label in _POWER_ROWS[2:]]
+    pick = prompt_choice("Set up a model another way:", [label for _key, label in _POWER_ROWS[2:]], 0)
+    _POWER_FLOWS[rest[pick]](config)
 
-    # Step 4: Offer messaging gateway setup
+
+def _own_provider(config: dict) -> None:
+    """Any API key or subscription login (ChatGPT/Codex, OpenCode Go, Claude, …): the ``hermes model``
+    picker, the one place every provider is listed."""
+    from hermes_cli.setup import setup_model_provider
+    setup_model_provider(config)
+
+
+# "How do you want to power Haneka Agent?": (key, label), in menu order. ``imported`` and ``free`` are
+# offered only when they can work (``first_run_power_rows``).
+_POWER_ROWS: tuple[tuple[str, str], ...] = (
+    ("imported", "Keep my imported model ({label})"),
+    ("free", "Free, start now — no account, no API key"),
+    ("portal", "Sign in to Nous Portal — 300+ models + web, image, browser tools"),
+    ("own", "Use my own API key or a subscription (ChatGPT, OpenCode Go, …)"),
+)
+_POWER_FLOWS = {
+    "imported": lambda config: None,
+    "free": _claim_free_tier,
+    "portal": lambda config: _quick_setup_nous_portal(config),
+    "own": _own_provider,
+}
+
+
+def first_run_power_rows(config: dict, imported_from: str = "") -> list[tuple[str, str]]:
+    """The power choices a first run can offer here: a model an agent import brought (with working
+    credentials), the free tier when this person can claim it, then the two sign-up routes."""
+    from hermes_cli.welcome_trial import claim_blocker
+
+    imported = _imported_model_label(config) if imported_from else ""
+    offered = {"imported": bool(imported), "free": claim_blocker(surface="cli_setup") is None}
+    return [(key, label.format(label=imported)) for key, label in _POWER_ROWS if offered.get(key, True)]
+
+
+_PRIMER_ROWS = (
+    ("hermes model", "switch model or provider (your own key, a subscription, local models)"),
+    ("hermes setup gateway", "chat from Telegram, Discord, Slack, WhatsApp…"),
+    ("hermes tools", "turn tools on or off"),
+    ("hermes desktop", "open the desktop app"),
+    ("hermes setup", "the full wizard, any time"),
+)
+
+
+def _print_first_run_primer(config: dict) -> None:
+    """The end of a first run: which model Haneka Agent will use, then one line per place to go next."""
+    from hermes_cli import anon_auth
+    from hermes_cli.auth import resolve_provider
+    from hermes_cli.auth_constants import AuthError
+    from hermes_cli.setup import Colors, color, print_success, print_warning
+
+    model = config.get("model")
+    configured = (model.get("default") if isinstance(model, dict) else model) or ""
     print()
-    gateway_choice = prompt_choice("Connect a messaging platform? (Telegram, Discord, etc.)", [
-        "Set up messaging now (recommended)", "Skip — set up later with 'hermes setup gateway'",
-    ], 0)
-    if gateway_choice == 0:
-        setup_gateway(config)
-        save_config(config)
-    else:
-        # Messaging is optional; service persistence still requires explicit consent.
-        from hermes_cli.gateway_setup_service import ensure_gateway_service
-        ensure_gateway_service(context="setup", interactive=True, config=config)
+    try:
+        provider = resolve_provider()
+        # On the free tier the welcome host serves only ``nous/welcome`` (``pin_model_for_route``).
+        name = anon_auth.trial_model() if provider == "nous" and anon_auth.trial_model() else configured
+        free = " (free)" if name == anon_auth.GUEST_MODEL else ""
+        print_success(f"Haneka Agent is ready. Model: {name}{free}" if name else "Haneka Agent is ready.")
+    except AuthError:
+        print_warning("No model is set up yet, so Haneka Agent cannot chat. Pick one with: hermes model")
     print()
-    print_success("Setup complete! You're ready to go.")
-    _info(None, "  Configure all settings:    hermes setup")
-    if gateway_choice != 0:
-        print_info("  Connect Telegram/Discord:  hermes setup gateway")
+    print(color("  When you want more:", Colors.CYAN, Colors.BOLD))
+    width = max(len(cmd) for cmd, _ in _PRIMER_ROWS) + 4
+    for cmd, what in _PRIMER_ROWS:
+        print(f"    {color(cmd.ljust(width), Colors.YELLOW)}{what}")
     _print_macos_fda_tip()
     print()
-    _print_setup_summary(config, hermes_home)
+    print(f"  Start chatting:  {color('hermes', Colors.GREEN, Colors.BOLD)}")
+    print()
+
+
+def _run_first_time_quick_setup(config: dict, hermes_home, is_existing: bool, power: str = "portal"):
+    """First run after one answer to "How do you want to power Haneka Agent?" (*power*, a ``_POWER_ROWS``
+    key): set up that model, give everything else its recommended default (terminal runs locally,
+    no messaging, no service), then print where to go next."""
+    from hermes_cli.setup import _apply_default_agent_settings, save_config
+
+    _POWER_FLOWS[power](config)
+    _apply_default_agent_settings(config)
+    save_config(config)
+    _print_first_run_primer(config)
 
 
 def _print_macos_fda_tip() -> None:
@@ -196,9 +247,9 @@ def _print_macos_fda_tip() -> None:
         return  # indeterminate — don't nag
     _info(None, "  macOS tip: silence ALL folder permission prompts with one switch —",
           "  System Settings → Privacy & Security → Full Disk Access → enable",
-          "  your terminal (and Hermes.app if you use Desktop), or run:",
+          "  your terminal (and Haneka Agent.app if you use Desktop), or run:",
           "    open \"x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles\"",
-          "  The grant is permanent — it survives every Hasu update.")
+          "  The grant is permanent — it survives every Haneka update.")
 
 
 def _blank_slate_minimal_toolsets(config: dict):
@@ -210,8 +261,8 @@ def _blank_slate_minimal_toolsets(config: dict):
     keep = {"file", "terminal", "vision", "skills"}
     config.setdefault("platform_toolsets", {})["cli"] = sorted(keep)
     try:
-        from toolsets import TOOLSETS, resolve_toolset
-        from hermes_cli.tools_config import CONFIGURABLE_TOOLSETS, _get_plugin_toolset_keys
+        from tools.toolsets import TOOLSETS, resolve_toolset
+        from tools.toolsets import CONFIGURABLE_TOOLSETS, _get_plugin_toolset_keys
         all_keys = {k for k, _, _ in CONFIGURABLE_TOOLSETS}
         all_keys.update(_get_plugin_toolset_keys())
         # Tools reachable through a checklist row. A plain TOOLSETS entry fully inside one of these (e.g.
@@ -282,7 +333,7 @@ def _run_blank_slate_setup(config: dict, hermes_home, is_existing: bool):
           "Everything else (web, browser, code exec, memory,",
           "delegation, cron, plugins, MCP, …) starts disabled. The",
           "essential `hermes-agent` skill is always kept so the agent",
-          "can help you drive and configure Hasu itself.", None)
+          "can help you drive and configure Haneka itself.", None)
 
     # Step 1: Provider & Model (REQUIRED — the agent cannot run without it)
     print_header("Step 1 — Provider & Model (required)")
@@ -422,7 +473,7 @@ def _run_quick_setup(config: dict, hermes_home):
             _prompt_api_key(missing_tools[idx])
     if missing_messaging:  # checklist, then prompt for each selected platform's vars
         print_header("Messaging Platforms", gap=True)
-        _info("Connect Hasu to messaging apps to chat from anywhere.",
+        _info("Connect Haneka to messaging apps to chat from anywhere.",
               "You can configure these later with 'hermes setup gateway'.")
         # Group by platform in first-seen order; vars matching no platform are dropped.
         grouped: dict[str, list] = {}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Hasu",
+  "productName": "Haneka",
   "version": "0.0.0",
   "identifier": "dev.hongyun.hasu.setup",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Hasu",
+        "title": "Haneka",
         "width": 880,
         "height": 620,
         "minWidth": 720,
@@ -34,8 +34,8 @@
   "bundle": {
     "active": true,
     "category": "DeveloperTool",
-    "shortDescription": "Hasu",
-    "longDescription": "Installs Hasu Agent on your machine. Drives scripts/install.ps1 (Windows) and scripts/install.sh (macOS/Linux).",
+    "shortDescription": "Haneka",
+    "longDescription": "Installs Haneka Agent on your machine. Drives scripts/install.ps1 (Windows) and scripts/install.sh (macOS/Linux).",
     "publisher": "Hongyun",
     "copyright": "Copyright © 2026 Hongyun",
     "targets": ["app", "dmg", "appimage"],

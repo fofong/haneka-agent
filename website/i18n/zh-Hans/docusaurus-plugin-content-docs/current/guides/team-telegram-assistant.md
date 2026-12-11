@@ -6,7 +6,7 @@ description: "逐步指南：为整个团队搭建一个 Telegram 机器人，�
 
 # 搭建团队 Telegram 助手
 
-本教程将引导你搭建一个由 Hasu agent 驱动的 Telegram 机器人，供多名团队成员使用。完成后，你的团队将拥有一个共享 AI 助手，可以向它发消息寻求代码、研究、系统管理等方面的帮助——并通过按用户授权保障安全。
+本教程将引导你搭建一个由 Haneka Agent 驱动的 Telegram 机器人，供多名团队成员使用。完成后，你的团队将拥有一个共享 AI 助手，可以向它发消息寻求代码、研究、系统管理等方面的帮助——并通过按用户授权保障安全。
 
 ## 我们要构建什么
 
@@ -24,12 +24,12 @@ description: "逐步指南：为整个团队搭建一个 Telegram 机器人，�
 
 开始前，请确保你已具备：
 
-- **已在服务器或 VPS 上安装 Hasu agent**（不是你的笔记本——机器人需要持续运行）。如尚未安装，请参阅[安装指南](../getting-started/installation.md)。
+- **已在服务器或 VPS 上安装 Haneka Agent**（不是你的笔记本——机器人需要持续运行）。如尚未安装，请参阅[安装指南](../getting-started/installation.md)。
 - **一个 Telegram 账号**（机器人所有者）
 - **已配置 LLM 提供商**——至少在 `~/.hermes/.env` 中配置了 OpenAI、Anthropic 或其他受支持提供商的 API 密钥
 
 :::tip
-一台 $5/月的 VPS 足以运行 gateway（网关）。Hasu 本身很轻量——花钱的是 LLM API 调用，而那些调用发生在远端。
+一台 $5/月的 VPS 足以运行 gateway（网关）。Haneka 本身很轻量——花钱的是 LLM API 调用，而那些调用发生在远端。
 :::
 
 ---
@@ -41,13 +41,13 @@ description: "逐步指南：为整个团队搭建一个 Telegram 机器人，�
 1. **打开 Telegram**，搜索 `@BotFather`，或访问 [t.me/BotFather](https://t.me/BotFather)
 
 2. **发送 `/newbot`**——BotFather 会询问两件事：
-   - **显示名称**——用户看到的名字（例如 `Team Hasu Assistant`）
+   - **显示名称**——用户看到的名字（例如 `Team Haneka Assistant`）
    - **用户名**——必须以 `bot` 结尾（例如 `myteam_hermes_bot`）
 
 3. **复制机器人 token**——BotFather 会回复类似内容：
    ```
    Use this token to access the HTTP API:
-   7123456789:AAH1bGciOiJSUzI1NiIsInR5cCI6Ikp...
+   123456789:AAH...your_token_here......
    ```
    保存此 token——下一步会用到。
 
@@ -57,7 +57,7 @@ description: "逐步指南：为整个团队搭建一个 Telegram 机器人，�
    ```
    选择你的机器人，然后输入类似内容：
    ```
-   Team AI assistant powered by Hasu agent. DM me for help with code, research, debugging, and more.
+   Team AI assistant powered by Haneka Agent. DM me for help with code, research, debugging, and more.
    ```
 
 5. **设置机器人命令**（可选——为用户提供命令菜单）：
@@ -97,7 +97,7 @@ hermes gateway setup
 
 ```bash
 # Telegram bot token from BotFather
-TELEGRAM_BOT_TOKEN=7123456789:AAH1bGciOiJSUzI1NiIsInR5cCI6Ikp...
+TELEGRAM_BOT_TOKEN=123456789:AAH...your_token_here......
 
 # Your Telegram user ID (numeric)
 TELEGRAM_ALLOWED_USERS=123456789
@@ -130,7 +130,7 @@ hermes gateway
 你应该看到类似输出：
 
 ```
-[Gateway] Starting Hasu Gateway...
+[Gateway] Starting Haneka Gateway...
 [Gateway] Telegram adapter connected
 [Gateway] Cron scheduler started (tick every 60s)
 ```
@@ -291,7 +291,7 @@ display:
 
 通过编辑 `~/.hermes/SOUL.md` 自定义机器人的沟通方式：
 
-完整指南请参阅[在 Hasu 中使用 SOUL.md](./use-soul-with-hermes.md)。
+完整指南请参阅[在 Haneka 中使用 SOUL.md](./use-soul-with-hermes.md)。
 
 ```markdown
 # Soul
@@ -403,7 +403,7 @@ journalctl --user -u hermes-gateway -f
 tail -f ~/.hermes/logs/gateway.log
 ```
 
-### 保持 Hasu 更新
+### 保持 Haneka 更新
 
 在 Telegram 中向机器人发送 `/update`——它会拉取最新版本并重启。或在服务器上执行：
 

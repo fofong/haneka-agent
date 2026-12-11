@@ -1,24 +1,24 @@
 #!/bin/sh
-# Hasu process supervisor: one per Hasu process, reaping the process groups it owns once it dies.
+# Haneka process supervisor: one per Haneka process, reaping the process groups it owns once it dies.
 #
 # Usage: sh process_supervisor.sh <parent-pgid>, spawned with start_new_session=True and stdin a
-# pipe whose only write end Hasu holds (hermes_cli/process_identity.py, "owner-death supervisor").
+# pipe whose only write end Haneka holds (hermes_cli/process_identity.py, "owner-death supervisor").
 # stdin carries one command per line:
-#     register <pgid>     reap this process group when Hasu dies
-#     unregister <pgid>   stop reaping it (Hasu stopped that child itself)
-# EOF means Hasu is gone, by any cause including SIGKILL and the OOM killer: SIGTERM every group
+#     register <pgid>     reap this process group when Haneka dies
+#     unregister <pgid>   stop reaping it (Haneka stopped that child itself)
+# EOF means Haneka is gone, by any cause including SIGKILL and the OOM killer: SIGTERM every group
 # still registered, wait up to 3 s, SIGKILL the survivors, exit. A clean exit is the same EOF, so a
-# child Hasu never unregistered dies with it either way.
+# child Haneka never unregistered dies with it either way.
 #
-# POSIX sh, not Python: Hasu keeps this process resident for its whole life, and an idle sh costs
-# about 0.5 MB USS where an idle interpreter costs about 8 MB. It must also never import Hasu:
-# it runs after Hasu may already be dead.
+# POSIX sh, not Python: Haneka keeps this process resident for its whole life, and an idle sh costs
+# about 0.5 MB USS where an idle interpreter costs about 8 MB. It must also never import Haneka:
+# it runs after Haneka may already be dead.
 #
 # Malformed lines are skipped: a corrupt line must not cost the reaping guarantee for every other
-# group. Groups that are never a valid target (pgid <= 1, our own, Hasu's own) are refused at
-# registration, so a caller bug costs one unreaped child, never the Hasu process tree.
+# group. Groups that are never a valid target (pgid <= 1, our own, Haneka's own) are refused at
+# registration, so a caller bug costs one unreaped child, never the Haneka process tree.
 # Residual risk: groups are reaped by number, so a registered group that exits on its own can have
-# its pgid recycled before Hasu prunes it; Hasu prunes empty groups on every registration change.
+# its pgid recycled before Haneka prunes it; Haneka prunes empty groups on every registration change.
 
 trap '' INT HUP  # a dying parent's SIGINT/SIGHUP must not preempt the reap: EOF is the only signal
 parent=$1

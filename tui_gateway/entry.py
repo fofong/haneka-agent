@@ -1,7 +1,7 @@
 import os
 import sys
 
-# Stop a ``utils/``-style package in the launch directory from shadowing Hasu's own
+# Stop a ``utils/``-style package in the launch directory from shadowing Haneka's own
 # top-level modules; ``hermes_bootstrap``'s name can't collide, so importing it first is safe.
 import hermes_bootstrap
 
@@ -138,7 +138,7 @@ def _hard_exit() -> None:
         from hermes_cli.observability.shared_metrics_process import stamp_exit
         stamp_exit("clean")
     with suppress(Exception):
-        from tools.environments.base import kill_live_foreground_processes
+        from terminal_backends.environment import kill_live_foreground_processes
         kill_live_foreground_processes(now=True)
     os._exit(0)
 
@@ -224,7 +224,7 @@ def wait_for_mcp_discovery(timeout: float | None = None) -> None:
     # process latched MCP-less for the session. In multi-profile processes this retry runs under the
     # CALLER's profile context (agent build binds the session profile's HERMES_HOME first), so a launch
     # profile with no mcp_servers no longer starves selected profiles of discovery (#67605). Gated on
-    # _mcp_discovery_enabled so non-MCP sessions never pay the tools.mcp_tool import on the per-agent-build
+    # _mcp_discovery_enabled so non-MCP sessions never pay the tools.mcp.client import on the per-agent-build
     # wait path.
     if not _mcp_discovery_enabled:
         return
@@ -358,7 +358,8 @@ def _serve():
     # so it must start BEFORE the sweep.
     for start, what in (
             (server._start_backend_heartbeat_refresher, "backend heartbeat refresher start"),
-            (server._schedule_startup_orphan_sweep, "startup orphan sweep scheduling")):
+            (server._schedule_startup_orphan_sweep, "startup orphan sweep scheduling"),
+            (server._start_cache_expiry_compactor, "cache-expiry compactor start")):
         try:
             start()
         except Exception:
@@ -374,7 +375,7 @@ def _serve():
             "skin": resolve_skin(), "change_events": True, "replay_epoch": replay_epoch()}}},
         "startup write failed (broken stdout pipe before first event)")
 
-    # Live-apply skins Hasu activates mid-conversation.
+    # Live-apply skins Haneka activates mid-conversation.
     server._ensure_skin_watcher()
 
     # Warm the /model picker's provider-models cache in this idle window (fire-and-forget).

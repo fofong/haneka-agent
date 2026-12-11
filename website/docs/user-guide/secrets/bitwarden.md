@@ -5,11 +5,11 @@ Pull API keys from [Bitwarden Secrets Manager](https://bitwarden.com/products/se
 ## How it works
 
 1. You create a **machine account** in Bitwarden Secrets Manager, give it read access to a project, and generate an **access token**.
-2. Hasu stores that single token in `~/.hermes/.env` as `BWS_ACCESS_TOKEN`.
-3. Every time `hermes` (or the gateway, or a cron job) starts, after `~/.hermes/.env` has loaded, Hasu calls `bws secret list <project_id>` and sets the returned keys into `os.environ`.
-4. By default Hasu **overrides** values already in your environment, so Bitwarden is the source of truth — rotate a key once in the web app and every Hasu process picks it up on next start. Flip `override_existing: false` in config if you want `.env` to win instead.
+2. Haneka stores that single token in `~/.hermes/.env` as `BWS_ACCESS_TOKEN`.
+3. Every time `hermes` (or the gateway, or a cron job) starts, after `~/.hermes/.env` has loaded, Haneka calls `bws secret list <project_id>` and sets the returned keys into `os.environ`.
+4. By default Haneka **overrides** values already in your environment, so Bitwarden is the source of truth — rotate a key once in the web app and every Haneka process picks it up on next start. Flip `override_existing: false` in config if you want `.env` to win instead.
 
-Hasu honors a `bws` executable on `PATH` before checking PM selection.
+Haneka honors a `bws` executable on `PATH` before checking PM selection.
 If neither exists, first use requests the pinned package from
 [PM](../../reference/package-management.md#optional-security-tools), subject to the lazy-install policy.
 
@@ -26,9 +26,9 @@ You set up the machine account *in the web app*, where your normal 2FA applies. 
 In the [Bitwarden web app](https://vault.bitwarden.com) (or [vault.bitwarden.eu](https://vault.bitwarden.eu) for EU accounts):
 
 1. Switch to **Secrets Manager** from the product switcher.
-2. Create or pick a **Project** (e.g. "Hasu keys").
+2. Create or pick a **Project** (e.g. "Haneka keys").
 3. Add your provider keys as secrets. The secret **Name** becomes the environment variable name — use `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, etc.
-4. **Machine accounts → New machine account → My Hasu machine** → **Projects** tab → grant Read access to your project.
+4. **Machine accounts → New machine account → My Haneka machine** → **Projects** tab → grant Read access to your project.
 5. **Access tokens** tab → **Create access token** → **Never** expires (or pick a date) → copy the token (starts with `0.`). Bitwarden cannot retrieve it again — keep the copy.
 
 Secrets Manager is included on the Bitwarden free tier with limits; no paid plan needed to try this.
@@ -123,13 +123,13 @@ secrets:
 | `server_url` | `""` | Bitwarden region or self-hosted endpoint. Empty = `bws` default (US Cloud, `https://vault.bitwarden.com`). Set to `https://vault.bitwarden.eu` for EU Cloud, or your own URL for self-hosted. Plumbed into the `bws` subprocess as `BWS_SERVER_URL`. Must be `https://` — the access token is sent to this endpoint, so plaintext `http://` is refused except for `localhost`. A `BWS_SERVER_URL` inherited from your shell is held to the same rule and dropped (with a warning) if it fails. |
 | `cache_ttl_seconds` | `300` | How long an in-process or disk fetch result is reused. Set to `0` to disable fresh-cache reuse. |
 | `encrypted_cache.enabled` | `false` | Store the last successful fetch in an AES-GCM encrypted cache at `~/.hermes/bws_cache.enc.json`. |
-| `encrypted_cache.max_stale_seconds` | `0` | When encrypted caching is enabled, allow that cache to be used only after network/timeout failures, up to this age. Authentication failures never use stale secrets. A successful encrypted write removes the plaintext `bws_cache.json`. |
+| `encrypted_cache.max_stale_seconds` | `0` | When encrypted caching is enabled, allow that cache to be used only after network/timeout/rate-limit/server-error failures, up to this age. Authentication failures never use stale secrets. A successful encrypted write removes the plaintext `bws_cache.json`. |
 | `override_existing` | `true` | When true, Bitwarden values overwrite anything already in env (so rotation in the web app actually takes effect). Flip to `false` if you want `.env` / shell exports to win locally. |
 | `auto_install` | `true` | Requests the PM-pinned `bws` package when no binary exists. PM's lazy-install policy also applies. |
 
 ## Failure modes
 
-Bitwarden never blocks Hasu startup. If anything goes wrong, you'll see a one-line warning in stderr and Hasu continues with whatever credentials `.env` already had:
+Bitwarden never blocks Haneka startup. If anything goes wrong, you'll see a one-line warning in stderr and Haneka continues with whatever credentials `.env` already had:
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -145,8 +145,8 @@ Startup warnings now include a `→` remediation line telling you exactly which 
 ## Security notes
 
 - The bootstrap token (`BWS_ACCESS_TOKEN`) is itself sensitive — anyone with it can read every secret the machine account has access to. Treat it the same as any other API key.
-- Hasu will refuse to let Bitwarden overwrite the bootstrap token itself, even with `override_existing: true`. If you store `BWS_ACCESS_TOKEN` as a secret inside the project, it's silently skipped during apply.
-- `BWS_ACCESS_TOKEN` is stripped from the processes the agent and its tools spawn (terminal, `execute_code`, background processes, cron scripts, CLI helpers). `terminal.env_passthrough` and skill `required_environment_variables` cannot re-allow it, so `bws` run by the agent never sees the token. Hasu's own processes for the same profile still get it: its `bws` child, a gateway it starts or restarts, and `key_cmd` helpers. Run `bws` yourself from your own shell.
+- Haneka will refuse to let Bitwarden overwrite the bootstrap token itself, even with `override_existing: true`. If you store `BWS_ACCESS_TOKEN` as a secret inside the project, it's silently skipped during apply.
+- `BWS_ACCESS_TOKEN` is stripped from the processes the agent and its tools spawn (terminal, `execute_code`, background processes, cron scripts, CLI helpers). `terminal.env_passthrough` and skill `required_environment_variables` cannot re-allow it, so `bws` run by the agent never sees the token. Haneka's own processes for the same profile still get it: its `bws` child, a gateway it starts or restarts, and `key_cmd` helpers. Run `bws` yourself from your own shell.
 - PM checks the managed archive against its SHA-256 hash in `pm/lock.json`. A mismatch aborts installation.
 - The same lock declares the version. First use does not resolve a "latest" release. External binaries remain outside these PM checks.
 
@@ -156,4 +156,4 @@ Startup warnings now include a `→` remediation line telling you exactly which 
 - **Air-gapped environments** that can't reach `api.bitwarden.com`.
 - **CI/CD** where the existing secrets-injection mechanism (GitHub Actions secrets, Vault, etc.) is already set up — pick one path, not two.
 
-The good case for this is multi-machine fleets, shared dev boxes, gateway VPSes, or any setup where you want centralized rotation and revocation across multiple Hasu installations.
+The good case for this is multi-machine fleets, shared dev boxes, gateway VPSes, or any setup where you want centralized rotation and revocation across multiple Haneka installations.

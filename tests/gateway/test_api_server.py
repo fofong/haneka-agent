@@ -32,7 +32,6 @@ from gateway.platforms.api_server import (
     _api_request_profile,
     _IdempotencyCache,
     _derive_chat_session_id,
-    _redact_api_error_text,
     _request_agent_overrides,
     _request_relay_metadata,
     cors_middleware,
@@ -45,31 +44,6 @@ from gateway.platforms.api_server import (
 # ---------------------------------------------------------------------------
 
 
-
-
-# ---------------------------------------------------------------------------
-# _redact_api_error_text — guards every outward error site (envelopes, SSE
-# error events, cron-endpoint 500 bodies) that routes raw exception text to
-# authenticated HTTP clients. #37733
-# ---------------------------------------------------------------------------
-
-
-class TestRedactApiErrorText:
-    def test_masks_secret_value_but_preserves_structure(self):
-        secret = "sk-api-server-leak-1234567890"
-        out = _redact_api_error_text(Exception(f"auth failed OPENAI_API_KEY={secret}"))
-        assert secret not in out
-        assert "OPENAI_API_KEY=" in out
-
-    def test_redacts_regardless_of_global_redaction_setting(self):
-        # force=True must mask even when global redaction is disabled.
-        secret = "sk-forced-redaction-0987654321"
-        with patch("agent.redact._REDACT_ENABLED", False):
-            out = _redact_api_error_text(Exception(f"boom AWS_SECRET_ACCESS_KEY={secret}"))
-        assert secret not in out
-
-    def test_limit_truncates_after_redaction(self):
-        assert len(_redact_api_error_text("x" * 500, limit=50)) == 50
 
 
 # ---------------------------------------------------------------------------
@@ -244,10 +218,10 @@ class TestAdapterInit:
             staticmethod(lambda model="": {"enabled": True, "effort": "xhigh"}),
         )
         monkeypatch.setattr("gateway.run.GatewayRunner._load_fallback_model", staticmethod(lambda: None))
-        monkeypatch.setattr("hermes_cli.tools_config._get_platform_tools", lambda *_: set())
+        monkeypatch.setattr("tools.toolsets._get_platform_tools", lambda *_: set())
 
         adapter = APIServerAdapter(PlatformConfig(enabled=True))
-        monkeypatch.setattr(adapter, "_ensure_session_db", lambda: None)
+        monkeypatch.setattr(adapter, "_ensure_store", lambda: None)
 
         agent = adapter._create_agent(session_id="api-session")
 
@@ -559,7 +533,7 @@ class TestDisconnectedAgentReap:
 
     def test_reaps_baseline_diff_for_owned_turn(self, monkeypatch):
         from gateway.platforms.api_server import _reap_disconnected_agent_processes
-        from tools.process_registry import process_registry
+        from terminal_backends.process_registry import process_registry
 
         calls = []
         monkeypatch.setattr(
@@ -586,7 +560,7 @@ class TestDisconnectedAgentReap:
 
     def test_noop_when_agent_has_no_ownership_markers(self, monkeypatch):
         from gateway.platforms.api_server import _reap_disconnected_agent_processes
-        from tools.process_registry import process_registry
+        from terminal_backends.process_registry import process_registry
 
         calls = []
         monkeypatch.setattr(
@@ -613,7 +587,7 @@ class TestDisconnectedAgentReap:
             _publish_turn_process_ownership,
             _reap_disconnected_agent_processes,
         )
-        from tools.process_registry import process_registry
+        from terminal_backends.process_registry import process_registry
 
         calls = []
         monkeypatch.setattr(
@@ -652,7 +626,7 @@ class TestDisconnectedAgentReap:
             _publish_turn_process_ownership,
             _reap_disconnected_agent_processes,
         )
-        from tools.process_registry import process_registry
+        from terminal_backends.process_registry import process_registry
 
         calls = []
         monkeypatch.setattr(
@@ -687,7 +661,7 @@ class TestDisconnectedAgentReap:
             _clear_turn_process_ownership,
             _publish_turn_process_ownership,
         )
-        from tools.process_registry import process_registry
+        from terminal_backends.process_registry import process_registry
 
         monkeypatch.setattr(
             process_registry,
@@ -714,7 +688,7 @@ class TestDisconnectedAgentReap:
         """POST /v1/runs/{id}/stop abandons the run — it must reap the
         background processes that run created (#76115 sibling surface)."""
         from gateway.platforms.api_server import _publish_turn_process_ownership
-        from tools.process_registry import process_registry
+        from terminal_backends.process_registry import process_registry
 
         calls = []
         monkeypatch.setattr(
@@ -762,7 +736,7 @@ class TestRunEventCallback:
         adapter._run_statuses.pop(run_id, None)
 
         callback = adapter._make_run_event_callback(run_id, loop)
-        secret = "sk-proj-abcdef1234567890abcdef1234567890abcdef12"
+        secret = "sk-proj-" + "abcdef1234567890abcdef1234567890abcdef12"
         callback(
             "subagent.complete",
             preview=f"leaked {secret}",
@@ -888,8 +862,8 @@ class TestHealthDetailedEndpoint:
             "cancelled": {"status": "cancelled"},
         }
 
-        with patch("tools.process_registry.process_registry.completion_queue.qsize", return_value=0), \
-             patch("tools.async_delegation.active_count", return_value=0):
+        with patch("terminal_backends.process_registry.process_registry.completion_queue.qsize", return_value=0), \
+             patch("agent.subagents.background.active_count", return_value=0):
             assert adapter._readiness_work_counts() == (4, 0, 0)
 
 
@@ -956,7 +930,7 @@ class TestCapabilitiesEndpoint:
             assert data["features"]["runs_idempotency"]["supported"] is True
             assert data["features"]["runs_idempotency"]["durable"] is True
             assert data["features"]["model_options"] is True
-            assert data["features"]["session_continuity_header"] == "X-Hasu-Session-Id"
+            assert data["features"]["session_continuity_header"] == "X-Haneka-Session-Id"
             assert data["endpoints"]["run_status"]["path"] == "/v1/runs/{run_id}"
             assert data["endpoints"]["model_options"] == {"method": "GET", "path": "/api/model/options"}
             assert data["endpoints"]["skills"] == {"method": "GET", "path": "/v1/skills"}
@@ -973,31 +947,8 @@ class TestCapabilitiesEndpoint:
 
 
 # ---------------------------------------------------------------------------
-# /v1/skills and /v1/toolsets endpoints
+# /v1/toolsets endpoint (/v1/skills: tests/gateway/platforms/api_server/)
 # ---------------------------------------------------------------------------
-
-
-class TestSkillsEndpoint:
-    @pytest.mark.asyncio
-    async def test_skills_returns_list_envelope(self, adapter):
-        fake_skills = [
-            {"name": "github", "description": "GitHub workflow skill", "category": "github"},
-            {"name": "ascii-art", "description": "ASCII art generation", "category": "creative"},
-        ]
-        with patch(
-            "tools.skills_tool.find_all_skills",
-            return_value=list(fake_skills),
-        ):
-            app = _create_app(adapter)
-            async with TestClient(TestServer(app)) as cli:
-                resp = await cli.get("/v1/skills")
-                assert resp.status == 200
-                data = await resp.json()
-                assert data["object"] == "list"
-                names = sorted(s["name"] for s in data["data"])
-                assert names == ["ascii-art", "github"]
-                for entry in data["data"]:
-                    assert set(entry.keys()) >= {"name", "description", "category"}
 
 
 class TestToolsetsEndpoint:
@@ -1012,7 +963,7 @@ class TestToolsetsEndpoint:
             "hermes_cli.tools_config._get_effective_configurable_toolsets",
             return_value=fake_toolsets,
         ), patch(
-            "hermes_cli.tools_config._get_platform_tools",
+            "tools.toolsets._get_platform_tools",
             return_value={"default"},
         ), patch(
             "hermes_cli.tools_config.get_nous_subscription_features",
@@ -1021,7 +972,7 @@ class TestToolsetsEndpoint:
             "hermes_cli.tools_config._toolset_has_keys",
             return_value=True,
         ) as has_keys, patch(
-            "toolsets.resolve_toolset",
+            "tools.toolsets.resolve_toolset",
             side_effect=lambda name: {
                 "default": ["terminal", "read_file"],
                 "web": ["web_search"],
@@ -2275,7 +2226,7 @@ class TestChatCompletionsAgentIncomplete:
             data = await resp.json()
             body = json.dumps(data)
             assert raw_secret not in body
-            assert raw_secret not in resp.headers.get("X-Hasu-Error", "")
+            assert raw_secret not in resp.headers.get("X-Haneka-Error", "")
             assert "OPENAI_API_KEY=" in body
             assert data["error"]["hermes"]["failed"] is True
 
@@ -2426,7 +2377,7 @@ class TestConversationParameter:
 
 
 # ---------------------------------------------------------------------------
-# X-Hasu-Session-Id header (session continuity)
+# X-Haneka-Session-Id header (session continuity)
 # ---------------------------------------------------------------------------
 
 
@@ -2435,7 +2386,7 @@ class TestSessionIdHeader:
 
     @pytest.mark.asyncio
     async def test_traversal_session_id_header_rejected(self, auth_adapter):
-        """Security (#5958): a path-traversal X-Hasu-Session-Id must be
+        """Security (#5958): a path-traversal X-Haneka-Session-Id must be
         rejected with 400 so it can't reach the filesystem artifact paths
         (session snapshot / request dump) and escape the sessions dir."""
         app = _create_app(auth_adapter)
@@ -2444,7 +2395,7 @@ class TestSessionIdHeader:
                 for bad in ("../../../../etc/pwned", "/abs/path", "..\\win"):
                     resp = await cli.post(
                         "/v1/chat/completions",
-                        headers={"X-Hasu-Session-Id": bad, "Authorization": "Bearer dummy-bearer-token"},
+                        headers={"X-Haneka-Session-Id": bad, "Authorization": "Bearer dummy-bearer-token"},
                         json={"model": "hermes-agent", "messages": [{"role": "user", "content": "hi"}]},
                     )
                     assert resp.status == 400, f"{bad!r} should be rejected"
@@ -2453,16 +2404,16 @@ class TestSessionIdHeader:
 
     @pytest.mark.asyncio
     async def test_provided_session_id_loads_history_from_db(self, auth_adapter):
-        """When X-Hasu-Session-Id is provided, history comes from SessionDB not request body."""
+        """When X-Haneka-Session-Id is provided, history comes from SessionDB not request body."""
         mock_result = {"final_response": "OK", "messages": [], "api_calls": 1}
         db_history = [
             {"role": "user", "content": "stored message 1"},
             {"role": "assistant", "content": "stored reply 1"},
         ]
-        mock_db = MagicMock()
-        mock_db.get_messages_as_conversation.return_value = db_history
-        mock_db.resolve_resume_session_id.side_effect = lambda sid: sid
-        auth_adapter._session_db = mock_db
+        auth_adapter._session_db = MagicMock()
+        read = AsyncMock(return_value=[MagicMock(as_openai_message=m.copy) for m in db_history])
+        auth_adapter._store_beside = MagicMock(return_value=MagicMock(**{
+            "aio.messages.read_conversation": read, "aio.lineage.resolve_resume_target": AsyncMock(side_effect=lambda sid: sid)}))
         app = _create_app(auth_adapter)
         async with TestClient(TestServer(app)) as cli:
             with patch.object(auth_adapter, "_run_agent", new_callable=AsyncMock) as mock_run:
@@ -2470,7 +2421,7 @@ class TestSessionIdHeader:
 
                 resp = await cli.post(
                     "/v1/chat/completions",
-                    headers={"X-Hasu-Session-Id": "existing-session", "Authorization": "Bearer dummy-bearer-token"},
+                    headers={"X-Haneka-Session-Id": "existing-session", "Authorization": "Bearer dummy-bearer-token"},
                     # Request body has different history — should be ignored
                     json={
                         "model": "hermes-agent",
@@ -2490,7 +2441,7 @@ class TestSessionIdHeader:
 
 
 # ---------------------------------------------------------------------------
-# X-Hasu-Session-Key header (long-term memory scoping)
+# X-Haneka-Session-Key header (long-term memory scoping)
 # ---------------------------------------------------------------------------
 
 
@@ -2523,7 +2474,7 @@ class TestSessionKeyHeader:
                 resp = await cli.post(
                     "/v1/chat/completions",
                     headers={
-                        "X-Hasu-Session-Key": "agent:main:webui:dm:user-7",
+                        "X-Haneka-Session-Key": "agent:main:webui:dm:user-7",
                         "Authorization": "Bearer dummy-bearer-token",
                     },
                     json={"model": "hermes-agent", "messages": [{"role": "user", "content": "hi"}]},
@@ -2534,7 +2485,7 @@ class TestSessionKeyHeader:
 
     @pytest.mark.asyncio
     async def test_responses_endpoint_accepts_session_key(self, auth_adapter):
-        """Responses API honors the same X-Hasu-Session-Key contract."""
+        """Responses API honors the same X-Haneka-Session-Key contract."""
         mock_result = {"final_response": "ok", "messages": [], "api_calls": 1}
         app = _create_app(auth_adapter)
         async with TestClient(TestServer(app)) as cli:
@@ -2543,13 +2494,13 @@ class TestSessionKeyHeader:
                 resp = await cli.post(
                     "/v1/responses",
                     headers={
-                        "X-Hasu-Session-Key": "webui:chan-1",
+                        "X-Haneka-Session-Key": "webui:chan-1",
                         "Authorization": "Bearer dummy-bearer-token",
                     },
                     json={"model": "hermes-agent", "input": "hello", "store": False},
                 )
             assert resp.status == 200
-            assert resp.headers.get("X-Hasu-Session-Key") == "webui:chan-1"
+            assert resp.headers.get("X-Haneka-Session-Key") == "webui:chan-1"
             call_kwargs = mock_run.call_args.kwargs
             assert call_kwargs["gateway_session_key"] == "webui:chan-1"
 
@@ -2587,7 +2538,7 @@ def _patch_create_agent_runtime(monkeypatch, captured: dict, fake_agent_cls):
         "gateway.run.GatewayRunner._load_fallback_model", staticmethod(lambda: None)
     )
     monkeypatch.setattr("gateway.run._current_max_iterations", lambda: 90)
-    monkeypatch.setattr("hermes_cli.tools_config._get_platform_tools", lambda *_: set())
+    monkeypatch.setattr("tools.toolsets._get_platform_tools", lambda *_: set())
 
 
 class TestModelRoutesParsing:
@@ -2660,7 +2611,7 @@ class TestModelRoutesAgentCreation:
         adapter = _make_routing_adapter(
             {"alias": {"model": "other/model", "provider": "otherprov"}}
         )
-        monkeypatch.setattr(adapter, "_ensure_session_db", lambda: None)
+        monkeypatch.setattr(adapter, "_ensure_store", lambda: None)
         monkeypatch.setattr(adapter, "_session_model_override_for", lambda *_: None)
 
         adapter._create_agent(session_id="s1", route=adapter._resolve_route("alias"))
@@ -2680,7 +2631,7 @@ class TestModelRoutesAgentCreation:
 
         _patch_create_agent_runtime(monkeypatch, captured, FakeAgent)
         adapter = _make_routing_adapter({"alias": {"model": "route/model", "api_key": "sk-route"}})
-        monkeypatch.setattr(adapter, "_ensure_session_db", lambda: None)
+        monkeypatch.setattr(adapter, "_ensure_store", lambda: None)
         monkeypatch.setattr(
             adapter,
             "_session_model_override_for",
@@ -2738,15 +2689,16 @@ class TestSessionDbOffEventLoop:
     @pytest.mark.asyncio
     async def test_get_existing_session_or_404_offloads(self, auth_adapter):
         import threading
-
+        from persistence.core.aio import AwaitableStore
         captured = {}
 
-        class FakeDB:
-            def get_session(self, session_id):
+        class FakeSessions:
+            def get(self, session_id):
                 captured["thread"] = threading.current_thread()
-                return {"id": session_id, "source": "api_server"}
+                return MagicMock(session_id=session_id, source="api_server", model_config={})
 
-        auth_adapter._session_db = FakeDB()
+        store = types.SimpleNamespace(aio=AwaitableStore(types.SimpleNamespace(sessions=FakeSessions(), executor=None)))
+        auth_adapter._session_db, auth_adapter._store_beside = object(), lambda db: store
         session, err = await auth_adapter._get_existing_session_or_404("sess-x")
         assert err is None
         assert session["id"] == "sess-x"
@@ -2852,7 +2804,7 @@ class TestApiKeyStartupGuardFailsClosed:
     key is remote code execution".
 
     So "the strength check could not be run" must never resolve to "start
-    anyway" — the same posture ``tools/credential_files.py`` takes when its
+    anyway" — the same posture ``terminal_backends/credential_files.py`` takes when its
     deny-list cannot be consulted.
     """
 
@@ -3032,7 +2984,7 @@ class TestCreateAgentModelRecovery:
         )
 
         adapter = APIServerAdapter(PlatformConfig(enabled=True))
-        monkeypatch.setattr(adapter, "_ensure_session_db", lambda: None)
+        monkeypatch.setattr(adapter, "_ensure_store", lambda: None)
 
         agent = adapter._create_agent(session_id="api-session")
 
@@ -3054,7 +3006,7 @@ class TestCreateAgentModelRecovery:
         monkeypatch.setattr("run_agent.AIAgent", FakeAgent)
 
         adapter = APIServerAdapter(PlatformConfig(enabled=True))
-        monkeypatch.setattr(adapter, "_ensure_session_db", lambda: None)
+        monkeypatch.setattr(adapter, "_ensure_store", lambda: None)
 
         # Turn 1: model resolves fine — populates the last-known-good cache
         # (keyed on gateway_session_key).
@@ -3088,7 +3040,7 @@ class TestCreateAgentModelRecovery:
         _patch_create_agent_runtime(monkeypatch, {}, FakeAgent)
 
         adapter = APIServerAdapter(PlatformConfig(enabled=True))
-        monkeypatch.setattr(adapter, "_ensure_session_db", lambda: None)
+        monkeypatch.setattr(adapter, "_ensure_store", lambda: None)
 
         virtual = adapter._model_name
         # Make _resolve_gateway_model return the virtual alias — the
@@ -3116,7 +3068,7 @@ class TestCreateAgentModelRecovery:
         _patch_create_agent_runtime(monkeypatch, {}, FakeAgent)
 
         adapter = APIServerAdapter(PlatformConfig(enabled=True))
-        monkeypatch.setattr(adapter, "_ensure_session_db", lambda: None)
+        monkeypatch.setattr(adapter, "_ensure_store", lambda: None)
 
         # Seed the cache with the alias (simulate a prior poisoned turn).
         adapter._last_resolved_model["ch"] = adapter._model_name
@@ -3148,7 +3100,7 @@ class TestCreateAgentModelRecovery:
         _patch_create_agent_runtime(monkeypatch, {}, FakeAgent)
 
         adapter = APIServerAdapter(PlatformConfig(enabled=True))
-        monkeypatch.setattr(adapter, "_ensure_session_db", lambda: None)
+        monkeypatch.setattr(adapter, "_ensure_store", lambda: None)
 
         # Turn 1: legitimate model — must enter the cache.
         monkeypatch.setattr(

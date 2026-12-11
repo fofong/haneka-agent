@@ -2,7 +2,7 @@
 name: setup-wizard-generator
 description: "Generate a bash wizard guiding a human through manual setup."
 version: 1.0.0
-author: "Matt Pocock (mattpocock/skills, wizard) + Hasu agent"
+author: "Matt Pocock (mattpocock/skills, wizard) + Haneka Agent"
 license: MIT
 platforms: [linux, macos]
 metadata:

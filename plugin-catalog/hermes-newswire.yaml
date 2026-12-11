@@ -1,7 +1,7 @@
 name: hermes-newswire
 repo: https://github.com/tony-simons-aiowa/hermes-newswire
 sha: e6b438ee617f9b3c1ef9fe008cce2b7291abd949
-description: 'Breaking-news ticker for Hasu Desktop: a scrolling RSS/Atom/JSON-Feed strip above the
+description: 'Breaking-news ticker for Haneka Desktop: a scrolling RSS/Atom/JSON-Feed strip above the
   statusbar with per-source favicons, feed search + discovery, grouping modes, offline cache, and
   in-app reading. Zero API keys, zero model tokens.'
 maintainer: tony-simons-aiowa

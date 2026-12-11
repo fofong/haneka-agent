@@ -1,4 +1,4 @@
-"""Default configuration data for Hasu agent: DEFAULT_CONFIG and OPTIONAL_ENV_VARS.
+"""Default configuration data for Haneka Agent: DEFAULT_CONFIG and OPTIONAL_ENV_VARS.
 
 Pure-data leaf module — must not import from hermes_cli.config. Comments are the user-facing
 docs of config.yaml.
@@ -12,10 +12,7 @@ from hermes_cli.config_defaults_voice import VOICE_DEFAULTS
 #: (the 3.14 pin shipped between the two without a migration); a saved config still holding one
 #: is the template copied, and the config migration unsets it, never a user's own pin.
 DEFAULT_SANDBOX_IMAGE = "nousresearch/hermes-sandbox:desktop"
-LEGACY_SANDBOX_IMAGES = (
-    "nikolaik/python-nodejs:python3.11-nodejs20",
-    "nikolaik/python-nodejs:python3.14-nodejs22",
-)
+LEGACY_SANDBOX_IMAGES = ("nikolaik/python-nodejs:python3.11-nodejs20", "nikolaik/python-nodejs:python3.14-nodejs22")
 LEGACY_SANDBOX_IMAGE = LEGACY_SANDBOX_IMAGES[0]
 # Vercel Sandbox managed image (Vercel deprecated its `runtime` presets in Aug 2026).
 DEFAULT_VERCEL_IMAGE = "vercel/sandbox/universal:latest"
@@ -32,17 +29,13 @@ DEFAULT_CONFIG = {
     "fallback": {"min_switch_reset_seconds": 0},
     "credential_pool_strategies": {},
     "toolsets": ["hermes-cli"],
-    # journal_mode: SQLite journal mode for every Hasu DB. "wal" default; use "delete" on
+    # journal_mode: SQLite journal mode for every Haneka Agent DB. "wal" default; use "delete" on
     # weak-fsync/shared filesystems where WAL is not crash-safe (macOS virtiofs, NFS, SMB).
     "database": {
         "journal_mode": "wal",
         # WAL sizing pragmas (ints). None = SQLite defaults (autocheckpoint 1000 pages, no limit).
         "wal_autocheckpoint": None,
         "journal_size_limit": None,
-        # Task-level write idempotency (hermes_state_step_writes): a landed step books its
-        # deterministic task_id before the checkpoint, and a resumed run skips booked steps instead
-        # of re-executing them. Default off; enable to make recovery replay zero completed steps.
-        "step_writes": False,
     },
     # Server-process fd soft limit (clamped to the hard limit) + glibc arena cap; 0/false/null = off.
     "runtime": {"nofile_soft_limit": 4096, "malloc_arena_max": 4},
@@ -69,11 +62,6 @@ DEFAULT_CONFIG = {
         "storage": "hermes-home",
     },
     "agent": {
-        # Durable tool-level effect ledger (agent/effect_ledger): an intent is persisted before the
-        # side effect, execution is lease-fenced, and only verification books CONFIRMED; interrupted
-        # attempts go UNCERTAIN (reconcile, never blind-replay) or PAUSED (held for reconciliation).
-        # Default off; enable to gate side-effecting tool calls through the ledger.
-        "effect_ledger": False,
         # Turn cap. null = unlimited (default; caps caused silent mid-task truncation). Positive int
         # caps; "none"/"unlimited"/"inf"/0/-1 also mean unlimited (resolve_turn_limit).
         "max_turns": None,
@@ -128,10 +116,10 @@ DEFAULT_CONFIG = {
         # many slow/unreachable MCP servers.
         # See #63078.
         "build_wait_timeout": 600,
-        # Hermes-level retry attempts for API errors (connection drops, timeouts, 5xx) wrapping the
-        # whole call; the OpenAI SDK also retries transient errors (max_retries=2). Set 1 for fast
-        # failover to fallback providers; raise to tolerate longer provider hiccups.
+        # Hermes-level retries for API errors (connection drops, timeouts, 5xx) around the whole call; the
+        # SDK also retries (max_retries=2). Set 1 for fast failover to fallbacks; raise for longer hiccups.
         "api_max_retries": 3,
+        "codex_request_compression": True,  # zstd to official Codex; a bare-400 frame resends as JSON
         # Once api_max_retries AND the fallback chain are spent on a transient outage (5xx,
         # overloaded/529, connect/read timeouts) with nothing delivered yet, wait and retry this many
         # more cycles (jittered 15/30/60/60/60s; a provider Retry-After wins up to 120s) with a
@@ -194,7 +182,7 @@ DEFAULT_CONFIG = {
         # Bot Mode teammate-messaging protocol section (silent unless desktop Bot Mode manages it).
         "bot_mode_protocol": True,
         # Embedder-supplied text appended to the system prompt's environment-hints block, so a host
-        # wrapping Hasu (sandbox runner, managed platform) can describe proxy/credential/ mount
+        # wrapping Haneka Agent (sandbox runner, managed platform) can describe proxy/credential/ mount
         # layout without editing SOUL.md. Env HERMES_ENVIRONMENT_HINT overrides it.
         "environment_hint": "",
         # Coding posture: on interactive coding surfaces (CLI, TUI, desktop, ACP) in a code
@@ -224,7 +212,7 @@ DEFAULT_CONFIG = {
         "gateway_timeout_warning": 900,
         # Max seconds any surface (CLI, TUI/Desktop, messaging gateway) blocks an agent awaiting a
         # clarify-tool reply; then it unblocks with "[user did not respond within Xm]". 0 or less =
-        # unlimited. Resolved by tools/clarify_gateway.py::resolve_clarify_timeout (a legacy
+        # unlimited. Resolved by approval/clarify_gateway.py::resolve_clarify_timeout (a legacy
         # top-level ``clarify.timeout`` still wins when explicitly set).
         # 90s: an unanswered question must not hold the turn (and the chat) for long. A user who
         # writes anything instead of answering cancels the question at once and their message runs.
@@ -293,6 +281,7 @@ DEFAULT_CONFIG = {
         # non-positive poll) warn and fall back to defaults. See agent/turn_liveness.py.
         "turn_liveness": {"timeout_s": 600.0, "poll_s": 15.0},
     },
+
     "terminal": {
         "backend": "local",
         "modal_mode": "auto",
@@ -358,23 +347,23 @@ DEFAULT_CONFIG = {
         "vercel_runtime": "",  # deprecated by Vercel; a legacy runtime pin (node24 | node22 | python3.13) overrides vercel_image
         # Container limits (docker, modal, daytona, vercel_sandbox, container plugin backends; not local/ssh).
         "container_cpu": 1,
-        "container_memory": 5120,  # MB (default 5GB)
-        "container_disk": 51200,  # MB (default 50GB)
-        "container_persistent": True,  # Persist filesystem across sessions
+        "container_memory": 5120,       # MB (default 5GB)
+        "container_disk": 51200,        # MB (default 50GB)
+        "container_persistent": True,   # Persist filesystem across sessions
         # Docker volume mounts, "host_path:container_path" (docker -v syntax), e.g.
         # ["/home/user/.hermes/cache/documents:/output"]. For gateway MEDIA delivery, write to
         # /output/... inside Docker and emit the host-visible path in MEDIA:, not the container one.
         "docker_volumes": [],
         "docker_mount_cwd_to_workspace": False,  # mount host cwd at /workspace (weakens isolation)
         "docker_network": True,  # false = --network=none, no network access from commands
-        "docker_extra_args": [],  # Extra flags passed verbatim to docker run
+        "docker_extra_args": [],        # Extra flags passed verbatim to docker run
         # /dev/shm size for the Docker sandbox. Docker's 64 MB default silently breaks
         # Chromium/Playwright and PyTorch DataLoader workers; tmpfs is lazily allocated so the
         # higher ceiling is free until used. "" or "0" = omit the flag (Docker default).
         "docker_shm_size": "1g",
         # Run the container as the host uid:gid (`--user`) so files written to bind mounts
         # (docker_volumes, persistent workspace, mounted cwd) are owned by you, not root. Off by
-        # default for images whose entrypoints must start as root (e.g. the bundled Hasu image,
+        # default for images whose entrypoints must start as root (e.g. the bundled Haneka Agent image,
         # which drops to `hermes` via s6-setuidgid). When on, SETUID/SETGID caps are omitted.
         "docker_run_as_host_user": False,
         # Snap-packaged Docker under AppArmor (Ubuntu cloud images; LP#1908448) refuses to exec
@@ -387,10 +376,11 @@ DEFAULT_CONFIG = {
         # starts from the login env, profile functions included. Local: TERMINAL_LOCAL_PERSISTENT.
         "persistent_shell": True,
     },
+
     "web": {
-        "backend": "",  # shared fallback — applies to both search and extract
-        "search_backend": "",  # per-capability override for web_search (e.g. "searxng")
-        "extract_backend": "",  # per-capability override for web_extract (e.g. "native")
+        "backend": "",           # shared fallback — applies to both search and extract
+        "search_backend": "",    # per-capability override for web_search (e.g. "searxng")
+        "extract_backend": "",   # per-capability override for web_extract (e.g. "native")
         # per-page char budget for web_extract; larger pages truncate, full text kept in cache/web
         "extract_char_limit": 15000,
         # Keyless free-tier ring: with NO web backend configured or keyed, web_search/web_extract
@@ -417,6 +407,7 @@ DEFAULT_CONFIG = {
         # ("mysite.dev" also covers "preview.mysite.dev"). localhost/private IPs always exempt.
         "cache_exempt_hosts": [],
     },
+
     "browser": {
         # REMOVAL NOTE: `backend` (built-in browser_* tools vs browser_exec), `snapshot_threshold`,
         # `record_sessions`, `allow_unsafe_evaluate` and `restrict_evaluate` left with the built-in
@@ -444,9 +435,9 @@ DEFAULT_CONFIG = {
         # Cloud provider: LAN/localhost URLs open in a local Chromium (ignores allow_private_urls; False refuses)
         "auto_local_for_private_urls": True,
         "cdp_url": "",  # persistent CDP endpoint for attaching to an existing Chromium/Chrome
-        # Consent to browse with the user's REAL logins locally: runs on a Hasu-managed SNAPSHOT
+        # Consent to browse with the user's REAL logins locally: runs on a Hermes-managed SNAPSHOT
         # of the ACTIVE default-Chromium profile (Local State -> profile.last_used; cookies, logins,
-        # prefs copied and re-synced per fresh session) driven by Hasu' packaged Chromium. The
+        # prefs copied and re-synced per fresh session) driven by Haneka Agent' packaged Chromium. The
         # snapshot dir sidesteps Chrome 136+'s default-profile debugging block and never contends
         # with the running browser. Turning off deletes ~/.hermes/browser-profile/ so credentials
         # don't outlive consent. Chromium-family only; a profile that can't be copied (Firefox default,
@@ -474,7 +465,7 @@ DEFAULT_CONFIG = {
         "camofox": {},
     },
     # Stale git worktree lifecycle (`hermes -w`, `/worktree new`, subagent isolation, Desktop). The
-    # sweep runs at `hermes -w` startup and every 6h from the cron ticker over every repo Hasu made
+    # sweep runs at `hermes -w` startup and every 6h from the cron ticker over every repo Haneka Agent made
     # a worktree in. Trees idle past their tier (hermes-*/subagent-* 24h, named 72h) that are clean
     # and merged are removed; dirty or unpushed ones are archived to refs/hermes/archive/<tree>
     # first (`hermes worktree restore <name>`). Live trees and Kanban t_<hex> trees are never touched.
@@ -537,10 +528,10 @@ DEFAULT_CONFIG = {
         # Auto-reload MCP connections when config.yaml's mcp_servers changes (CLI watcher). Every
         # reload rebuilds the tool surface and INVALIDATES the provider prompt cache (next message
         # re-sends the full prefix) — costly on long-context models. When false the watcher still
-        # detects the change and prints /reload-mcp guidance.
+        # detects the change and prints /reload mcp guidance.
         "auto_reload_on_config_change": True,
         # Max MCP servers connected (and their stdio child trees spawned) at once per discovery
-        # pass — at boot, on /reload-mcp and on the config watcher's reconcile. Unbounded, a config
+        # pass — at boot, on /reload mcp and on the config watcher's reconcile. Unbounded, a config
         # with N servers spawns N process trees in the same instant (RAM/CPU spike, 429 fan-out on
         # multi-profile fleets). 0 = unlimited.
         "discovery_concurrency": 4,
@@ -549,32 +540,27 @@ DEFAULT_CONFIG = {
     # 12-15K tokens). max_lines: max `limit` one read_file call may request before clamping.
     # max_line_length: per-line cap in read_file's line-numbered view (chars).
     "tool_output": {"max_bytes": 50000, "max_lines": 2000, "max_line_length": 2000},
-    # Tool loop guardrails nudge models that repeat failed/non-progressing tool calls. Soft warnings
-    # are always on; hard stops are opt-in so interactive sessions keep flowing.
+    # Tool loop guardrails: warnings and the identical-call steer (not run again, turn continues) are
+    # on everywhere; hard_stop_enabled only governs the same_tool_failure turn halt.
     "tool_loop_guardrails": {
         "warnings_enabled": True,
         "hard_stop_enabled": False,
-        # Unattended gateway/cron platforms hard-stop by default (nobody can /stop a model that
-        # ignores warnings); interactive cli/tui/desktop/acp stay warning-only.
+        # Unattended gateway/cron platforms halt on same_tool_failure by default (nobody can /stop a
+        # model that ignores warnings); interactive cli/tui/desktop/acp stay warning-only there.
         "non_interactive_hard_stop_enabled": True,
-        "warn_after": {
-            "exact_failure": 2,
-            "same_tool_failure": 3,
-            "idempotent_no_progress": 2,
-        },
+        "warn_after": {"exact_failure": 2, "same_tool_failure": 3, "idempotent_no_progress": 2},
         "hard_stop_after": {
-            "exact_failure": 5,
-            "same_tool_failure": 8,
-            "idempotent_no_progress": 5,
+            "exact_failure": 5, "same_tool_failure": 8, "idempotent_no_progress": 5
         },
         # Per-turn hard ceilings for runaway-prone tools; counters reset every turn, always on
         # regardless of the thresholds above. Dozens of searches/subagents in ONE turn is already
         # pathological, hence low defaults. 0 = unlimited.
         "loop_caps": {
-            "max_web_searches": 50,  # web_search calls per turn
-            "max_subagents": 50,  # subagents spawned per turn
+            "max_web_searches": 50,   # web_search calls per turn
+            "max_subagents": 50,      # subagents spawned per turn
         },
     },
+
     "compression": {
         "enabled": True,
         # checkpoint_required: fail closed before lossy compaction unless an active memory provider
@@ -593,7 +579,7 @@ DEFAULT_CONFIG = {
         # Off by default: no single count suits windows from 64K to 1M+, so the ratio decides.
         "threshold_tokens": None,
         # "progress_notices": False,    # opt-in (#52995): when True, routine compression
-        "target_ratio": 0.20,  # fraction of threshold to preserve as recent tail
+        "target_ratio": 0.20,         # fraction of threshold to preserve as recent tail
         # tail_mode: "lean" = clamped 2.5%-of-window tail (10K floor / 25K cap) plus chunked
         # digests, anchor index, verbatim user messages and session_search pointers in the summary
         # (~3x fewer retained tokens; a few extra summarizer calls at the boundary). "legacy" =
@@ -670,7 +656,7 @@ DEFAULT_CONFIG = {
         # Show the one-time autoraise banner; False keeps the autoraise, hides the notice.
         "codex_gpt55_autoraise_notice": True,
         # Codex app-server thread compaction mode. The codex agent owns the thread context, so
-        # Hasu' summarizer cannot shrink it. native = codex decides; hermes = Hasu' threshold
+        # Haneka Agent' summarizer cannot shrink it. native = codex decides; hermes = Haneka Agent' threshold
         # triggers thread/compact/start; off = never auto-trigger.
         "codex_app_server_auto": "native",
         # Opt in to OpenAI server-side compaction on the Responses API. Only gpt-5.6-family on
@@ -696,36 +682,32 @@ DEFAULT_CONFIG = {
         # Opt-in: write the next summary in the background near the trigger; compaction uses (or waits for) it if it still covers the same messages.
         "prepare_ahead": False,
     },
-    # Anthropic prompt caching (Claude via OpenRouter or native API). cache_ttl: "5m" | "1h" | "auto"
+    # Anthropic prompt caching (Claude via OpenRouter or native API). cache_ttl: "auto" (default) | "5m" | "1h"
     # (auto = 1h for human-paced sessions — cli/tui/desktop/messaging — and 5m for subagent, cron,
-    # oneshot, webhook, kanban, api, tool, batch); other non-falsy values are ignored; falsy (false, null, "off",
-    # "disabled", "no", "none") disables caching.
-    "prompt_caching": {"cache_ttl": "5m"},
+    # oneshot, webhook, kanban, api_server, tool, batch, curator); falsy ("off", null, ...) disables caching.
+    # route_ttl_ceilings {<provider>: "5m"|"1h"} overrides a profile's prompt_cache_max_ttl.
+    "prompt_caching": {"cache_ttl": "auto", "route_ttl_ceilings": {}},
     # OpenRouter settings. response_cache: X-OpenRouter-Cache header — identical requests return
     # cached responses at zero billing; independent of Anthropic prompt caching. response_cache_ttl:
     # seconds (1-86400), only used when response_cache is on. min_coding_score (0.0-1.0):
     # pareto-code router knob, applied only when model.model is "openrouter/pareto-code"; higher =
     # stronger/pricier coders, 0.65 = mid-tier, "" = let OpenRouter pick the strongest. Docs:
     # openrouter.ai/docs/guides/routing/routers/pareto-router
-    "openrouter": {
-        "response_cache": True,
-        "response_cache_ttl": 300,
-        "min_coding_score": 0.65,
-    },
+    "openrouter": {"response_cache": True, "response_cache_ttl": 300, "min_coding_score": 0.65},
     "bedrock": {  # AWS Bedrock; only used when model.provider is "bedrock".
         "region": "",  # empty = AWS_REGION env var → us-east-1
         "discovery": {
-            "enabled": True,  # auto-discover models via ListFoundationModels
-            "provider_filter": [],  # restrict to these providers, e.g. ["anthropic", "amazon"]
+            "enabled": True,           # auto-discover models via ListFoundationModels
+            "provider_filter": [],     # restrict to these providers, e.g. ["anthropic", "amazon"]
             "refresh_interval": 3600,  # cache discovery results (seconds)
         },
         # Bedrock Guardrails: create one in the console, then set ID and version.
         # https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
         "guardrail": {
             "guardrail_identifier": "",  # e.g. "abc123def456"
-            "guardrail_version": "",  # e.g. "1" or "DRAFT"
+            "guardrail_version": "",     # e.g. "1" or "DRAFT"
             "stream_processing_mode": "async",  # "sync" | "async"
-            "trace": "disabled",  # "enabled" | "disabled" | "enabled_full"
+            "trace": "disabled",         # "enabled" | "disabled" | "enabled_full"
         },
     },
     # Auxiliary model config — provider/model per side task. provider "auto" = auto-detect;
@@ -767,17 +749,11 @@ DEFAULT_CONFIG = {
         # goes without a substantive chunk before it fails fast into retry/fallback; None = built-in
         # 60s default. Independent of "timeout" (the overall request budget). See #108104.
         "compression": _aux(120, no_progress_timeout=None),
-        "approval": _aux(30),  # classifier — a fast/cheap model is recommended
+        "approval": _aux(30),   # classifier — a fast/cheap model is recommended
         # /review reviewer: a full subagent on the async delegation rail, credentials resolved like
         # delegation.provider pins. "auto" + "" = main agent's model. api_mode forces transport:
         # chat_completions | anthropic_messages | codex_responses.
-        "review": {
-            "provider": "auto",
-            "model": "",
-            "base_url": "",
-            "api_key": "",
-            "api_mode": "",
-        },
+        "review": {"provider": "auto", "model": "", "base_url": "", "api_key": "", "api_mode": ""},
         "mcp": _aux(30),
         # prefer_fast_model opts in to the provider fast tier; auto otherwise = main model.
         "title_generation": {
@@ -796,24 +772,17 @@ DEFAULT_CONFIG = {
         },
         "memory_query_rewrite": _aux(8, reasoning_effort=False),
         "tts_audio_tags": _aux(30),
-        "voice_chat": {
-            **_aux(120),
-            "reasoning_effort": "none",
-        },  # agent/voice_turn_route.py; off = lowest valid
+        "voice_chat": {**_aux(120), "reasoning_effort": "none"},  # agent/voice_turn_route.py; off = lowest valid
         # Kanban: triage_specifier expands a Triage one-liner into a spec; kanban_decomposer a JSON graph.
         "triage_specifier": _aux(120),
         "kanban_decomposer": _aux(180),
-        "profile_describer": _aux(60),  # 1-2 sentence profile blurb; short, cheap
-        "goal_judge": _aux(60),  # /goal satisfaction + contract drafting; JSON calls
-        "group_router": _aux(
-            20
-        ),  # Group Chat routing "auto": who answers; fast/cheap model OK
+        "profile_describer": _aux(60),   # 1-2 sentence profile blurb; short, cheap
+        "goal_judge": _aux(60),          # /goal satisfaction + contract drafting; JSON calls
+        "group_router": _aux(20),        # Group Chat routing "auto": who answers; fast/cheap model OK
         # Curator skill-usage review can take minutes on reasoning models (umbrellas over hundreds
         # of skills); route cheaper via `hermes model` → auxiliary → Curator.
         "curator": _aux(600),
-        "monitor": _aux(
-            60
-        ),  # important-mail 0-10 scorer; high-volume, small model fine
+        "monitor": _aux(60),   # important-mail 0-10 scorer; high-volume, small model fine
         # Post-turn self-improvement fork (save memory / patch skill). "auto" = main model replaying
         # the full conversation (warm cache); other models replay a compact digest (~3-5x cheaper).
         # enabled=false skips auto spawns (/refine still works). An explicit max_input_tokens caps
@@ -830,15 +799,16 @@ DEFAULT_CONFIG = {
         "moa_reference": _aux(900, reasoning_effort=False),
         "moa_aggregator": _aux(900, reasoning_effort=False),
     },
+
     "display": {
         "compact": False,
         "personality": "",
         "resume_display": "full",
         # Recap tuning for /resume and startup resume.
-        "resume_exchanges": 10,  # max user+assistant pairs to show
-        "resume_max_user_chars": 300,  # truncate user message text
-        "resume_max_assistant_chars": 200,  # truncate non-last assistant text
-        "resume_max_assistant_lines": 3,  # truncate non-last assistant lines
+        "resume_exchanges": 10,            # max user+assistant pairs to show
+        "resume_max_user_chars": 300,      # truncate user message text
+        "resume_max_assistant_chars": 200, # truncate non-last assistant text
+        "resume_max_assistant_lines": 3,   # truncate non-last assistant lines
         # Skip tool-call-only assistant entries in the recap so it isn't dominated by `[2 tool
         # calls: ...]` lines; False shows them inline.
         "resume_skip_tool_only": True,
@@ -852,8 +822,7 @@ DEFAULT_CONFIG = {
         "cli_multiline_shortcuts": True,
         # `hermes`/`hermes chat` launches "cli" (prompt_toolkit REPL) | "tui" (Ink); --cli, --tui, HERMES_TUI=1 win.
         # cli_layout = the REPL's look: "modern" (glyph rows, status under the composer) | "classic" (boxed panels).
-        "interface": "cli",
-        "cli_layout": "modern",
+        "interface": "cli", "cli_layout": "modern",
         # Native TUI uses the terminal's primary buffer and scrollback instead of the custom
         # alternate-screen viewport. Flags win: `--native` / `--tui-native` and `--cli`.
         "tui_native": False,
@@ -865,9 +834,9 @@ DEFAULT_CONFIG = {
         # One-time TUI hint ("subagents working · /agents to watch live") on first delegation.
         "tui_agents_nudge": True,
         "bell_on_complete": False,
-        "bell_on_prompt": False,  # bell when a blocking prompt opens (clarify/approval/sudo)
-        # Stream reasoning live before the response; otherwise thinking models show only a spinner
-        # for tens of seconds.
+        "bell_on_prompt": False,   # bell when a blocking prompt opens (clarify/approval/sudo)
+        "program_status": True, "program_resume": True,  # OSC 7501 status & OSC 7577 resume reports
+        # Stream reasoning live before the response; otherwise thinking models show a bare spinner.
         "show_reasoning": True,
         # Post-response "Reasoning" recap collapses to 10 lines; true prints it all (live streaming
         # is always full).
@@ -881,7 +850,7 @@ DEFAULT_CONFIG = {
         # (final raw only) | "error" (raw only on non-zero exit) | "off".
         "background_process_notifications": "concise",
         "streaming": False,
-        "timestamps": False,  # message timestamps (CLI labels, TUI rows, desktop transcript)
+        "timestamps": False,      # message timestamps (CLI labels, TUI rows, desktop transcript)
         "timestamp_format": "%H:%M",  # strftime format, e.g. "%b-%d %H:%M"
         "final_response_markdown": "strip",  # render | strip | raw
         # Preserve recent classic-CLI output across Ctrl+L, /redraw and resize clears; disable if an
@@ -892,7 +861,7 @@ DEFAULT_CONFIG = {
         # terminal/tmux stack stamps stale prompt chrome into scrollback.
         "cli_rebuild_scrollback_on_redraw": False,
         "persist_prompts": True,  # one-line scrollback summary of resolved approval/clarify prompts
-        "inline_diffs": True,  # inline diff previews for write_file/patch/skill_manage
+        "inline_diffs": True,     # inline diff previews for write_file/patch/skill_manage
         "inline_images": "auto",  # CLI/TUI transcript images (attachments, tool results): auto|kitty|iterm|unicode|off
         # Append a one-line advisory to the final response when a write_file/patch failed this turn
         # and was never superseded by a successful write to the same path (catches "half the
@@ -905,18 +874,18 @@ DEFAULT_CONFIG = {
         # truncated stream, pending tool result, iteration/budget limit) instead of the bare
         # "(empty)" sentinel.
         "turn_completion_explainer": True,
-        "show_cost": False,  # $ cost in the status bar
-        "battery": False,  # battery read-out first in status bar; no-op w/o battery
-        # Focus view (/focus): display-only. Pins tool_progress to "off", reports per-turn
+        "show_cost": False,       # $ cost in the status bar
+        "battery": False,         # battery read-out first in status bar; no-op w/o battery
+        # Focus view (/verbose focus): display-only. Pins tool_progress to "off", reports per-turn
         # hidden-line count, pins a "focus" status segment. focus_saved_tool_progress holds the mode
-        # /focus off restores. Never affects what the model sees (focus_view.py).
+        # /verbose focus off restores. Never affects what the model sees (focus_view.py).
         "focus_view": False,
         "focus_saved_tool_progress": "all",
         "skin": "default",
         # UI language for static messages (approval prompts, some gateway slash replies); not agent
         # responses/logs/tool outputs. en, zh, ja, de, es, fr, tr, uk; unknown → en.
         "language": "en",
-        # TUI busy indicator: kaomoji | emoji | unicode (braille) | ascii. `/indicator <style>`.
+        # TUI busy indicator: kaomoji | emoji | unicode (braille) | ascii. `/statusbar indicator <style>`.
         "tui_status_indicator": "kaomoji",
         # Seconds between idle prompt_toolkit redraws in the classic CLI; keeps wall-clock
         # status-bar read-outs ticking and the bottom chrome from going stale. 0 disables it if it
@@ -976,15 +945,13 @@ DEFAULT_CONFIG = {
             "telegram": {"streaming": True},
             "discord": {"streaming": False},
             "slack": {"streaming": False},
-            # WeCom native streaming (msgtype "stream" via aibot_respond_msg).
-            "wecom": {"streaming": True},
         },
         # Gateway runtime footer on the FINAL message, e.g. `model · 68% · ~/projects/hermes`.
         # Per-platform: display.platforms.<platform>.runtime_footer.
         "runtime_footer": {
             "enabled": False,
             # order shown; drop any to hide. Opt-in extras: latency, served_model (alias → the
-            # deployment a routing proxy reported / Hasu' fallback route).
+            # deployment a routing proxy reported / Haneka Agent' fallback route).
             "fields": ["model", "context_pct", "cwd"],
         },
         # CLI/TUI status bar fields. Non-empty = only listed fields show (built-in order kept,
@@ -1001,7 +968,7 @@ DEFAULT_CONFIG = {
         # CLI/TUI/desktop, managed with `hermes pets`. No effect on prompt caching.
         "pet": {
             "enabled": False,
-            "slug": "",  # active pet slug in get_hermes_home()/pets/; empty → first installed
+            "slug": "",   # active pet slug in get_hermes_home()/pets/; empty → first installed
             # auto (detect kitty/iTerm2/sixel, else unicode half-blocks) | kitty | iterm | sixel |
             # unicode | off
             "render_mode": "auto",
@@ -1011,12 +978,7 @@ DEFAULT_CONFIG = {
             "unicode_cols": 0,  # Hard override for terminal column width; 0 = derive from scale.
         },
     },
-    "webapp": {
-        "enabled": False,
-        "host": "127.0.0.1",
-        "port": 9120,
-        "public_url": "",
-    },  # gateway/webapp_listener.py
+    "webapp": {"enabled": False, "host": "127.0.0.1", "port": 9120, "public_url": ""},  # gateway/webapp_listener.py
     "dashboard": {
         # Visual theme: "default" | "midnight" | "ember" | "mono" | "cyberpunk" | "rose"
         "theme": "default",
@@ -1073,9 +1035,7 @@ DEFAULT_CONFIG = {
             "secret": "",
             "session_ttl_seconds": 0,  # 0 → plugin default (12h)
         },
-        "session_token_auth": {
-            "enabled": True
-        },  # session_token plugin: a provisioned HERMES_DASHBOARD_SESSION_TOKEN (literal or file:<path>) authorizes the gated dashboard; enabled: false opts out
+        "session_token_auth": {"enabled": True},  # session_token plugin: a provisioned HERMES_DASHBOARD_SESSION_TOKEN (literal or file:<path>) authorizes the gated dashboard; enabled: false opts out
         # Drain-control token auth (dashboard_auth/drain plugin): the secret is NOT here (env
         # HERMES_DASHBOARD_DRAIN_SECRET); no-op unless >=256-bit, weak secrets rejected (fail-closed).
         "drain_auth": {"scope": "drain", "min_secret_chars": 43},
@@ -1087,6 +1047,7 @@ DEFAULT_CONFIG = {
         # = reconstruct from headers.
         "public_url": "",
     },
+
     "privacy": {
         "redact_pii": False,  # hash user IDs and strip phone numbers from LLM context
     },
@@ -1156,7 +1117,7 @@ DEFAULT_CONFIG = {
         },
         "neutts": {
             "ref_audio": "",  # path to reference voice audio (empty = bundled default)
-            "ref_text": "",  # path to reference voice transcript (empty = bundled default)
+            "ref_text": "",   # path to reference voice transcript (empty = bundled default)
             "model": "neuphonic/neutts-air-q4-gguf",  # HuggingFace model repo
             "device": "cpu",  # cpu, cuda, or mps
         },
@@ -1173,6 +1134,7 @@ DEFAULT_CONFIG = {
             # optional "base_url" key overrides DEEPINFRA_BASE_URL for TTS only
         },
     },
+
     "stt": {
         "enabled": True,
         # Echo the raw transcript of gateway voice messages back as a 🎙️ message.
@@ -1230,6 +1192,7 @@ DEFAULT_CONFIG = {
             # optional "base_url" key overrides DEEPINFRA_BASE_URL for STT only
         },
     },
+
     "voice": VOICE_DEFAULTS,
     # Native images (vision_analyze, browser screenshots, replayed user images) are re-sent on every later call.
     "vision": {
@@ -1242,7 +1205,7 @@ DEFAULT_CONFIG = {
         "max_calls_per_image": None,
         "replay_recent_images": 3,  # newest user images re-sent on turns rebuilt from state.db; 0 = off
     },
-    # "Hey Hasu" hands-free wake word: always-on, on-device hotword detection that starts a fresh
+    # "Hey Haneka Agent" hands-free wake word: always-on, on-device hotword detection that starts a fresh
     # voice session. Off by default; toggle with /wake.
     "wake_word": {
         "enabled": False,
@@ -1276,7 +1239,9 @@ DEFAULT_CONFIG = {
             "keyword": "jarvis",
         },
     },
+
     "human_delay": {"mode": "off", "min_ms": 800, "max_ms": 2500},
+
     # Context engine — how the context window is managed near the token limit. "compressor" =
     # built-in lossy summarization; or a plugin name (e.g. "lcm") installed in
     # plugins/context_engine/<name>/ or ~/.hermes/plugins/.
@@ -1299,12 +1264,12 @@ DEFAULT_CONFIG = {
         # true = foreground writes prompt inline; background writes are staged (/memory
         # pending|approve <id>|reject <id>). To disable memory: memory_enabled.
         "write_approval": False,
-        "memory_char_limit": 2200,  # ~800 tokens at 2.75 chars/token
-        "user_char_limit": 1375,  # ~500 tokens at 2.75 chars/token
+        "memory_char_limit": 2200,   # ~800 tokens at 2.75 chars/token
+        "user_char_limit": 1375,     # ~500 tokens at 2.75 chars/token
         # Periodic built-in memory review; 0 when an external provider auto-extracts.
         "nudge_interval": 10,
-        # One external provider: bundled (retaindb, byterover) or catalog-installed (honcho,
-        # hindsight, supermemory, mem0, openviking, holographic). Empty = built-in only.
+        # One catalog-installed external provider (honcho, hindsight, supermemory, mem0,
+        # openviking, holographic). Empty = built-in only.
         "provider": "",
     },
     # Subagent delegation: `backend` = task-routing strategy ("default": keys below), `backends.<name>` = its settings.
@@ -1319,7 +1284,7 @@ DEFAULT_CONFIG = {
         # setting declares one explicitly.
         "fallback_providers": None,
         "base_url": "",  # direct OpenAI-compatible endpoint for subagents
-        "api_key": "",  # key for delegation.base_url (falls back to OPENAI_API_KEY)
+        "api_key": "",  # key for delegation.base_url (empty = the parent's key, or the named provider's own)
         # Wire protocol for delegation.base_url: "chat_completions" | "codex_responses" |
         # "anthropic_messages". Empty = auto-detect from URL (e.g. /anthropic suffix); set
         # explicitly for non-standard endpoints.
@@ -1361,7 +1326,7 @@ DEFAULT_CONFIG = {
         "gateway_mode": "auto",  # gateway: inline (join in the turn) | background | auto = inline where interim msgs are off
         # Orchestrator role controls. Depth floored at 1, no ceiling; each level multiplies cost.
         "max_spawn_depth": 1,  # 1 = flat, 2 = orchestrator→leaf, 3+ = deeper
-        "orchestrator_enabled": True,  # kill switch for role="orchestrator"
+        "orchestrator_enabled": True,  # false = every child is a leaf, whatever max_spawn_depth says
         # Total subagents a finite one-shot run (hermes chat -q / --oneshot) may spawn; 0 = unlimited.
         # Each child re-pays a cold system prompt and re-explores the repo, and one-shot spawns are mostly
         # "review my own work" rather than parallel work (agent/oneshot_footprint.py).
@@ -1374,10 +1339,7 @@ DEFAULT_CONFIG = {
         # the PARENT; false suppresses them (the child's result is the deliverable). Async-delegation results are NEVER
         # suppressed. auto_resume: opt-in (spends tokens unattended), gives up with one failure after the deadline.
         "surface_child_process_notifications": False,
-        "resumable_ttl_hours": 48,
-        "max_resumable": 32,
-        "auto_resume": False,
-        "auto_resume_deadline_minutes": 360,
+        "resumable_ttl_hours": 48, "max_resumable": 32, "auto_resume": False, "auto_resume_deadline_minutes": 360,
     },
     # Ephemeral prefill messages file — JSON list of {role, content} dicts injected at the start of
     # every API call for few-shot priming. Never saved to sessions/logs/trajectories.
@@ -1420,13 +1382,11 @@ DEFAULT_CONFIG = {
         "presets": {
             "default": {
                 "reference_models": [
-                    {"provider": "openai-codex", "model": "gpt-5.5"},
+                    {"provider": "openai-codex", "model": "gpt-6.1-sol"},
                     {"provider": "openrouter", "model": "deepseek/deepseek-v4-pro"},
                 ],
-                "aggregator": {
-                    "provider": "openrouter",
-                    "model": "anthropic/claude-opus-4.8",
-                },
+                "aggregator": {"provider": "openrouter", "model": "anthropic/claude-opus-4.8"},
+
                 "enabled": True,
             }
         },
@@ -1434,14 +1394,13 @@ DEFAULT_CONFIG = {
     # Skills — external skill directories shared across tools/agents. Paths are expanded (~, ${VAR})
     # and resolved; read-only — creation goes to ~/.hermes/skills/ unless create_dir redirects it.
     "skills": {
-        "external_dirs": [],  # e.g. ["~/.agents/skills", "/shared/team-skills"]
-        # Where skill_manage-created skills go (empty = profile-local dir). When set, new skills
-        # land here AND agent-facing instructions name this path; expanded (~, ${VAR}), relative to
-        # HERMES_HOME, scanned alongside the local dir.
+        "external_dirs": [],   # e.g. ["~/.agents/skills", "/shared/team-skills"]
+        "index_desc_limit": 60,  # skill-index description chars (60..1024); wider routes better, costs tokens
+        # Where skill_manage-created skills go (empty = profile-local dir). When set, new skills land here
+        # AND agent-facing instructions name this path; expanded (~, ${VAR}), relative to HERMES_HOME.
         "create_dir": "",
-        # In a git checkout, <root>/.hermes/skills/ and <root>/.agents/skills/ load as the
-        # highest-precedence tier — ONLY if the root is in trusted_project_dirs. false = no scan, no
-        # untrusted-skills notice.
+        # In a git checkout, <root>/.hermes/skills/ and <root>/.agents/skills/ load as the highest-precedence
+        # tier — ONLY if the root is in trusted_project_dirs. false = no scan, no untrusted-skills notice.
         "project_discovery": True,
         # Trusted project roots; managed by `hermes skills trust` / `untrust`.
         "trusted_project_dirs": [],
@@ -1478,6 +1437,7 @@ DEFAULT_CONFIG = {
         # the ledger append-only forever, the previous behaviour).
         "ledger_max_bytes": 5 * 1024 * 1024,
     },
+
     # Curator — background maintenance of AGENT-CREATED skills (never hub-installed): marks
     # long-unused skills stale, archives (never deletes) obsolete ones, optionally consolidates
     # overlaps via a forked aux-model agent. Inactivity-triggered from session start, no cron
@@ -1509,6 +1469,7 @@ DEFAULT_CONFIG = {
     },
     # IANA timezone (e.g. "Asia/Kolkata", "America/New_York"). Empty = server-local time.
     "timezone": "",
+
     "slack": {
         "require_mention": True,  # require @mention to respond in channels
         "free_response_channels": "",  # comma-separated channel IDs answered without mention
@@ -1520,6 +1481,7 @@ DEFAULT_CONFIG = {
         "thread_require_mention": False,  # require @mention in thread replies too
         "channel_prompts": {},  # per-channel ephemeral system prompts
     },
+
     "discord": {
         "require_mention": True,  # require @mention to respond in server channels
         "free_response_channels": "",  # comma-separated channel IDs answered without mention
@@ -1600,9 +1562,11 @@ DEFAULT_CONFIG = {
             ],
         },
     },
+
     "whatsapp": {
-        # reply_prefix: None = built-in "☤ *Hasu agent*" header; "" disables; \n allowed.
+        # reply_prefix: None = built-in header, "" disables; web_version: "2.3000.N" pins the WhatsApp Web build.
     },
+
     "telegram": {
         "reactions": False,  # add 👀/✅/❌ reactions to messages during processing
         # per-chat/topic ephemeral system prompts (topics inherit from parent group)
@@ -1613,20 +1577,21 @@ DEFAULT_CONFIG = {
             # since rich messages are hard to copy as plain text.
             "rich_messages": False,
             # rich_drafts (experimental): rich DM previews; off: Desktop/macOS overlays draft frames.
-            "rich_drafts": False,
-            "plain_drafts": False,  # plain: raw previews that only grow
+            "rich_drafts": False, "plain_drafts": False,  # plain: raw previews that only grow
             # CJK stays on legacy MarkdownV2 (Telegram Desktop/macOS garbles rich CJK, #47653);
             # set True on an unaffected client to get native rich tables for CJK.
             "allow_cjk_rich_messages": False,
             "dm_topic_auto_transfer": False,  # /topic mode: root-DM message opens a fresh topic
         },
     },
+
     "mattermost": {
         "require_mention": True,  # require @mention to respond in channels
         "free_response_channels": "",  # comma-separated channel IDs answered without mention
         "allowed_channels": "",  # if set, ONLY respond in these channel IDs (whitelist)
         "channel_prompts": {},  # per-channel ephemeral system prompts
     },
+
     "matrix": {
         "require_mention": True,  # require @mention to respond in rooms
         "free_response_rooms": "",  # comma-separated room IDs answered without mention
@@ -1669,11 +1634,11 @@ DEFAULT_CONFIG = {
         "deny": [],
         # Who may answer a chat approval/slash confirm/clarify: ["*"] any admitted member; [] requester + admins (+ ids).
         "approvers": ["*"],
-        # /reload-mcp confirms before rebuilding the MCP tool set (it invalidates the prompt cache). "Always Approve" → false.
+        "approvers_only": False,  # opt-in: exec approvals need a listed approver/admin, never just the requester (peer bot)
+        # /reload mcp confirms before rebuilding the MCP tool set (it invalidates the prompt cache). "Always Approve" → false.
         "mcp_reload_confirm": True,
-        # /clear, /new, /reset, /undo confirm before discarding state (Approve Once / Always Approve
-        # / Cancel via tools.slash_confirm; native buttons on Telegram/ Discord/Slack). "Always
-        # Approve" → false. HERMES_TUI_NO_CONFIRM=1 skips the TUI modal.
+        # /clear, /new, /reset, /undo confirm before discarding state (Approve Once / Always Approve / Cancel via
+        # approval.slash_confirm; native buttons on Telegram/Discord/Slack). "Always Approve" → false; HERMES_TUI_NO_CONFIRM=1 skips the TUI modal.
         "destructive_slash_confirm": True,
     },
     # Permanently allowed dangerous command patterns (added via "always" approval).
@@ -1705,9 +1670,9 @@ DEFAULT_CONFIG = {
         # Opt-in unattended apply (`hermes plugins auto-update on`, Desktop's Plugins tab): catalog +
         # tracked git plugins, same scan/consent pipeline as the manual update (never a widened pin).
         "auto_apply": False,
-        # Where third-party Python plugins run. in_process: imported into Hasu (default).
-        # host: one plugin-host process per profile runs them and they reach Hasu only through
-        # ctx (a crashing or hanging plugin takes down its host, which restarts; Hasu keeps
+        # Where third-party Python plugins run. in_process: imported into Haneka Agent (default).
+        # host: one plugin-host process per profile runs them and they reach Haneka Agent only through
+        # ctx (a crashing or hanging plugin takes down its host, which restarts; Haneka Agent keeps
         # running). Bundled plugins stay in-process; `hermes plugins validate` says whether a
         # plugin can run in the host.
         "isolation": "in_process",
@@ -1730,8 +1695,8 @@ DEFAULT_CONFIG = {
     "personalities": {},
     "auth": {  # Login policy (credentials themselves live in auth.json / .env).
         # Borrow and refresh the Codex CLI (~/.codex/auth.json) and Claude Code (~/.claude/.credentials.json)
-        # logins automatically when Hasu has no usable login of its own. Their refresh tokens are single-use
-        # and rotate, so two programs on one login can log each other out; set false to make Hasu use only
+        # logins automatically when Haneka Agent has no usable login of its own. Their refresh tokens are single-use
+        # and rotate, so two programs on one login can log each other out; set false to make Haneka Agent use only
         # its own logins (`hermes auth add <provider>`). `hermes auth add openai-codex` still offers the import
         # interactively.
         "adopt_external_logins": True,
@@ -1773,12 +1738,9 @@ DEFAULT_CONFIG = {
         # the base set (restricted/audited/air-gapped environments).
         "allow_lazy_installs": True,
     },
+
     "cron": {
         "catch_up_missed": True,  # False skips recurring misses beyond the local grace window.
-        # Job lease on executions.db (cron/job_lease): one live holder per job with a bumping
-        # fencing token, so a zombie that slept through its lease cannot commit after a takeover.
-        # Default off; the missed-run ledger itself already exists as ``missed`` executions rows.
-        "job_lease": False,
         # Let cron-spawned agents use the cronjob toolset (the "cron-librarian" pattern). Off by
         # default: policy-denied in cron context to prevent unattended scheduling loops. Jobs
         # created this way are user-owned in the same flat jobs table. Interactive toolsets
@@ -1910,7 +1872,7 @@ DEFAULT_CONFIG = {
         # fan-out workflows that would otherwise saturate one profile's local model / API quota / browser
         # pool while leaving other profiles idle. See #21582.
         "max_in_progress_per_profile": None,
-        # Per-home claim allowlist for boards shared across Hasu homes (#110995): profile names
+        # Per-home claim allowlist for boards shared across Haneka Agent homes (#110995): profile names
         # this home's dispatcher may claim (list or comma-separated string). None = any existing
         # profile is claimable. Set = fail-closed (an empty list claims nothing). Every home has a
         # root profile named "default", so on a shared kanban.db every home can otherwise claim
@@ -1934,7 +1896,7 @@ DEFAULT_CONFIG = {
         # activity for this many days so stale rows aren't scanned forever. 0 = off.
         "done_sub_retention_days": 30,
     },
-    # Bot Mode cross-connection relay (tools/bot_relay.py): envelopes queued by message_agent for
+    # Bot Mode cross-connection relay (bots/relay.py): envelopes queued by message_agent for
     # agents on other connections wait in an on-disk outbox until the Desktop drains them.
     "bot_mode": {
         # Drain-time TTL (seconds): older envelopes are NOT delivered on drain; the sender gets an
@@ -1994,30 +1956,14 @@ DEFAULT_CONFIG = {
             "listing_max_tokens": 4000,
             # Tools replaced by the bridge by default. This list intentionally includes cold,
             # event-triggered built-ins; an explicit list replaces it wholesale and [] keeps every
-            # tool eager. The runtime fallback in tools/tool_search.py derives from this value.
+            # tool eager. The runtime fallback in tools/deferral.py derives from this value.
             "defer": [
-                "computer_use",
-                "session_search",
-                "image_generate",
-                "todo_list",
-                "process_manage",
-                "cronjob_manage",
-                "browser_vault",
-                "text_to_speech",
-                "manage_connections",
+                "computer_use", "session_search", "image_generate",
+                "todo_list", "process_manage", "cronjob_manage", "browser_vault", "text_to_speech", "manage_connections",
                 # Desktop GUI surface (desktop_ui, project and catalog toolsets)
-                "drive_preview",
-                "gui_tour",
-                "desktop_preview",
-                "annotate_preview",
-                "manage_catalog",
-                "show_tip",
-                "desktop_project",
-                "close_terminal",
-                "set_theme",
-                "read_terminal",
-                "read_window_below",
-                "focus_pane",
+                "drive_preview", "gui_tour", "desktop_preview", "annotate_preview", "manage_catalog",
+                "show_tip", "desktop_project", "close_terminal",
+                "set_theme", "read_terminal", "read_window_below", "focus_pane",
             ],
         },
         # Remote connector discovery/lifecycle through the Nous tool gateway.
@@ -2026,9 +1972,9 @@ DEFAULT_CONFIG = {
         "connectors": {"enabled": True},
     },
     "logging": {  # File logging to ~/.hermes/logs/: agent.log captures INFO+, errors.log WARNING+.
-        "level": "INFO",  # minimum level for agent.log: DEBUG, INFO, WARNING
-        "max_size_mb": 5,  # max size per log file before rotation
-        "backup_count": 3,  # rotated backups to keep
+        "level": "INFO",       # minimum level for agent.log: DEBUG, INFO, WARNING
+        "max_size_mb": 5,      # max size per log file before rotation
+        "backup_count": 3,     # rotated backups to keep
     },
     # Remote model-catalog manifest: curated OpenRouter / Nous Portal model lists fetched from this
     # URL (falls back to the in-repo snapshot on network failure), so picker lists update without a
@@ -2051,7 +1997,7 @@ DEFAULT_CONFIG = {
     # the catalog does not know, so they never clamp known models. Unknown ids start from safe
     # defaults (200K context, tools on) and get patched; supports_vision / supports_reasoning stay
     # UNKNOWN (fail-open) unless the override sets them — a context_window-only entry must not turn
-    # into "text-only" and hide vision_analyze / reasoning controls (#112649). Provider keys: Hasu
+    # into "text-only" and hide vision_analyze / reasoning controls (#112649). Provider keys: Haneka Agent
     # or models.dev id; model ids match case-insensitively. Example: {"custom:my-local-vllm":
     # {"my-llava-model": {"context_window": 8192}}}
     # Semantics: 1. NOTE: an explicit model.context_length (global) and a custom_providers per-model
@@ -2064,6 +2010,7 @@ DEFAULT_CONFIG = {
     "models_dev": {
         "url": "",  # empty = default https://models.dev/api.json
     },
+
     "network": {
         # Force IPv4. With broken/unreachable IPv6, Python tries AAAA first and hangs for the full
         # TCP timeout before falling back. True skips IPv6 entirely.
@@ -2085,8 +2032,7 @@ DEFAULT_CONFIG = {
             "export_interval_seconds": 60,
             "logs_export_interval_seconds": 5,
             "resource_attributes": {
-                "service.name": "hermes-gateway",
-                "deployment.environment.name": "production",
+                "service.name": "hermes-gateway", "deployment.environment.name": "production"
             },
         },
         # OTLP destination. headers_env maps header names to ENVIRONMENT VARIABLE NAMES (never
@@ -2136,14 +2082,7 @@ DEFAULT_CONFIG = {
         # Allow all users without allowlists (security opt-in).
         "allow_all_users": False,
         # Bot-to-bot loop guard: max_events per window before a cooldown; max_hops bot messages per exchange.
-        "bot_loop_guard": {
-            "enabled": True,
-            "max_events": 20,
-            "window_seconds": 300,
-            "cooldown_seconds": 600,
-            "max_hops": 4,
-            "bot_replies_expect_reply": False,
-        },
+        "bot_loop_guard": {"enabled": True, "max_events": 20, "window_seconds": 300, "cooldown_seconds": 600, "max_hops": 4, "bot_replies_expect_reply": False},
         # Startup-liveness watchdog: stdlib-only daemon thread armed at process entry that
         # hard-exits 75 if the loop isn't live within the deadline. Armed before config loads, so
         # run_gateway() bridges these to HERMES_STARTUP_WATCHDOG / HERMES_STARTUP_WATCHDOG_TIMEOUT_S
@@ -2201,11 +2140,7 @@ DEFAULT_CONFIG = {
         # `max_gap_seconds` apart (floored by `window_seconds`) chain, and after `max_restarts`
         # auto-resume is SKIPPED for that boot (inbound messages still served). Gap-based chaining
         # also catches SLOW ~150s crash cycles. max_restarts=0 disables.
-        "restart_loop_guard": {
-            "max_restarts": 3,
-            "window_seconds": 60,
-            "max_gap_seconds": 300,
-        },
+        "restart_loop_guard": {"max_restarts": 3, "window_seconds": 60, "max_gap_seconds": 300},
         # Respawn-storm circuit breaker (complements restart_loop_guard): counts (re)starts in a
         # sliding window and sleeps an exponential backoff before booting so a crash-looping
         # supervisor can't hammer the process. max_starts <= 0 disables. Env escape hatches:
@@ -2228,12 +2163,12 @@ DEFAULT_CONFIG = {
         "trust_env": True,
         # Media delivery. False: any emitted file path is delivered natively unless under the
         # credential/system denylist (/etc, /proc, ~/.ssh, ~/.aws, ~/.hermes/.env, auth.json). True:
-        # files must be under the Hasu cache, media_delivery_allow_dirs, or fresher than
+        # files must be under the Haneka Agent cache, media_delivery_allow_dirs, or fresher than
         # trust_recent_files_seconds — recommended for public-facing gateways so prompt injection
         # can't exfiltrate host secrets. Bridged to HERMES_MEDIA_DELIVERY_STRICT.
         "strict": False,
         # Extra roots (project/scratch dirs, mounted shares) from which bare file paths may be
-        # uploaded; the Hasu cache is always trusted. List of absolute paths or one
+        # uploaded; the Haneka Agent cache is always trusted. List of absolute paths or one
         # os.pathsep-separated string; tildes expanded. Bridged to HERMES_MEDIA_ALLOW_DIRS. Honored
         # in both modes.
         "media_delivery_allow_dirs": [],
@@ -2285,24 +2220,14 @@ DEFAULT_CONFIG = {
         # Off by default (deleting history is opt-in). While the user's config.yaml has no
         # auto_prune key, every surface asks once the disk holding state.db runs low
         # (hermes_cli/prune_advisor.py); either answer writes the key and ends the question.
-        # hasu distribution pin: compaction archives instead of forgetting (the archived
-        # original is the evidence), so the retention layer must not hard-DELETE ended
-        # sessions on a timer either — auto_prune stays False and retention is pinned to a
-        # century, keeping deletion an explicit, human-invoked `hermes sessions prune`.
         "auto_prune": False,
         # Inactive days of ended-session history to keep (= `hermes sessions prune`).
-        # hasu pin: 36500 (100 years) — an unattended sweep can never reach archived history.
-        "retention_days": 36500,
+        "retention_days": 90,
         # Auto-archive (soft-hide, never delete) sessions with no activity for auto_archive_days,
         # once per min_interval_hours. Pinned sessions are exempt.
         "auto_archive": False,
         # Idle days before auto-archive hides a session (only when auto_archive is true).
         "auto_archive_days": 3,
-        # A6 resume-point compatibility gate (agent/resume_compat): refuse a resume/fork whose
-        # receipt provenance (plan-hash, producer build, tool contract) drifted from this build
-        # instead of silently continuing; refusals land in resume_compat_refusals.jsonl.
-        # Ships off: flip to enforce the refuse-instead-of-repair contract.
-        "resume_compat_check": False,
         # List delegate_task subagent runs in session lists (desktop sidebar, dashboard, session.list),
         # nested under their parent. Off by default: they are machinery, not conversations.
         "show_subagents": False,
@@ -2314,6 +2239,7 @@ DEFAULT_CONFIG = {
         # Minimum hours between auto-maintenance runs (tracked in state.db state_meta, shared across
         # processes).
         "min_interval_hours": 24,
+
         # Notice about the compact FTS layout (reclaims ~60%+ of state.db). OPT-IN: legacy indexes
         # stay until `hermes sessions optimize-storage` runs, since the rebuild is disk-heavy on
         # large DBs. advise = `hermes update` prints a one-line notice with reclaimable size when a
@@ -2335,12 +2261,12 @@ DEFAULT_CONFIG = {
         # restart also >= 6h idle. Unset: dashboard.ws_orphan_reap_grace_s: 0 / startup_orphan_sweep: false opt out.
         "orphan_end_grace_s": 300.0,
     },
-    # First-touch onboarding hints (agent/onboarding.py), each latched under `seen` once shown.
     "onboarding": {
         "seen": {},
         "profile_build": "ask",  # first-ever message: ask = offer; off = plain intro only
         # Desktop first run, root profile only (onboarding_run.py): None = fresh install; true = next launch; false = done
         "run": None,
+        "step": None,  # preferences | model after explicit guide start; None preserves remote eligibility
     },
     # Privacy-safe aggregate metrics in this profile's local telemetry dir. Collection (`enabled`)
     # and upload to Nous (`send`) are separate keys that every consent surface sets together; see
@@ -2356,10 +2282,12 @@ DEFAULT_CONFIG = {
             "endpoint": "https://telemetry.nousresearch.com/v1/telemetry",
         },
     },
+
     "doctor": {
         # Per-probe timeout (seconds) for `hermes doctor --live` real-call probes.
         "live_probe_timeout": 10,
     },
+
     "updates": {
         # Passive version/banner checks only; explicit `hermes update --check` remains enabled.
         "check": True,
@@ -2422,7 +2350,7 @@ DEFAULT_CONFIG = {
         # TypeScript SDK, svelte.config.js, build files (cargo, Gradle, mix, ...). The worktree of
         # the launch dir or the session's workspace (hermes -w, a Desktop project, terminal.cwd) is
         # always trusted; in any other checkout (a clone the agent made) only servers that run no
-        # project code start, pinned to Hasu-side tools, and the npx tsc / rustfmt lint fallbacks
+        # project code start, pinned to Hermes-side tools, and the npx tsc / rustfmt lint fallbacks
         # are skipped.
         "trusted_workspaces": [],
         # Missing server binaries: auto = install via npm/go/pip into <HERMES_HOME>/lsp/bin/ on
@@ -2466,15 +2394,15 @@ DEFAULT_CONFIG = {
     "vault": {
         "key_storage": "file",  # NEW vault's key: file (0600 vault.key) | keychain (OS; file if none). See `hermes vault key`.
         "onepassword": {  # detected managers are login sources unless the user opts out (enabled: false)
-            "enabled": True,  # `op` CLI: Login items with a website URL become fillable handles.
-            "account": "",  # account shorthand for `op --account`; empty = default account.
-            "binary_path": "",  # absolute path to op; empty = PATH.
+            "enabled": True,        # `op` CLI: Login items with a website URL become fillable handles.
+            "account": "",          # account shorthand for `op --account`; empty = default account.
+            "binary_path": "",      # absolute path to op; empty = PATH.
             # Env var holding a service-account token (headless auth, no unlock prompt). Unset = prompt.
             "service_account_token_env": "OP_SERVICE_ACCOUNT_TOKEN",
         },
         "bitwarden": {
-            "enabled": True,  # `bw` CLI (Password Manager, not Secrets Manager); run `bw login` once first.
-            "binary_path": "",  # absolute path to bw; empty = PATH.
+            "enabled": True,        # `bw` CLI (Password Manager, not Secrets Manager); run `bw login` once first.
+            "binary_path": "",      # absolute path to bw; empty = PATH.
         },
     },
     "secrets": {
@@ -2525,13 +2453,14 @@ DEFAULT_CONFIG = {
     "paste_collapse_threshold": 5,
     "paste_collapse_threshold_fallback": 5,
     "paste_collapse_char_threshold": 2000,
-    # Bot Desktop: a headless Xfce screen per profile on the gateway host (Linux), streamed to Hasu
+
+    # Bot Desktop: a headless Xfce screen per profile on the gateway host (Linux), streamed to Haneka Agent
     # Desktop where a human can watch, take over (logins, 2FA, CAPTCHAs) and hand back. `hermes computer-use screen`.
     "bot_desktop": {
         "geometry": "1440x900",
         # Opt-in: start the screen automatically the first time computer_use needs a display on a headless
         # host. Off by default so installing TigerVNC for other reasons never yields a screen nobody asked
-        # for; Hasu Desktop's Screen pane offers Start and this toggle.
+        # for; Haneka Agent Desktop's Screen pane offers Start and this toggle.
         "auto_start": False,
         # Refuse to start below this much free memory (MB), measured on the host or its container cgroup,
         # whichever is tighter. Xvnc + Xfce idle at ~220 MB and a takeover's browser adds 0.5-1 GB, so a
@@ -2555,7 +2484,7 @@ DEFAULT_CONFIG = {
         "placement": "auto",
     },
     "computer_use": {
-        # cua-driver's upstream PostHog telemetry defaults ON; Hasu sets
+        # cua-driver's upstream PostHog telemetry defaults ON; Haneka Agent sets
         # CUA_DRIVER_RS_TELEMETRY_ENABLED=0 in every child env unless this is true.
         "cua_telemetry": False,
         # Windows only: opt IN to the per-boot cua-driver-serve logon task. False (default)
@@ -2576,7 +2505,7 @@ DEFAULT_CONFIG = {
         # spills the rest to a cache file, so an unbounded walk pays for nodes the model never sees:
         # measured on macOS (cua-driver 0.28.2, M-series) a 1,444-node Chrome window went 540 ms -> 83 ms
         # and a 456-node Finder window 6.9 s -> 0.6 s at 200, with the returned elements a prefix of the
-        # unbounded walk. 0 = driver default (2,000 elements / depth 25) — the pre-fix behaviour.
+        # unbounded walk. 0 omits max_elements: driver default (250 nodes on Cua >= 0.35), not unlimited.
         # ~400 keeps the full first 100 visible elements on a pathological tree, at ~1.4 s on Finder;
         # the walk's cost grows with the bound, so keep it in the low hundreds. This caps the nodes
         # COLLECTED, not the walk's wall clock: a target whose AX surface exceeds the driver's own 20 s
@@ -2586,7 +2515,7 @@ DEFAULT_CONFIG = {
         # Linux/WSL2 idle spin). None = auto (off on macOS + headless/ WSL2 Linux, on elsewhere);
         # True = always disable; False = always enable.
         # The overlay shows where agent actions land but can peg a core when idle (macOS vImage redraw loop
-        # #47032; Linux/WSL2 idle spin #28152). cua-driver ≥ 0.6.x supports --no-overlay; Hasu also calls
+        # #47032; Linux/WSL2 idle spin #28152). cua-driver ≥ 0.6.x supports --no-overlay; Haneka Agent also calls
         # set_agent_cursor_enabled(false) after start_session when this is on.
         "no_overlay": None,
         # standard = cua-driver's own approval boundary; bounded = no runtime prompts, anything
@@ -2628,7 +2557,7 @@ DEFAULT_CONFIG = {
         # (`*.foo.com`) supported.
         "extra_allowed_hosts": [],
     },
-    "desktop": {  # Hasu Desktop (Electron) launch options; only affect `hermes desktop`.
+    "desktop": {  # Haneka Agent Desktop (Electron) launch options; only affect `hermes desktop`.
         # CSS font-family for the app's chat and UI text (e.g. "OpenDyslexic"). Layered in front
         # of the active theme's own sans stack so missing glyphs still fall through. Empty = the
         # theme's face. The terminal pane is terminal.font_family.
@@ -2686,6 +2615,7 @@ DEFAULT_CONFIG = {
             "max_attempts": 2,  # Crash-loop breaker: max automatic re-runs of one interrupted turn.
         },
     },
+
     "nous": {
         # Upper bound (seconds) on the Nous auth keepalive tick, which derives from the
         # server-issued credential lifetime (raising above it has no effect). 0 disables the
@@ -2700,7 +2630,7 @@ DEFAULT_CONFIG = {
         # 14-20% of consecutive calls in concurrent tool loops (measured 2026-09-06;
         # NousResearch/api#227), so chat is the default until that is fixed.
         "anthropic_wire": "chat",
-        # Nous free tier: with no other provider configured, Hasu sets up a free Nous identity on
+        # Nous free tier: with no other provider configured, Haneka Agent sets up a free Nous identity on
         # first use (inference on nous/welcome + connectors) and offers `/login` (terminal:
         # `hermes auth upgrade`) to sign in. false turns the free tier off entirely: nothing is set
         # up and nothing is used.
@@ -2719,7 +2649,7 @@ DEFAULT_CONFIG = {
     # Managed llama.cpp runtime (docs: user-guide/local-models): official binaries, one supervised
     # llama-server in router mode. No context/VRAM knobs by design.
     "local_runtime": {
-        # Off = detection-only (Hasu still finds an external llama-server you run).
+        # Off = detection-only (Haneka Agent still finds an external llama-server you run).
         "enabled": False,
         # Engine versions and every dependent library are pinned by pm/lock.json.
         # auto = CUDA on NVIDIA, Metal on macOS, Vulkan on other GPUs, else CPU. Explicit:
@@ -2730,850 +2660,387 @@ DEFAULT_CONFIG = {
         # Extra ports detection probes for an external llama-server (besides 8080).
         "detect_ports": [],
     },
-    "_config_version": 53,  # Config schema version - bump this when adding new required fields
+    "_config_version": 56,  # Config schema version - bump this when adding new required fields
 }
 
 
-from hermes_cli.config_defaults_env import (
-    OptionalEnvVars,
-    _base_url,
-    _env,
-    _msg,
-    _prov,
-    _setting,
-    _skill,
-    _tool,
-)
+from hermes_cli.config_defaults_env import OptionalEnvVars, _base_url, _env, _msg, _prov, _setting, _skill, _tool
+
 
 # Optional environment variables that enhance functionality. Feeds the dashboard keys page and setup
 # checklists; category: provider|tool|skill|messaging|setting, advanced=True hides from checklists,
 # tools=[...] lists the model tools the key unlocks. Provider entries: config_provider_env (on first read).
-OPTIONAL_ENV_VARS = OptionalEnvVars(
-    {
-        # ── Provider (handled in provider selection, not shown in checklists) ──
-        "NOUS_BASE_URL": _base_url("Nous Portal"),
-        "HERMES_ANON_API_SECRET": _env(
-            "Shared secret for the Nous free-tier sign-up endpoints while they are in their gated "
-            "integration phase (not needed once the gate is removed)",
-            "Nous free-tier shared secret (leave empty unless given one)",
-            password=True,
-            category="provider",
-            advanced=True,
-        ),
-        "OPENROUTER_API_KEY": _env(
-            "OpenRouter API key (for vision, web scraping helpers, and MoA)",
-            "OpenRouter API key",
-            url="https://openrouter.ai/keys",
-            password=True,
-            tools=["vision_analyze"],
-            category="provider",
-            advanced=True,
-        ),
-        "GOOGLE_API_KEY": _prov(
-            "Google AI Studio API key (also recognized as GEMINI_API_KEY)",
-            "Google AI Studio API key",
-            "https://aistudio.google.com/app/apikey",
-        ),
-        "GEMINI_API_KEY": _prov(
-            "Google AI Studio API key (alias for GOOGLE_API_KEY)",
-            "Gemini API key",
-            "https://aistudio.google.com/app/apikey",
-        ),
-        "GEMINI_BASE_URL": _base_url("Google AI Studio", "Gemini"),
-        "VERTEX_CREDENTIALS_PATH": _prov(
-            "Path to a Google Cloud service account JSON for Vertex AI (Gemini). Vertex uses "
-            "OAuth2, not a static API key — this points at the credentials Hasu mints short-lived "
-            "tokens from. Falls back to GOOGLE_APPLICATION_CREDENTIALS, then to ADC (gcloud auth "
-            "application-default login). Set project/region under vertex: in config.yaml.",
-            "Vertex service account JSON path (leave empty to use ADC / "
-            "GOOGLE_APPLICATION_CREDENTIALS)",
-            "https://cloud.google.com/iam/docs/keys-create-delete",
-            password=False,
-        ),
-        "XAI_API_KEY": _prov("xAI API key", "xAI API key", "https://console.x.ai/"),
-        "XAI_BASE_URL": _base_url("xAI"),
-        "NVIDIA_API_KEY": _prov(
-            "NVIDIA NIM API key (build.nvidia.com or local NIM endpoint)",
-            "NVIDIA NIM API key",
-            "https://build.nvidia.com/",
-        ),
-        "NVIDIA_BASE_URL": _prov(
-            "NVIDIA NIM base URL override (e.g. http://localhost:8000/v1 for local NIM)",
-            "NVIDIA NIM base URL (leave empty for default)",
-            None,
-            password=False,
-        ),
-        "LM_API_KEY": _prov(
-            "LM Studio bearer token for auth-enabled local servers",
-            "LM Studio API key / bearer token",
-            None,
-        ),
-        "LM_BASE_URL": _base_url("LM Studio"),
-        "GLM_API_KEY": _prov(
-            "Z.AI / GLM API key (also recognized as ZAI_API_KEY / Z_AI_API_KEY)",
-            "Z.AI / GLM API key",
-            "https://z.ai/",
-        ),
-        "ZAI_API_KEY": _prov(
-            "Z.AI API key (alias for GLM_API_KEY)", "Z.AI API key", "https://z.ai/"
-        ),
-        "Z_AI_API_KEY": _prov(
-            "Z.AI API key (alias for GLM_API_KEY)", "Z.AI API key", "https://z.ai/"
-        ),
-        "GLM_BASE_URL": _base_url("Z.AI / GLM"),
-        "KIMI_API_KEY": _prov(
-            "Kimi / Moonshot API key", "Kimi API key", "https://platform.moonshot.cn/"
-        ),
-        "KIMI_BASE_URL": _base_url("Kimi / Moonshot", "Kimi"),
-        "KIMI_CN_API_KEY": _prov(
-            "Kimi / Moonshot China API key",
-            "Kimi (China) API key",
-            "https://platform.moonshot.cn/",
-        ),
-        "STEPFUN_API_KEY": _prov(
-            "StepFun Step Plan API key",
-            "StepFun Step Plan API key",
-            "https://platform.stepfun.com/",
-        ),
-        "STEPFUN_BASE_URL": _base_url("StepFun Step Plan"),
-        "ARCEEAI_API_KEY": _prov(
-            "Arcee AI API key", "Arcee AI API key", "https://chat.arcee.ai/"
-        ),
-        "ARCEE_BASE_URL": _base_url("Arcee AI", "Arcee"),
-        "GMI_API_KEY": _prov(
-            "GMI Cloud API key", "GMI Cloud API key", "https://www.gmicloud.ai/"
-        ),
-        "GMI_BASE_URL": _base_url("GMI Cloud"),
-        "ACTUAL_API_KEY": _prov(
-            "Actual Computer inference key (ac_...)",
-            "Actual Computer inference key",
-            "https://actual.inc/user/keys",
-        ),
-        "FIREWORKS_API_KEY": _prov(
-            "Fireworks AI API key",
-            "Fireworks AI API key",
-            "https://app.fireworks.ai/settings/users/api-keys",
-        ),
-        "MINIMAX_API_KEY": _prov(
-            "MiniMax API key (international)",
-            "MiniMax API key",
-            "https://www.minimax.io/",
-        ),
-        "MINIMAX_BASE_URL": _base_url("MiniMax"),
-        "MINIMAX_CN_API_KEY": _prov(
-            "MiniMax API key (China endpoint)",
-            "MiniMax (China) API key",
-            "https://www.minimaxi.com/",
-        ),
-        "MINIMAX_CN_BASE_URL": _base_url("MiniMax (China)"),
-        "DEEPSEEK_API_KEY": _prov(
-            "DeepSeek API key for direct DeepSeek access",
-            "DeepSeek API Key",
-            "https://platform.deepseek.com/api_keys",
-            advanced=False,
-        ),
-        "DEEPSEEK_BASE_URL": _prov(
-            "Custom DeepSeek API base URL (advanced)",
-            "DeepSeek Base URL",
-            "",
-            password=False,
-            advanced=False,
-        ),
-        "DASHSCOPE_API_KEY": _prov(
-            "Alibaba Cloud DashScope API key (Qwen + multi-provider models)",
-            "DashScope API Key",
-            "https://modelstudio.console.alibabacloud.com/",
-            advanced=False,
-        ),
-        "DASHSCOPE_BASE_URL": _prov(
-            "Custom DashScope base URL (default: coding-intl OpenAI-compat endpoint)",
-            "DashScope Base URL",
-            "",
-            password=False,
-        ),
-        "HERMES_QWEN_BASE_URL": _prov(
-            "Qwen Portal base URL override (default: https://portal.qwen.ai/v1)",
-            "Qwen Portal base URL (leave empty for default)",
-            None,
-            password=False,
-        ),
-        "OPENCODE_ZEN_API_KEY": _prov(
-            "OpenCode Zen API key (pay-as-you-go access to curated models)",
-            "OpenCode Zen API key",
-            "https://opencode.ai/auth",
-        ),
-        "COMMANDCODE_API_KEY": _prov(
-            "CommandCode API key (GOAT/Pro/Max/Provider plans — 30+ models via one key)",
-            "CommandCode API key",
-            "https://commandcode.ai/studio/",
-        ),
-        "OPENCODE_ZEN_BASE_URL": _base_url("OpenCode Zen"),
-        "OPENCODE_GO_API_KEY": _prov(
-            "OpenCode Go API key ($10/month subscription for open models)",
-            "OpenCode Go API key",
-            "https://opencode.ai/auth",
-        ),
-        "OPENCODE_GO_BASE_URL": _base_url("OpenCode Go"),
-        "HF_TOKEN": _prov(
-            "Hugging Face token for Inference Providers (20+ open models via router.huggingface.co)",
-            "Hugging Face Token",
-            "https://huggingface.co/settings/tokens",
-            advanced=False,
-        ),
-        "HF_BASE_URL": _base_url("Hugging Face Inference Providers", "HF"),
-        "OLLAMA_API_KEY": _prov(
-            "Ollama Cloud API key (ollama.com — cloud-hosted open models)",
-            "Ollama Cloud API key",
-            "https://ollama.com/settings",
-        ),
-        "OLLAMA_BASE_URL": _prov(
-            "Ollama Cloud base URL override (default: https://ollama.com/v1)",
-            "Ollama base URL (leave empty for default)",
-            None,
-            password=False,
-        ),
-        "XIAOMI_API_KEY": _prov(
-            "Xiaomi MiMo API key for MiMo models (mimo-v2.5-pro, mimo-v2.5, mimo-v2-pro, "
-            "mimo-v2-omni, mimo-v2-flash)",
-            "Xiaomi MiMo API Key",
-            "https://platform.xiaomimimo.com",
-            advanced=False,
-        ),
-        "XIAOMI_BASE_URL": _prov(
-            "Xiaomi MiMo base URL override (default: https://api.xiaomimimo.com/v1)",
-            "Xiaomi base URL (leave empty for default)",
-            None,
-            password=False,
-        ),
-        "UPSTAGE_API_KEY": _prov(
-            "Upstage API key for Solar LLM models",
-            "Upstage API Key",
-            "https://console.upstage.ai/api-keys",
-            advanced=False,
-        ),
-        "UPSTAGE_BASE_URL": _prov(
-            "Upstage base URL override (default: https://api.upstage.ai/v1)",
-            "Upstage base URL (leave empty for default)",
-            None,
-            password=False,
-        ),
-        "AWS_REGION": _prov(
-            "AWS region for Bedrock API calls (e.g. us-east-1, eu-central-1)",
-            "AWS Region",
-            "https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-regions.html",
-            password=False,
-        ),
-        "AWS_PROFILE": _prov(
-            "AWS named profile for Bedrock authentication (from ~/.aws/credentials)",
-            "AWS Profile",
-            None,
-            password=False,
-        ),
-        "AZURE_FOUNDRY_API_KEY": _prov(
-            "Azure Foundry API key for custom Azure endpoints",
-            "Azure Foundry API Key",
-            "https://ai.azure.com/",
-            advanced=False,
-        ),
-        "AZURE_FOUNDRY_BASE_URL": _prov(
-            "Azure Foundry base URL (set via 'hermes model' for endpoint-specific config)",
-            "Azure Foundry base URL",
-            None,
-            password=False,
-        ),
-        # ── Tool API keys ──
-        "EXA_API_KEY": _tool(
-            "Exa API key for AI-native web search and contents",
-            "Exa API key",
-            "https://exa.ai/",
-            tools=["web_search", "web_extract"],
-        ),
-        "PARALLEL_API_KEY": _tool(
-            "Parallel API key for AI-native web search and extract",
-            "Parallel API key",
-            "https://parallel.ai/",
-            tools=["web_search", "web_extract"],
-        ),
-        "FIRECRAWL_API_KEY": _tool(
-            "Firecrawl API key for web search and scraping",
-            "Firecrawl API key",
-            "https://firecrawl.dev/",
-            tools=["web_search", "web_extract"],
-        ),
-        "FIRECRAWL_API_URL": _tool(
-            "Firecrawl API URL for self-hosted instances (optional)",
-            "Firecrawl API URL (leave empty for cloud)",
-            None,
-            password=False,
-            advanced=True,
-        ),
-        "FIRECRAWL_GATEWAY_URL": _tool(
-            "Exact Firecrawl tool-gateway origin override for Nous Subscribers only (optional)",
-            "Firecrawl gateway URL (leave empty to derive from domain)",
-            None,
-            password=False,
-            advanced=True,
-        ),
-        "TOOL_GATEWAY_URL": _tool(
-            "Exact shared tool-gateway origin for on-origin vendors and media uploads (optional)",
-            "Shared tool-gateway URL (leave empty to derive from domain)",
-            None,
-            password=False,
-            advanced=True,
-        ),
-        "CONNECTOR_GATEWAY_URL": _tool(
-            "Exact connector-gateway origin for the connectors API (optional)",
-            "Connector-gateway URL (leave empty to derive from domain)",
-            None,
-            password=False,
-            advanced=True,
-        ),
-        "TOOL_GATEWAY_DOMAIN": _tool(
-            "Shared tool-gateway domain suffix for Nous Subscribers only, used to derive vendor "
-            "hosts, e.g. nousresearch.com -> firecrawl-gateway.nousresearch.com",
-            "Tool-gateway domain suffix",
-            None,
-            password=False,
-            advanced=True,
-        ),
-        "TOOL_GATEWAY_SCHEME": _tool(
-            "Shared tool-gateway URL scheme for Nous Subscribers only, used to derive vendor hosts "
-            "(`https` by default, set `http` for local gateway testing)",
-            "Tool-gateway URL scheme",
-            None,
-            password=False,
-            advanced=True,
-        ),
-        "TOOL_GATEWAY_USER_TOKEN": _tool(
-            "Explicit Nous Subscriber access token for tool-gateway requests (optional; otherwise "
-            "read from the Hasu auth store)",
-            "Tool-gateway user token",
-            None,
-            advanced=True,
-        ),
-        "TAVILY_API_KEY": _tool(
-            "Tavily API key for AI-native web search and extract (optional — keyless works when "
-            "Tavily is selected)",
-            "Tavily API key",
-            "https://app.tavily.com/home",
-            tools=["web_search", "web_extract"],
-        ),
-        "PERPLEXITY_API_KEY": _tool(
-            "Perplexity API key for the Search API web backend (ranked results + query-relevant page "
-            "snippets)",
-            "Perplexity API key",
-            "https://www.perplexity.ai/account/api",
-            tools=["web_search", "web_extract"],
-        ),
-        "KEENABLE_API_KEY": _tool(
-            "Keenable API key for fast independent-index web search and page fetch (optional — "
-            "keyless free tier works without it)",
-            "Keenable API key",
-            "https://keenable.ai",
-            tools=["web_search", "web_extract"],
-        ),
-        "SEARXNG_URL": _tool(
-            "URL of your SearXNG instance for free self-hosted web search",
-            "SearXNG URL (e.g. http://localhost:8080)",
-            "https://searxng.github.io/searxng/",
-            tools=["web_search"],
-            password=False,
-        ),
-        "BRAVE_SEARCH_API_KEY": _tool(
-            "Brave Search API subscription token (free tier: 2,000 queries/mo)",
-            "Brave Search subscription token",
-            "https://brave.com/search/api/",
-            tools=["web_search"],
-        ),
-        "BROWSERBASE_API_KEY": _tool(
-            "Browserbase API key for cloud browser (optional — local browser works without this)",
-            "Browserbase API key",
-            "https://browserbase.com/",
-            tools=["browser_exec"],
-        ),
-        "BROWSERBASE_PROJECT_ID": _tool(
-            "Browserbase project ID (optional — only needed for cloud browser)",
-            "Browserbase project ID",
-            "https://browserbase.com/",
-            tools=["browser_exec"],
-            password=False,
-        ),
-        "BROWSER_USE_API_KEY": _tool(
-            "Browser Use API key for cloud browser (optional — local browser works without this)",
-            "Browser Use API key",
-            "https://browser-use.com/",
-            tools=["browser_exec"],
-        ),
-        "FIRECRAWL_BROWSER_TTL": _tool(
-            "Firecrawl browser session TTL in seconds (optional, default 300)",
-            "Browser session TTL (seconds)",
-            tools=["browser_exec"],
-            password=False,
-        ),
-        "FAL_KEY": _tool(
-            "FAL API key for image and video generation",
-            "FAL API key",
-            "https://fal.ai/",
-            tools=["image_generate", "video_generate"],
-        ),
-        "KREA_API_KEY": _tool(
-            "Krea API key for Krea 3 and Krea 2 image generation",
-            "Krea API key",
-            "https://www.krea.ai/settings/api-tokens",
-            tools=["image_generate"],
-        ),
-        "VOICE_TOOLS_OPENAI_KEY": _tool(
-            "OpenAI API key for voice transcription (Whisper) and OpenAI TTS",
-            "OpenAI API Key (for Whisper STT + TTS)",
-            "https://platform.openai.com/api-keys",
-            tools=["voice_transcription", "openai_tts"],
-        ),
-        "ELEVENLABS_API_KEY": _tool(
-            "ElevenLabs API key for premium text-to-speech voices and Scribe transcription",
-            "ElevenLabs API key",
-            "https://elevenlabs.io/",
-            tools=["elevenlabs_tts", "voice_transcription"],
-        ),
-        "MISTRAL_API_KEY": _tool(
-            "Mistral API key for Voxtral TTS and transcription (STT)",
-            "Mistral API key",
-            "https://console.mistral.ai/",
-        ),
-        "PORCUPINE_ACCESS_KEY": _tool(
-            "Picovoice access key for the Porcupine 'Hey Hasu' wake word engine (optional; "
-            "openWakeWord is the free default)",
-            "Picovoice access key",
-            "https://console.picovoice.ai/",
-        ),
-        "GITHUB_TOKEN": _tool(
-            "GitHub token for Skills Hub (higher API rate limits, skill publish)",
-            "GitHub Token",
-            "https://github.com/settings/tokens",
-        ),
-        # ── Bundled skills (opt-in) ── category="skill" (not "tool") so the sandbox env blocklist in
-        # tools/environments/local.py does NOT rewrite them; skills need them passed through to curl
-        # via tools/env_passthrough.py.
-        "NOTION_API_KEY": _skill(
-            "Notion integration token (used by the Teams meeting pipeline's Notion sink)",
-            "Notion API key",
-            "https://www.notion.so/my-integrations",
-        ),
-        "LINEAR_API_KEY": _skill(
-            "Linear personal API key (used by the `linear` skill)",
-            "Linear API key",
-            "https://linear.app/settings/account/security",
-        ),
-        "TENOR_API_KEY": _skill(
-            "Tenor API key for GIF search (used by the `gif-search` skill)",
-            "Tenor API key",
-            "https://developers.google.com/tenor/guides/quickstart",
-        ),
-        # ── Honcho ──
-        "HONCHO_API_KEY": _tool(
-            "Honcho API key for AI-native persistent memory",
-            "Honcho API key",
-            "https://app.honcho.dev",
-            tools=["honcho_context"],
-        ),
-        "HONCHO_BASE_URL": _tool(
-            "Base URL for self-hosted Honcho instances (no API key needed)",
-            "Honcho base URL (e.g. http://localhost:8000)",
-            password=None,
-        ),
-        # ── Hindsight ──
-        "HINDSIGHT_API_KEY": _tool(
-            "Hindsight API key for graph-aware persistent memory",
-            "Hindsight API key",
-            "https://hindsight.vectorize.io",
-            tools=["hindsight_recall"],
-        ),
-        "HINDSIGHT_API_URL": _tool(
-            "Base URL for the Hindsight API (default: https://api.hindsight.vectorize.io)",
-            "Hindsight API URL",
-            password=None,
-            advanced=True,
-        ),
-        # ── Supermemory ──
-        "SUPERMEMORY_API_KEY": _tool(
-            "Supermemory API key for conversation-scoped persistent memory",
-            "Supermemory API key",
-            "https://supermemory.ai",
-            tools=["supermemory_search"],
-        ),
-        # ── Mem0 ──
-        "MEM0_API_KEY": _tool(
-            "Mem0 Platform API key for semantic persistent memory",
-            "Mem0 API key",
-            "https://app.mem0.ai",
-            tools=["mem0_search"],
-        ),
-        # ── RetainDB ──
-        "RETAINDB_API_KEY": _tool(
-            "RetainDB API key for persistent memory",
-            "RetainDB API key",
-            "https://retaindb.com",
-            tools=["retaindb_search"],
-        ),
-        "RETAINDB_BASE_URL": _tool(
-            "Base URL for self-hosted RetainDB instances (default: https://api.retaindb.com)",
-            "RetainDB base URL",
-            password=None,
-            advanced=True,
-        ),
-        # ── ByteRover ──
-        "BRV_API_KEY": _tool(
-            "ByteRover API key (optional, for cloud sync — local-first by default)",
-            "ByteRover API key",
-            "https://app.byterover.dev",
-            tools=["brv_query"],
-        ),
-        # ── OpenViking ──
-        "OPENVIKING_API_KEY": _tool(
-            "OpenViking API key (leave blank for local dev mode)",
-            "OpenViking API key",
-            tools=["viking_search"],
-        ),
-        "OPENVIKING_ENDPOINT": _tool(
-            "OpenViking server URL (default: http://127.0.0.1:1933)",
-            "OpenViking endpoint",
-            password=None,
-            advanced=True,
-        ),
-        # ── Messaging platforms ──
-        "TELEGRAM_BOT_TOKEN": _msg(
-            "Complete Telegram bot token created by @BotFather (numeric bot ID followed by a colon "
-            "and secret)",
-            "Telegram bot token",
-            "https://t.me/BotFather",
-            password=True,
-        ),
-        "TELEGRAM_ALLOWED_USERS": _msg(
-            "Optional comma-separated numeric Telegram user IDs allowed immediately; leave blank to "
-            "approve new users through DM pairing",
-            "Allowed Telegram user IDs (comma-separated)",
-            "https://t.me/userinfobot",
-        ),
-        "TELEGRAM_PROXY": _msg(
-            "Proxy URL for Telegram connections (overrides HTTPS_PROXY). Supports http://, "
-            "https://, socks5://",
-            "Telegram proxy URL (optional)",
-        ),
-        "DISCORD_BOT_TOKEN": _msg(
-            "Discord bot token from Developer Portal",
-            "Discord bot token",
-            "https://discord.com/developers/applications",
-            password=True,
-        ),
-        "DISCORD_ALLOWED_USERS": _msg(
-            "Comma-separated Discord user IDs allowed to use the bot",
-            "Allowed Discord user IDs (comma-separated)",
-            None,
-        ),
-        "DISCORD_REPLY_TO_MODE": _msg(
-            "Discord reply threading mode: 'off' (no reply references), 'first' (reply on first "
-            "message only, default), 'all' (reply on every chunk)",
-            "Discord reply mode (off/first/all)",
-            None,
-        ),
-        "SLACK_BOT_TOKEN": _msg(
-            "Slack bot token (xoxb-). Get from OAuth & Permissions after installing your app. "
-            "Required scopes: chat:write, app_mentions:read, channels:history, groups:history, "
-            "im:history, im:read, im:write, mpim:history, mpim:read, users:read, files:read, "
-            "files:write",
-            "Slack Bot Token (xoxb-...)",
-            "https://api.slack.com/apps",
-            help=(
-                "In your Slack app, add the required bot scopes, install the app to the workspace, "
-                "then copy OAuth & Permissions > Bot User OAuth Token."
-            ),
-            password=True,
-        ),
-        "SLACK_APP_TOKEN": _msg(
-            "Slack app-level token (xapp-) for Socket Mode. Get from Basic Information → App-Level "
-            "Tokens. Also ensure Event Subscriptions include: message.im, message.channels, "
-            "message.groups, message.mpim, app_mention",
-            "Slack App Token (xapp-...)",
-            "https://api.slack.com/apps",
-            help=(
-                "In your Slack app, enable Socket Mode, then create Basic Information > App-Level "
-                "Tokens with the connections:write scope."
-            ),
-            password=True,
-        ),
-        "SLACK_ALLOWED_USERS": _msg(
-            "Comma-separated Slack member IDs allowed to use Hasu, e.g. U01ABC2DEF3. Without "
-            "this, Slack may connect but deny messages by default.",
-            "Allowed Slack member IDs",
-            "https://api.slack.com/apps",
-            help=(
-                "In Slack, open your profile, choose More or the three-dot menu, then Copy member "
-                "ID. Add multiple IDs comma-separated."
-            ),
-        ),
-        "MATTERMOST_URL": _msg(
-            "Mattermost server URL (e.g. https://mm.example.com)",
-            "Mattermost server URL",
-            "https://mattermost.com/deploy/",
-        ),
-        "MATTERMOST_TOKEN": _msg(
-            "Mattermost bot token or personal access token",
-            "Mattermost bot token",
-            None,
-            password=True,
-        ),
-        "MATTERMOST_ALLOWED_USERS": _msg(
-            "Comma-separated Mattermost user IDs allowed to use the bot",
-            "Allowed Mattermost user IDs (comma-separated)",
-            None,
-        ),
-        "MATTERMOST_REQUIRE_MENTION": _msg(
-            "Require @mention in Mattermost channels (default: true). Set to false to respond to "
-            "all messages.",
-            "Require @mention in channels",
-            None,
-        ),
-        "MATTERMOST_FREE_RESPONSE_CHANNELS": _msg(
-            "Comma-separated Mattermost channel IDs where bot responds without @mention",
-            "Free-response channel IDs (comma-separated)",
-            None,
-        ),
-        "MATRIX_HOMESERVER": _msg(
-            "Matrix homeserver URL (e.g. https://matrix.example.org)",
-            "Matrix homeserver URL",
-            "https://matrix.org/ecosystem/servers/",
-        ),
-        "MATRIX_ACCESS_TOKEN": _msg(
-            "Matrix access token (preferred over password login)",
-            "Matrix access token",
-            None,
-            password=True,
-        ),
-        "MATRIX_USER_ID": _msg(
-            "Matrix user ID (e.g. @hermes:example.org)",
-            "Matrix user ID (@user:server)",
-            None,
-        ),
-        "MATRIX_ALLOWED_USERS": _msg(
-            "Comma-separated Matrix user IDs allowed to use the bot (@user:server format)",
-            "Allowed Matrix user IDs (comma-separated)",
-            None,
-        ),
-        "MATRIX_REQUIRE_MENTION": _msg(
-            "Require @mention in Matrix rooms (default: true). Set to false to respond to all "
-            "messages.",
-            "Require @mention in rooms (true/false)",
-            None,
-            advanced=True,
-        ),
-        "MATRIX_FREE_RESPONSE_ROOMS": _msg(
-            "Comma-separated Matrix room IDs where bot responds without @mention",
-            "Free-response room IDs (comma-separated)",
-            None,
-            advanced=True,
-        ),
-        "MATRIX_AUTO_THREAD": _msg(
-            "Auto-create threads for messages in Matrix rooms (default: true)",
-            "Auto-create threads in rooms (true/false)",
-            None,
-            advanced=True,
-        ),
-        "MATRIX_DM_AUTO_THREAD": _msg(
-            "Auto-create threads for DM messages in Matrix (default: false)",
-            "Auto-create threads in DMs (true/false)",
-            None,
-            advanced=True,
-        ),
-        "MATRIX_DEVICE_ID": _msg(
-            "Stable Matrix device ID for E2EE persistence across restarts (e.g. HERMES_BOT)",
-            "Matrix device ID (stable across restarts)",
-            None,
-            advanced=True,
-        ),
-        "MATRIX_RECOVERY_KEY": _msg(
-            "Matrix recovery key for cross-signing verification after device key rotation (from "
-            "Element: Settings → Security → Recovery Key)",
-            "Matrix recovery key",
-            None,
-            password=True,
-            advanced=True,
-        ),
-        "BLUEBUBBLES_SERVER_URL": _msg(
-            "BlueBubbles server URL for iMessage integration (e.g. http://192.0.2.10:1234)",
-            "BlueBubbles server URL",
-            "https://bluebubbles.app/",
-        ),
-        "BLUEBUBBLES_PASSWORD": _msg(
-            "BlueBubbles server password (from BlueBubbles Server → Settings → API)",
-            "BlueBubbles server password",
-            None,
-            password=True,
-        ),
-        "BLUEBUBBLES_ALLOWED_USERS": _msg(
-            "Comma-separated iMessage addresses (email or phone) allowed to use the bot",
-            "Allowed iMessage addresses (comma-separated)",
-            None,
-        ),
-        "BLUEBUBBLES_ALLOW_ALL_USERS": _msg(
-            "Allow all BlueBubbles users without allowlist",
-            "Allow All BlueBubbles Users",
-            password=None,
-        ),
-        "QQ_APP_ID": _msg(
-            "QQ Bot App ID from QQ Open Platform (q.qq.com)",
-            "QQ App ID",
-            "https://q.qq.com",
-            password=None,
-        ),
-        "QQ_CLIENT_SECRET": _msg(
-            "QQ Bot Client Secret from QQ Open Platform",
-            "QQ Client Secret",
-            password=True,
-        ),
-        "QQ_ALLOWED_USERS": _msg(
-            "Comma-separated QQ user IDs allowed to use the bot",
-            "QQ Allowed Users",
-            password=None,
-        ),
-        "QQ_GROUP_ALLOWED_USERS": _msg(
-            "Comma-separated QQ group IDs allowed to interact with the bot",
-            "QQ Group Allowed Users",
-            password=None,
-        ),
-        "QQ_ALLOW_ALL_USERS": _msg(
-            "Allow all QQ users without an allowlist (true/false)",
-            "Allow All QQ Users",
-            password=None,
-        ),
-        "QQBOT_HOME_CHANNEL": _msg(
-            "Default QQ channel/group for cron delivery and notifications",
-            "QQ Home Channel",
-            password=None,
-        ),
-        "QQBOT_HOME_CHANNEL_NAME": _msg(
-            "Display name for the QQ home channel",
-            "QQ Home Channel Name",
-            password=None,
-        ),
-        "QQ_SANDBOX": _msg(
-            "Enable QQ sandbox mode for development testing (true/false)",
-            "QQ Sandbox Mode",
-            password=None,
-        ),
-        "IRC_SERVER": _msg(
-            "IRC server hostname (e.g. irc.libera.chat)", "IRC server", None
-        ),
-        "IRC_CHANNEL": _msg("IRC channel to join (e.g. #hermes)", "IRC channel", None),
-        "IRC_NICKNAME": _msg(
-            "Bot nickname on IRC (default: hermes-bot)", "IRC nickname", None
-        ),
-        "IRC_SERVER_PASSWORD": _msg(
-            "IRC server password (if required)",
-            "IRC server password",
-            None,
-            password=True,
-            advanced=True,
-        ),
-        "IRC_NICKSERV_PASSWORD": _msg(
-            "NickServ password for nick identification",
-            "NickServ password",
-            None,
-            password=True,
-            advanced=True,
-        ),
-        "GATEWAY_ALLOW_ALL_USERS": _msg(
-            "Allow all users to interact with messaging bots (true/false). Default: false.",
-            "Allow all users (true/false)",
-            None,
-            advanced=True,
-        ),
-        "API_SERVER_ENABLED": _msg(
-            "Enable the OpenAI-compatible API server (true/false). Allows frontends like Open "
-            "WebUI, LobeChat, etc. to connect.",
-            "Enable API server (true/false)",
-            None,
-            advanced=True,
-        ),
-        "API_SERVER_KEY": _msg(
-            "Bearer token for API server authentication. Required whenever the API server is "
-            "enabled; server refuses to start without it.",
-            "API server auth key",
-            None,
-            password=True,
-            advanced=True,
-        ),
-        "API_SERVER_PORT": _msg(
-            "Port for the API server (default: 8642).",
-            "API server port",
-            None,
-            advanced=True,
-        ),
-        "API_SERVER_HOST": _msg(
-            "Host/bind address for the API server (default: 127.0.0.1). API_SERVER_KEY is still "
-            "required even on loopback binds.",
-            "API server host",
-            None,
-            advanced=True,
-        ),
-        "API_SERVER_MODEL_NAME": _msg(
-            "Model name advertised on /v1/models. Defaults to the profile name (or 'hermes-agent' "
-            "for the default profile). Useful for multi-user setups with OpenWebUI.",
-            "API server model name",
-            None,
-            advanced=True,
-        ),
-        "GATEWAY_PROXY_URL": _msg(
-            "URL of a remote Hasu API server to forward messages to (proxy mode). When set, the "
-            "gateway handles platform I/O only — all agent work is delegated to the remote server. "
-            "Use for Docker E2EE containers that relay to a host agent. Also configurable via "
-            "gateway.proxy_url in config.yaml.",
-            "Remote Hasu API server URL (e.g. http://192.0.2.10:8642)",
-            None,
-            advanced=True,
-        ),
-        "GATEWAY_PROXY_KEY": _msg(
-            "Bearer token for authenticating with the remote Hasu API server (proxy mode). Must "
-            "match the API_SERVER_KEY on the remote host.",
-            "Remote API server auth key",
-            None,
-            password=True,
-            advanced=True,
-        ),
-        "WEBHOOK_ENABLED": _msg(
-            "Enable the webhook platform adapter for receiving events from GitHub, GitLab, etc.",
-            "Enable webhooks (true/false)",
-            None,
-        ),
-        "WEBHOOK_PORT": _msg(
-            "Port for the webhook HTTP server (default: 8644).", "Webhook port", None
-        ),
-        "WEBHOOK_SECRET": _msg(
-            "Global HMAC secret for webhook signature validation (overridable per route in "
-            "config.yaml).",
-            "Webhook secret",
-            None,
-            password=True,
-        ),
-        # ── Agent settings ── (MESSAGING_CWD is gone: use terminal.cwd in config.yaml, which the
-        # gateway bridges to TERMINAL_CWD.)
-        "SUDO_PASSWORD": _setting(
-            "Sudo password for terminal commands requiring root access; set to an explicit empty "
-            "string to try empty without prompting",
-            "Sudo password",
-            None,
-            password=True,
-        ),
-        # HERMES_TOOL_PROGRESS_MODE (deprecated; use display.tool_progress) is intentionally NOT listed:
-        # this dict feeds user-facing surfaces (dashboard keys page, setup checklists), so deprecated
-        # knobs stay in config._EXTRA_ENV_KEYS only. HERMES_TOOL_PROGRESS is unsupported.
-        "HERMES_PREFILL_MESSAGES_FILE": _setting(
-            "Path to JSON file with ephemeral prefill messages for few-shot priming",
-            "Prefill messages file path",
-            None,
-        ),
-        "HERMES_EPHEMERAL_SYSTEM_PROMPT": _setting(
-            "Ephemeral system prompt injected at API-call time (never persisted to sessions)",
-            "Ephemeral system prompt",
-            None,
-        ),
-    }
-)
+OPTIONAL_ENV_VARS = OptionalEnvVars({
+    # ── Provider (handled in provider selection, not shown in checklists) ──
+    "NOUS_BASE_URL": _base_url("Nous Portal"),
+    "HERMES_ANON_API_SECRET": _env(
+        "Shared secret for the Nous free-tier sign-up endpoints while they are in their gated "
+        "integration phase (not needed once the gate is removed)",
+        "Nous free-tier shared secret (leave empty unless given one)", password=True,
+        category="provider", advanced=True),
+    "OPENROUTER_API_KEY": _env("OpenRouter API key (for vision, web scraping helpers, and MoA)",
+        "OpenRouter API key", url="https://openrouter.ai/keys", password=True, tools=["vision_analyze"],
+        category="provider", advanced=True),
+    "GOOGLE_API_KEY": _prov("Google AI Studio API key (also recognized as GEMINI_API_KEY)",
+        "Google AI Studio API key", "https://aistudio.google.com/app/apikey"),
+    "GEMINI_API_KEY": _prov("Google AI Studio API key (alias for GOOGLE_API_KEY)", "Gemini API key",
+        "https://aistudio.google.com/app/apikey"),
+    "GEMINI_BASE_URL": _base_url("Google AI Studio", "Gemini"),
+    "VERTEX_CREDENTIALS_PATH": _prov(
+        "Path to a Google Cloud service account JSON for Vertex AI (Gemini). Vertex uses "
+        "OAuth2, not a static API key — this points at the credentials Haneka Agent mints short-lived "
+        "tokens from. Falls back to GOOGLE_APPLICATION_CREDENTIALS, then to ADC (gcloud auth "
+        "application-default login). Set project/region under vertex: in config.yaml.",
+        "Vertex service account JSON path (leave empty to use ADC / "
+        "GOOGLE_APPLICATION_CREDENTIALS)", "https://cloud.google.com/iam/docs/keys-create-delete",
+        password=False),
+    "XAI_API_KEY": _prov("xAI API key", "xAI API key", "https://console.x.ai/"),
+    "XAI_BASE_URL": _base_url("xAI"),
+    "NVIDIA_API_KEY": _prov("NVIDIA NIM API key (build.nvidia.com or local NIM endpoint)",
+        "NVIDIA NIM API key", "https://build.nvidia.com/"),
+    "NVIDIA_BASE_URL": _prov(
+        "NVIDIA NIM base URL override (e.g. http://localhost:8000/v1 for local NIM)",
+        "NVIDIA NIM base URL (leave empty for default)", None, password=False),
+    "LM_API_KEY": _prov("LM Studio bearer token for auth-enabled local servers",
+        "LM Studio API key / bearer token", None),
+    "LM_BASE_URL": _base_url("LM Studio"),
+    "GLM_API_KEY": _prov("Z.AI / GLM API key (also recognized as ZAI_API_KEY / Z_AI_API_KEY)",
+        "Z.AI / GLM API key", "https://z.ai/"),
+    "ZAI_API_KEY": _prov("Z.AI API key (alias for GLM_API_KEY)", "Z.AI API key", "https://z.ai/"),
+    "Z_AI_API_KEY": _prov("Z.AI API key (alias for GLM_API_KEY)", "Z.AI API key", "https://z.ai/"),
+    "GLM_BASE_URL": _base_url("Z.AI / GLM"),
+    "KIMI_API_KEY": _prov("Kimi / Moonshot API key", "Kimi API key",
+        "https://platform.moonshot.cn/"),
+    "KIMI_BASE_URL": _base_url("Kimi / Moonshot", "Kimi"),
+    "KIMI_CN_API_KEY": _prov("Kimi / Moonshot China API key", "Kimi (China) API key",
+        "https://platform.moonshot.cn/"),
+    "STEPFUN_API_KEY": _prov("StepFun Step Plan API key", "StepFun Step Plan API key",
+        "https://platform.stepfun.com/"),
+    "STEPFUN_BASE_URL": _base_url("StepFun Step Plan"),
+    "ARCEEAI_API_KEY": _prov("Arcee AI API key", "Arcee AI API key", "https://chat.arcee.ai/"),
+    "ARCEE_BASE_URL": _base_url("Arcee AI", "Arcee"),
+    "GMI_API_KEY": _prov("GMI Cloud API key", "GMI Cloud API key", "https://www.gmicloud.ai/"),
+    "GMI_BASE_URL": _base_url("GMI Cloud"),
+    "ACTUAL_API_KEY": _prov("Actual Computer inference key (ac_...)",
+        "Actual Computer inference key", "https://actual.inc/user/keys"),
+    "FIREWORKS_API_KEY": _prov("Fireworks AI API key", "Fireworks AI API key",
+        "https://app.fireworks.ai/settings/users/api-keys"),
+    "MINIMAX_API_KEY": _prov("MiniMax API key (international)", "MiniMax API key",
+        "https://www.minimax.io/"),
+    "MINIMAX_BASE_URL": _base_url("MiniMax"),
+    "MINIMAX_CN_API_KEY": _prov("MiniMax API key (China endpoint)", "MiniMax (China) API key",
+        "https://www.minimaxi.com/"),
+    "MINIMAX_CN_BASE_URL": _base_url("MiniMax (China)"),
+    "DEEPSEEK_API_KEY": _prov("DeepSeek API key for direct DeepSeek access", "DeepSeek API Key",
+        "https://platform.deepseek.com/api_keys", advanced=False),
+    "DEEPSEEK_BASE_URL": _prov("Custom DeepSeek API base URL (advanced)", "DeepSeek Base URL", "",
+        password=False, advanced=False),
+    "DASHSCOPE_API_KEY": _prov("Alibaba Cloud DashScope API key (Qwen + multi-provider models)",
+        "DashScope API Key", "https://modelstudio.console.alibabacloud.com/", advanced=False),
+    "DASHSCOPE_BASE_URL": _prov(
+        "Custom DashScope base URL (default: coding-intl OpenAI-compat endpoint)",
+        "DashScope Base URL", "", password=False),
+    "HERMES_QWEN_BASE_URL": _prov(
+        "Qwen Portal base URL override (default: https://portal.qwen.ai/v1)",
+        "Qwen Portal base URL (leave empty for default)", None, password=False),
+    "OPENCODE_ZEN_API_KEY": _prov("OpenCode Zen API key (pay-as-you-go access to curated models)",
+        "OpenCode Zen API key", "https://opencode.ai/auth"),
+    "COMMANDCODE_API_KEY": _prov(
+        "CommandCode API key (GOAT/Pro/Max/Provider plans — 30+ models via one key)",
+        "CommandCode API key", "https://commandcode.ai/studio/"),
+    "OPENCODE_ZEN_BASE_URL": _base_url("OpenCode Zen"),
+    "OPENCODE_GO_API_KEY": _prov("OpenCode Go API key ($10/month subscription for open models)",
+        "OpenCode Go API key", "https://opencode.ai/auth"),
+    "OPENCODE_GO_BASE_URL": _base_url("OpenCode Go"),
+    "HF_TOKEN": _prov(
+        "Hugging Face token for Inference Providers (20+ open models via router.huggingface.co)",
+        "Hugging Face Token", "https://huggingface.co/settings/tokens", advanced=False),
+    "HF_BASE_URL": _base_url("Hugging Face Inference Providers", "HF"),
+    "OLLAMA_API_KEY": _prov("Ollama Cloud API key (ollama.com — cloud-hosted open models)",
+        "Ollama Cloud API key", "https://ollama.com/settings"),
+    "OLLAMA_BASE_URL": _prov("Ollama Cloud base URL override (default: https://ollama.com/v1)",
+        "Ollama base URL (leave empty for default)", None, password=False),
+    "XIAOMI_API_KEY": _prov(
+        "Xiaomi MiMo API key for MiMo models (mimo-v2.5-pro, mimo-v2.5, mimo-v2-pro, "
+        "mimo-v2-omni, mimo-v2-flash)", "Xiaomi MiMo API Key", "https://platform.xiaomimimo.com",
+        advanced=False),
+    "XIAOMI_BASE_URL": _prov(
+        "Xiaomi MiMo base URL override (default: https://api.xiaomimimo.com/v1)",
+        "Xiaomi base URL (leave empty for default)", None, password=False),
+    "UPSTAGE_API_KEY": _prov("Upstage API key for Solar LLM models", "Upstage API Key",
+        "https://console.upstage.ai/api-keys", advanced=False),
+    "UPSTAGE_BASE_URL": _prov("Upstage base URL override (default: https://api.upstage.ai/v1)",
+        "Upstage base URL (leave empty for default)", None, password=False),
+    "AWS_REGION": _prov("AWS region for Bedrock API calls (e.g. us-east-1, eu-central-1)",
+        "AWS Region", "https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-regions.html",
+        password=False),
+    "AWS_PROFILE": _prov("AWS named profile for Bedrock authentication (from ~/.aws/credentials)",
+        "AWS Profile", None, password=False),
+    "AZURE_FOUNDRY_API_KEY": _prov("Azure Foundry API key for custom Azure endpoints",
+        "Azure Foundry API Key", "https://ai.azure.com/", advanced=False),
+    "AZURE_FOUNDRY_BASE_URL": _prov(
+        "Azure Foundry base URL (set via 'hermes model' for endpoint-specific config)",
+        "Azure Foundry base URL", None, password=False),
+    # ── Tool API keys ──
+    "EXA_API_KEY": _tool("Exa API key for AI-native web search and contents", "Exa API key",
+        "https://exa.ai/", tools=["web_search", "web_extract"]),
+    "PARALLEL_API_KEY": _tool("Parallel API key for AI-native web search and extract",
+        "Parallel API key", "https://parallel.ai/", tools=["web_search", "web_extract"]),
+    "FIRECRAWL_API_KEY": _tool("Firecrawl API key for web search and scraping", "Firecrawl API key",
+        "https://firecrawl.dev/", tools=["web_search", "web_extract"]),
+    "FIRECRAWL_API_URL": _tool("Firecrawl API URL for self-hosted instances (optional)",
+        "Firecrawl API URL (leave empty for cloud)", None, password=False, advanced=True),
+    "FIRECRAWL_GATEWAY_URL": _tool(
+        "Exact Firecrawl tool-gateway origin override for Nous Subscribers only (optional)",
+        "Firecrawl gateway URL (leave empty to derive from domain)", None, password=False,
+        advanced=True),
+    "TOOL_GATEWAY_URL": _tool(
+        "Exact shared tool-gateway origin for on-origin vendors and media uploads (optional)",
+        "Shared tool-gateway URL (leave empty to derive from domain)", None,
+        password=False, advanced=True),
+    "CONNECTOR_GATEWAY_URL": _tool(
+        "Exact connector-gateway origin for the connectors API (optional)",
+        "Connector-gateway URL (leave empty to derive from domain)", None,
+        password=False, advanced=True),
+    "TOOL_GATEWAY_DOMAIN": _tool(
+        "Shared tool-gateway domain suffix for Nous Subscribers only, used to derive vendor "
+        "hosts, e.g. nousresearch.com -> firecrawl-gateway.nousresearch.com",
+        "Tool-gateway domain suffix", None, password=False, advanced=True),
+    "TOOL_GATEWAY_SCHEME": _tool(
+        "Shared tool-gateway URL scheme for Nous Subscribers only, used to derive vendor hosts "
+        "(`https` by default, set `http` for local gateway testing)", "Tool-gateway URL scheme",
+        None, password=False, advanced=True),
+    "TOOL_GATEWAY_USER_TOKEN": _tool(
+        "Explicit Nous Subscriber access token for tool-gateway requests (optional; otherwise "
+        "read from the Haneka Agent auth store)", "Tool-gateway user token", None, advanced=True),
+    "TAVILY_API_KEY": _tool(
+        "Tavily API key for AI-native web search and extract (optional — keyless works when "
+        "Tavily is selected)", "Tavily API key", "https://app.tavily.com/home",
+        tools=["web_search", "web_extract"]),
+    "PERPLEXITY_API_KEY": _tool(
+        "Perplexity API key for the Search API web backend (ranked results + query-relevant page "
+        "snippets)", "Perplexity API key", "https://www.perplexity.ai/account/api",
+        tools=["web_search", "web_extract"]),
+    "KEENABLE_API_KEY": _tool(
+        "Keenable API key for fast independent-index web search and page fetch (optional — "
+        "keyless free tier works without it)", "Keenable API key", "https://keenable.ai",
+        tools=["web_search", "web_extract"]),
+    "SEARXNG_URL": _tool("URL of your SearXNG instance for free self-hosted web search",
+        "SearXNG URL (e.g. http://localhost:8080)", "https://searxng.github.io/searxng/",
+        tools=["web_search"], password=False),
+    "BRAVE_SEARCH_API_KEY": _tool(
+        "Brave Search API subscription token (free tier: 2,000 queries/mo)",
+        "Brave Search subscription token", "https://brave.com/search/api/", tools=["web_search"]),
+    "BROWSERBASE_API_KEY": _tool(
+        "Browserbase API key for cloud browser (optional — local browser works without this)",
+        "Browserbase API key", "https://browserbase.com/",
+        tools=["browser_exec"]),
+    "BROWSERBASE_PROJECT_ID": _tool(
+        "Browserbase project ID (optional — only needed for cloud browser)",
+        "Browserbase project ID", "https://browserbase.com/",
+        tools=["browser_exec"], password=False),
+    "BROWSER_USE_API_KEY": _tool(
+        "Browser Use API key for cloud browser (optional — local browser works without this)",
+        "Browser Use API key", "https://browser-use.com/",
+        tools=["browser_exec"]),
+    "FIRECRAWL_BROWSER_TTL": _tool(
+        "Firecrawl browser session TTL in seconds (optional, default 300)",
+        "Browser session TTL (seconds)", tools=["browser_exec"],
+        password=False),
+    "FAL_KEY": _tool("FAL API key for image and video generation", "FAL API key", "https://fal.ai/",
+        tools=["image_generate", "video_generate"]),
+    "KREA_API_KEY": _tool("Krea API key for Krea 3 and Krea 2 image generation",
+        "Krea API key", "https://www.krea.ai/settings/api-tokens", tools=["image_generate"]),
+    "VOICE_TOOLS_OPENAI_KEY": _tool(
+        "OpenAI API key for voice transcription (Whisper) and OpenAI TTS",
+        "OpenAI API Key (for Whisper STT + TTS)", "https://platform.openai.com/api-keys",
+        tools=["voice_transcription", "openai_tts"]),
+    "ELEVENLABS_API_KEY": _tool(
+        "ElevenLabs API key for premium text-to-speech voices and Scribe transcription",
+        "ElevenLabs API key", "https://elevenlabs.io/",
+        tools=["elevenlabs_tts", "voice_transcription"]),
+    "MISTRAL_API_KEY": _tool("Mistral API key for Voxtral TTS and transcription (STT)",
+        "Mistral API key", "https://console.mistral.ai/"),
+    "PORCUPINE_ACCESS_KEY": _tool(
+        "Picovoice access key for the Porcupine 'Hey Haneka Agent' wake word engine (optional; "
+        "openWakeWord is the free default)", "Picovoice access key",
+        "https://console.picovoice.ai/"),
+    "GITHUB_TOKEN": _tool("GitHub token for Skills Hub (higher API rate limits, skill publish)",
+        "GitHub Token", "https://github.com/settings/tokens"),
+    # ── Bundled skills (opt-in) ── category="skill" (not "tool") so the sandbox env blocklist in
+    # terminal_backends/local.py does NOT rewrite them; skills need them passed through to curl
+    # via terminal_backends/env_passthrough.py.
+    "NOTION_API_KEY": _skill("Notion integration token (used by the Teams meeting pipeline's Notion sink)",
+        "Notion API key", "https://www.notion.so/my-integrations"),
+    "LINEAR_API_KEY": _skill("Linear personal API key (used by the `linear` skill)",
+        "Linear API key", "https://linear.app/settings/account/security"),
+    "TENOR_API_KEY": _skill("Tenor API key for GIF search (used by the `gif-search` skill)",
+        "Tenor API key", "https://developers.google.com/tenor/guides/quickstart"),
+    # ── Honcho ──
+    "HONCHO_API_KEY": _tool("Honcho API key for AI-native persistent memory", "Honcho API key",
+        "https://app.honcho.dev", tools=["honcho_context"]),
+    "HONCHO_BASE_URL": _tool("Base URL for self-hosted Honcho instances (no API key needed)",
+        "Honcho base URL (e.g. http://localhost:8000)", password=None),
+    # ── Hindsight ──
+    "HINDSIGHT_API_KEY": _tool("Hindsight API key for graph-aware persistent memory",
+        "Hindsight API key", "https://hindsight.vectorize.io", tools=["hindsight_recall"]),
+    "HINDSIGHT_API_URL": _tool(
+        "Base URL for the Hindsight API (default: https://api.hindsight.vectorize.io)",
+        "Hindsight API URL", password=None, advanced=True),
+    # ── Supermemory ──
+    "SUPERMEMORY_API_KEY": _tool("Supermemory API key for conversation-scoped persistent memory",
+        "Supermemory API key", "https://supermemory.ai", tools=["supermemory_search"]),
+    # ── Mem0 ──
+    "MEM0_API_KEY": _tool("Mem0 Platform API key for semantic persistent memory", "Mem0 API key",
+        "https://app.mem0.ai", tools=["mem0_search"]),
+    # ── OpenViking ──
+    "OPENVIKING_API_KEY": _tool("OpenViking API key (leave blank for local dev mode)",
+        "OpenViking API key", tools=["viking_search"]),
+    "OPENVIKING_ENDPOINT": _tool("OpenViking server URL (default: http://127.0.0.1:1933)",
+        "OpenViking endpoint", password=None, advanced=True),
+    # ── Messaging platforms ──
+    "TELEGRAM_BOT_TOKEN": _msg(
+        "Complete Telegram bot token created by @BotFather (numeric bot ID followed by a colon "
+        "and secret)", "Telegram bot token", "https://t.me/BotFather", password=True),
+    "TELEGRAM_ALLOWED_USERS": _msg(
+        "Optional comma-separated numeric Telegram user IDs allowed immediately; leave blank to "
+        "approve new users through DM pairing", "Allowed Telegram user IDs (comma-separated)",
+        "https://t.me/userinfobot"),
+    "TELEGRAM_PROXY": _msg(
+        "Proxy URL for Telegram connections (overrides HTTPS_PROXY). Supports http://, "
+        "https://, socks5://", "Telegram proxy URL (optional)"),
+    "DISCORD_BOT_TOKEN": _msg("Discord bot token from Developer Portal", "Discord bot token",
+        "https://discord.com/developers/applications", password=True),
+    "DISCORD_ALLOWED_USERS": _msg("Comma-separated Discord user IDs allowed to use the bot",
+        "Allowed Discord user IDs (comma-separated)", None),
+    "DISCORD_REPLY_TO_MODE": _msg(
+        "Discord reply threading mode: 'off' (no reply references), 'first' (reply on first "
+        "message only, default), 'all' (reply on every chunk)",
+        "Discord reply mode (off/first/all)", None),
+    "SLACK_BOT_TOKEN": _msg(
+        "Slack bot token (xoxb-). Get from OAuth & Permissions after installing your app. "
+        "Required scopes: chat:write, app_mentions:read, channels:history, groups:history, "
+        "im:history, im:read, im:write, mpim:history, mpim:read, users:read, files:read, "
+        "files:write", "Slack Bot Token (xoxb-...)", "https://api.slack.com/apps",
+        help=("In your Slack app, add the required bot scopes, install the app to the workspace, "
+        "then copy OAuth & Permissions > Bot User OAuth Token."), password=True),
+    "SLACK_APP_TOKEN": _msg(
+        "Slack app-level token (xapp-) for Socket Mode. Get from Basic Information → App-Level "
+        "Tokens. Also ensure Event Subscriptions include: message.im, message.channels, "
+        "message.groups, message.mpim, app_mention", "Slack App Token (xapp-...)",
+        "https://api.slack.com/apps",
+        help=("In your Slack app, enable Socket Mode, then create Basic Information > App-Level "
+        "Tokens with the connections:write scope."), password=True),
+    "SLACK_ALLOWED_USERS": _msg(
+        "Comma-separated Slack member IDs allowed to use Haneka Agent, e.g. U01ABC2DEF3. Without "
+        "this, Slack may connect but deny messages by default.", "Allowed Slack member IDs",
+        "https://api.slack.com/apps",
+        help=("In Slack, open your profile, choose More or the three-dot menu, then Copy member "
+        "ID. Add multiple IDs comma-separated.")),
+    "MATTERMOST_URL": _msg("Mattermost server URL (e.g. https://mm.example.com)",
+        "Mattermost server URL", "https://mattermost.com/deploy/"),
+    "MATTERMOST_TOKEN": _msg("Mattermost bot token or personal access token",
+        "Mattermost bot token", None, password=True),
+    "MATTERMOST_ALLOWED_USERS": _msg("Comma-separated Mattermost user IDs allowed to use the bot",
+        "Allowed Mattermost user IDs (comma-separated)", None),
+    "MATTERMOST_REQUIRE_MENTION": _msg(
+        "Require @mention in Mattermost channels (default: true). Set to false to respond to "
+        "all messages.", "Require @mention in channels", None),
+    "MATTERMOST_FREE_RESPONSE_CHANNELS": _msg(
+        "Comma-separated Mattermost channel IDs where bot responds without @mention",
+        "Free-response channel IDs (comma-separated)", None),
+    "MATRIX_HOMESERVER": _msg("Matrix homeserver URL (e.g. https://matrix.example.org)",
+        "Matrix homeserver URL", "https://matrix.org/ecosystem/servers/"),
+    "MATRIX_ACCESS_TOKEN": _msg("Matrix access token (preferred over password login)",
+        "Matrix access token", None, password=True),
+    "MATRIX_USER_ID": _msg("Matrix user ID (e.g. @hermes:example.org)",
+        "Matrix user ID (@user:server)", None),
+    "MATRIX_ALLOWED_USERS": _msg(
+        "Comma-separated Matrix user IDs allowed to use the bot (@user:server format)",
+        "Allowed Matrix user IDs (comma-separated)", None),
+    "MATRIX_REQUIRE_MENTION": _msg(
+        "Require @mention in Matrix rooms (default: true). Set to false to respond to all "
+        "messages.", "Require @mention in rooms (true/false)", None, advanced=True),
+    "MATRIX_FREE_RESPONSE_ROOMS": _msg(
+        "Comma-separated Matrix room IDs where bot responds without @mention",
+        "Free-response room IDs (comma-separated)", None, advanced=True),
+    "MATRIX_AUTO_THREAD": _msg("Auto-create threads for messages in Matrix rooms (default: true)",
+        "Auto-create threads in rooms (true/false)", None, advanced=True),
+    "MATRIX_DM_AUTO_THREAD": _msg("Auto-create threads for DM messages in Matrix (default: false)",
+        "Auto-create threads in DMs (true/false)", None, advanced=True),
+    "MATRIX_DEVICE_ID": _msg(
+        "Stable Matrix device ID for E2EE persistence across restarts (e.g. HERMES_BOT)",
+        "Matrix device ID (stable across restarts)", None, advanced=True),
+    "MATRIX_RECOVERY_KEY": _msg(
+        "Matrix recovery key for cross-signing verification after device key rotation (from "
+        "Element: Settings → Security → Recovery Key)", "Matrix recovery key", None, password=True,
+        advanced=True),
+    "BLUEBUBBLES_SERVER_URL": _msg(
+        "BlueBubbles server URL for iMessage integration (e.g. http://192.168.1.10:1234)",
+        "BlueBubbles server URL", "https://bluebubbles.app/"),
+    "BLUEBUBBLES_PASSWORD": _msg(
+        "BlueBubbles server password (from BlueBubbles Server → Settings → API)",
+        "BlueBubbles server password", None, password=True),
+    "BLUEBUBBLES_ALLOWED_USERS": _msg(
+        "Comma-separated iMessage addresses (email or phone) allowed to use the bot",
+        "Allowed iMessage addresses (comma-separated)", None),
+    "BLUEBUBBLES_ALLOW_ALL_USERS": _msg("Allow all BlueBubbles users without allowlist",
+        "Allow All BlueBubbles Users", password=None),
+    "IRC_SERVER": _msg("IRC server hostname (e.g. irc.libera.chat)", "IRC server", None),
+    "IRC_CHANNEL": _msg("IRC channel to join (e.g. #hermes)", "IRC channel", None),
+    "IRC_NICKNAME": _msg("Bot nickname on IRC (default: hermes-bot)", "IRC nickname", None),
+    "IRC_SERVER_PASSWORD": _msg("IRC server password (if required)", "IRC server password", None,
+        password=True, advanced=True),
+    "IRC_NICKSERV_PASSWORD": _msg("NickServ password for nick identification", "NickServ password",
+        None, password=True, advanced=True),
+    "GATEWAY_ALLOW_ALL_USERS": _msg(
+        "Allow all users to interact with messaging bots (true/false). Default: false.",
+        "Allow all users (true/false)", None, advanced=True),
+    "API_SERVER_ENABLED": _msg(
+        "Enable the OpenAI-compatible API server (true/false). Allows frontends like Open "
+        "WebUI, LobeChat, etc. to connect.", "Enable API server (true/false)", None, advanced=True),
+    "API_SERVER_KEY": _msg(
+        "Bearer token for API server authentication. Required whenever the API server is "
+        "enabled; server refuses to start without it.", "API server auth key", None, password=True,
+        advanced=True),
+    "API_SERVER_PORT": _msg("Port for the API server (default: 8642).", "API server port", None,
+        advanced=True),
+    "API_SERVER_HOST": _msg(
+        "Host/bind address for the API server (default: 127.0.0.1). API_SERVER_KEY is still "
+        "required even on loopback binds.", "API server host", None, advanced=True),
+    "API_SERVER_MODEL_NAME": _msg(
+        "Model name advertised on /v1/models. Defaults to the profile name (or 'hermes-agent' "
+        "for the default profile). Useful for multi-user setups with OpenWebUI.",
+        "API server model name", None, advanced=True),
+    "GATEWAY_PROXY_URL": _msg(
+        "URL of a remote Haneka Agent API server to forward messages to (proxy mode). When set, the "
+        "gateway handles platform I/O only — all agent work is delegated to the remote server. "
+        "Use for Docker E2EE containers that relay to a host agent. Also configurable via "
+        "gateway.proxy_url in config.yaml.",
+        "Remote Haneka Agent API server URL (e.g. http://192.168.1.100:8642)", None, advanced=True),
+    "GATEWAY_PROXY_KEY": _msg(
+        "Bearer token for authenticating with the remote Haneka Agent API server (proxy mode). Must "
+        "match the API_SERVER_KEY on the remote host.", "Remote API server auth key", None,
+        password=True, advanced=True),
+    "WEBHOOK_ENABLED": _msg(
+        "Enable the webhook platform adapter for receiving events from GitHub, GitLab, etc.",
+        "Enable webhooks (true/false)", None),
+    "WEBHOOK_PORT": _msg("Port for the webhook HTTP server (default: 8644).", "Webhook port", None),
+    "WEBHOOK_SECRET": _msg(
+        "Global HMAC secret for webhook signature validation (overridable per route in "
+        "config.yaml).", "Webhook secret", None, password=True),
+    # ── Agent settings ── (MESSAGING_CWD is gone: use terminal.cwd in config.yaml, which the
+    # gateway bridges to TERMINAL_CWD.)
+    "SUDO_PASSWORD": _setting(
+        "Sudo password for terminal commands requiring root access; set to an explicit empty "
+        "string to try empty without prompting", "Sudo password", None, password=True),
+    # HERMES_TOOL_PROGRESS_MODE (deprecated; use display.tool_progress) is intentionally NOT listed:
+    # this dict feeds user-facing surfaces (dashboard keys page, setup checklists), so deprecated
+    # knobs stay in config._EXTRA_ENV_KEYS only. HERMES_TOOL_PROGRESS is unsupported.
+    "HERMES_PREFILL_MESSAGES_FILE": _setting(
+        "Path to JSON file with ephemeral prefill messages for few-shot priming",
+        "Prefill messages file path", None),
+    "HERMES_EPHEMERAL_SYSTEM_PROMPT": _setting(
+        "Ephemeral system prompt injected at API-call time (never persisted to sessions)",
+        "Ephemeral system prompt", None),
+})

@@ -3,7 +3,7 @@
 Desktop's silent-turn check (``session-states.ts`` ``onEventSilence``) asks this verb whether a
 turn that went 45 s without an event is still running. The authority never registered it, so the
 WS fell back to the legacy sidecar's handler, whose ``_sessions`` never holds an authority-owned
-session: a foreground tool quiet for 45 s read as a reaped turn, and Desktop painted "Hasu ended
+session: a foreground tool quiet for 45 s read as a reaped turn, and Desktop painted "Haneka ended
 this turn without a reply" over a turn that was still running.
 """
 import asyncio
@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
+from tests.fixtures.storage_seed import seed_session
 
 
 @pytest_asyncio.fixture
@@ -30,10 +31,10 @@ async def owner(tmp_path, monkeypatch):
         await release.wait()
         return event.text
 
-    runner = SimpleNamespace(_session_db=store._db, session_store=store, _draining=False,
+    runner = SimpleNamespace(_session_db=store.persistence, session_store=store, _draining=False,
                              _handle_message=answer, _adapter_for_source=lambda source: None)
     authority = await initialize_session_authority(runner, profile_id='live', instance_id='owner')
-    store._db.create_session('chat', source='telegram')
+    seed_session(store.persistence, 'chat', 'telegram')
     authority.sessions['chat'] = LiveSession(SessionSource(platform=Platform.TELEGRAM, chat_id='chat'), 'chat')
     connection = AuthorityConnection(authority, object(), {'user_id': 'viewer'})
 

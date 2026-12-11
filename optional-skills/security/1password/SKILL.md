@@ -2,7 +2,7 @@
 name: 1password
 description: Set up op CLI, sign in, and read or inject secrets.
 version: 1.1.0
-author: arceus77-7, enhanced by Hasu agent
+author: arceus77-7, enhanced by Haneka Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
@@ -19,12 +19,12 @@ Use this skill when the user wants secrets managed through 1Password instead of 
 
 - 1Password account
 - 1Password CLI (`op`) installed
-- One of: desktop app integration or a Connect server for `op` in the Hasu terminal
-- `tmux` available for stable authenticated sessions during Hasu terminal calls (desktop app flow only)
+- One of: desktop app integration or a Connect server for `op` in the Haneka terminal
+- `tmux` available for stable authenticated sessions during Haneka terminal calls (desktop app flow only)
 
-Hasu never passes `OP_SERVICE_ACCOUNT_TOKEN` to the terminal or `execute_code`, even when it is in
+Haneka never passes `OP_SERVICE_ACCOUNT_TOKEN` to the terminal or `execute_code`, even when it is in
 `.env` or `terminal.env_passthrough`: it unlocks every secret the service account can read. A service
-account is still the right way to feed provider keys to Hasu itself (`hermes secrets onepassword setup`).
+account is still the right way to feed provider keys to Haneka itself (`hermes secrets onepassword setup`).
 
 ## When to Use
 
@@ -36,12 +36,12 @@ account is still the right way to feed provider keys to Hasu itself (`hermes sec
 
 ## Authentication Methods
 
-### Service Account (Hasu's own secret resolution, or your own shell)
+### Service Account (Haneka's own secret resolution, or your own shell)
 
-A service-account token in `${HERMES_HOME:-~/.hermes}/.env` lets Hasu resolve `op://` references for
+A service-account token in `${HERMES_HOME:-~/.hermes}/.env` lets Haneka resolve `op://` references for
 its own provider keys at startup (`hermes secrets onepassword setup`). It is stripped from the processes the
-agent spawns, so `op` run through the Hasu terminal does not see it. To use the token with `op`
-directly, run those commands in your own shell, outside Hasu:
+agent spawns, so `op` run through the Haneka terminal does not see it. To use the token with `op`
+directly, run those commands in your own shell, outside Haneka:
 
 ```bash
 export OP_SERVICE_ACCOUNT_TOKEN="your-token-here"
@@ -84,13 +84,13 @@ op --version
 
 3. Choose an auth method above and configure it.
 
-## Hasu Execution Pattern (desktop app flow)
+## Haneka Execution Pattern (desktop app flow)
 
-Hasu terminal commands are non-interactive by default and can lose auth context between calls.
+Haneka terminal commands are non-interactive by default and can lose auth context between calls.
 For reliable `op` use with desktop app integration, run sign-in and secret operations inside a dedicated tmux session.
 
 Note: a service-account token is never available here (see Requirements), so headless `op` use from the
-Hasu terminal needs a Connect server instead.
+Haneka terminal needs a Connect server instead.
 
 ```bash
 SOCKET_DIR="${TMPDIR:-${HERMES_HOME:-$HOME/.hermes}/cache/scratch}/hermes-tmux-sockets"
@@ -148,12 +148,12 @@ op run -- sh -c '[ -n "$DB_PASSWORD" ] && echo "DB_PASSWORD is set" || echo "DB_
 - Never print raw secrets back to user unless they explicitly request the value.
 - Prefer `op run` / `op inject` instead of writing secrets into files.
 - If command fails with "account is not signed in", run `op signin` again in the same tmux session.
-- If desktop app integration is unavailable (headless/CI), use a Connect server from the Hasu terminal; a service-account token only works in the user's own shell or for Hasu's own `op://` resolution.
+- If desktop app integration is unavailable (headless/CI), use a Connect server from the Haneka terminal; a service-account token only works in the user's own shell or for Haneka's own `op://` resolution.
 
 ## CI / Headless note
 
-For non-interactive use outside Hasu, authenticate with `OP_SERVICE_ACCOUNT_TOKEN` and avoid interactive
-`op signin`. Service accounts require CLI v2.18.0+. Inside the Hasu terminal, use a Connect server.
+For non-interactive use outside Haneka, authenticate with `OP_SERVICE_ACCOUNT_TOKEN` and avoid interactive
+`op signin`. Service accounts require CLI v2.18.0+. Inside the Haneka terminal, use a Connect server.
 
 ## References
 

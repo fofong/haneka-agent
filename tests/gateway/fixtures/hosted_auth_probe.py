@@ -1,8 +1,8 @@
 """Loopback OIDC/model boundaries; daemon, auth, tickets and room controls are real.
 
-Hasu is single-user: every signed-in Webapp tab is the machine owner, whichever IdP account it
+Haneka is single-user: every signed-in Webapp tab is the machine owner, whichever IdP account it
 signed in with, so two tabs share one Group Chat list and either may stop or approve. Who may sign in
-is the login provider's app configuration, not Hasu's.
+is the login provider's app configuration, not Haneka's.
 """
 import asyncio
 import base64
@@ -25,7 +25,7 @@ from tests.gateway.fixtures.local_recovery_probe import child_env, daemon, rpc
 from tests.waiting import async_wait_until
 
 
-#: Two signed-in Webapp tabs, each acting as the machine owner (Hasu is single-user).
+#: Two signed-in Webapp tabs, each acting as the machine owner (Haneka is single-user).
 TABS = ('tab1', 'tab2')
 
 
@@ -122,7 +122,9 @@ class Model(BaseHTTPRequestHandler):
 
 
 def login(client, issuer, actor):
-    response = client.get('/auth/login', params={'provider': 'self-hosted'})
+    # The browser addressed public_url's host; the proxy routing it here forwards that host.
+    response = client.get('/auth/login', params={'provider': 'self-hosted'},
+                          headers={'X-Forwarded-Host': 'rooms.invalid'})
     assert response.status_code == 302, response.text
     authorize = response.headers['location']
     assert authorize.startswith(issuer + '/authorize?'), authorize

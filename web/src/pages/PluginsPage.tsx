@@ -167,7 +167,7 @@ function MemoryProviderSetupHint({
   if (!hasDetails || !setup) {
     return (
       <p className="border border-destructive/50 px-3 py-2 text-xs text-destructive">
-        This provider is installed but unavailable. It may need local dependencies or a manual setup step before Hasu can activate it.
+        This provider is installed but unavailable. It may need local dependencies or a manual setup step before Haneka can activate it.
       </p>
     );
   }
@@ -181,7 +181,7 @@ function MemoryProviderSetupHint({
     >
       <p className={isBlocked ? "text-destructive" : "text-muted-foreground"}>
         {needsDependencySetup
-          ? "Finish these setup steps before Hasu can activate this provider."
+          ? "Finish these setup steps before Haneka can activate this provider."
           : "Provider dependency setup completed."}
       </p>
 
@@ -250,7 +250,7 @@ function MemoryProviderSetupHint({
       {setup.required_env.length && needsDependencySetup ? (
         <div className="grid gap-2">
           <p className="text-muted-foreground">
-            Required environment values. Fill the matching fields below, or set them in the Hasu environment.
+            Required environment values. Fill the matching fields below, or set them in the Haneka environment.
           </p>
           <div className="flex flex-wrap gap-2">
             {setup.required_env.map((envKey) => (
@@ -402,7 +402,8 @@ export default function PluginsPage() {
         identifier: "",
         catalog_name: entry.name,
         force: entry.installed,
-        enable: false,
+        // A fresh catalog install turns on right away (as on Desktop); a reinstall keeps the state.
+        enable: !entry.installed,
       });
       showToast(`${r.plugin_name ?? entry.name} installed`, "success");
       if ((r.missing_env?.length ?? 0) > 0)
@@ -615,7 +616,7 @@ export default function PluginsPage() {
 
                   {!selectedMemoryName && (
                     <p className="text-xs text-muted-foreground">
-                      Hasu will use the built-in MEMORY.md and USER.md files.
+                      Haneka will use the built-in MEMORY.md and USER.md files.
                     </p>
                   )}
 
@@ -907,11 +908,11 @@ export default function PluginsPage() {
               {t.pluginsPage.catalogEmpty ?? "No catalog entries match."}{" "}
               <a
                 className="underline"
-                href="https://hermes-agent.nousresearch.com/docs/plugins"
+                href="https://hermes-agent.nousresearch.com/docs/user-guide/features/plugin-catalog"
                 target="_blank"
                 rel="noreferrer"
               >
-                {t.pluginsPage.catalogEmptyDocsLink ?? "Learn about Hasu plugins"}
+                {t.pluginsPage.catalogEmptyDocsLink ?? "Learn about Haneka plugins"}
               </a>
             </p>
           ) : (
@@ -1019,7 +1020,7 @@ export default function PluginsPage() {
                   ? `${t.pluginsPage.catalogRequiresEnv ?? "Requires env"}: ${catalogConfirm.capabilities.requires_env.join(", ")}`
                   : "",
                 t.pluginsPage.catalogConfirmInstallNote ??
-                  "Plugins install disabled; enable it after install to activate.",
+                  "The plugin turns on right away after install.",
               ]
                 .filter(Boolean)
                 .join("\n\n")

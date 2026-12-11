@@ -2,14 +2,14 @@
 sidebar_position: 12
 sidebar_label: "内置插件"
 title: "内置插件"
-description: "随 Hasu agent 附带并通过生命周期 hook 自动运行的插件——disk-cleanup 等"
+description: "随 Haneka Agent 附带并通过生命周期 hook 自动运行的插件——disk-cleanup 等"
 ---
 
 # 内置插件
 
-Hasu 随仓库附带了一小组插件。它们位于 `<repo>/plugins/<name>/`，与用户安装在 `~/.hermes/plugins/` 中的插件一同自动加载。它们使用与第三方插件相同的插件接口——hook、工具、斜杠命令——只是在仓库内维护。
+Haneka 随仓库附带了一小组插件。它们位于 `<repo>/plugins/<name>/`，与用户安装在 `~/.hermes/plugins/` 中的插件一同自动加载。它们使用与第三方插件相同的插件接口——hook、工具、斜杠命令——只是在仓库内维护。
 
-请参阅 [插件](./plugins.md) 页面了解通用插件系统，以及 [构建 Hasu 插件](../../developer-guide/plugins/index.md) 了解如何编写自己的插件。
+请参阅 [插件](./plugins.md) 页面了解通用插件系统，以及 [构建 Haneka 插件](../../developer-guide/plugins/index.md) 了解如何编写自己的插件。
 
 ## 发现机制
 
@@ -40,7 +40,7 @@ plugins:
     - disk-cleanup
 ```
 
-这与用户安装的插件使用的机制相同。内置插件永远不会自动启用——无论是全新安装，还是现有用户升级到更新版本的 Hasu，都需要你明确选择启用。
+这与用户安装的插件使用的机制相同。内置插件永远不会自动启用——无论是全新安装，还是现有用户升级到更新版本的 Haneka，都需要你明确选择启用。
 
 要再次关闭内置插件：
 
@@ -56,11 +56,10 @@ hermes plugins disable disk-cleanup
 | 插件 | 类型 | 用途 |
 |---|---|---|
 | `disk-cleanup` | hook + 斜杠命令 | 自动追踪临时文件并在会话结束时清理 |
-| `google_meet` | 独立插件 | 加入 Meet 通话、实时字幕转录、可选实时双工音频 |
 | `image_gen/openai` | 图像后端 | OpenAI `gpt-image-2` 图像生成后端（FAL 的替代方案） |
 | `image_gen/openai-codex` | 图像后端 | 通过 Codex OAuth 使用 OpenAI 图像生成 |
 | `image_gen/xai` | 图像后端 | xAI `grok-2-image` 后端 |
-| `hermes-achievements` | 仪表盘标签页 | Steam 风格的可收集徽章，根据你真实的 Hasu 会话历史生成 |
+| `hermes-achievements` | 仪表盘标签页 | Steam 风格的可收集徽章，根据你真实的 Haneka 会话历史生成 |
 | `kanban/dashboard` | 仪表盘标签页 | 多智能体调度器的看板（Kanban）UI——任务、评论、扇出、切换看板。参见 [Kanban 多智能体](./kanban.md)。 |
 
 内存提供者（`plugins/memory/*`）和上下文引擎（`plugins/context_engine/*`）在 [内存提供者](./memory-providers.md) 中单独列出——它们分别通过 `hermes memory` 和 `hermes plugins` 管理。以下是两个长期运行的基于 hook 的插件的详细说明。
@@ -115,7 +114,7 @@ hermes plugins disable disk-cleanup
 
 ### Langfuse（已移至插件目录）
 
-Langfuse 追踪不再随 Hasu 内置，而是作为官方目录插件 [`langfuse`](https://github.com/NousResearch/hermes-official-plugins/tree/main/langfuse) 提供，
+Langfuse 追踪不再随 Haneka 内置，而是作为官方目录插件 [`langfuse`](https://github.com/NousResearch/hermes-official-plugins/tree/main/langfuse) 提供，
 hook、`HERMES_LANGFUSE_*` 环境变量和捕获模式保持不变：
 
 ```bash
@@ -125,39 +124,32 @@ hermes plugins install langfuse
 已启用 `observability/langfuse` 的配置文件会在 `hermes update`（或更新后的首次启动）时自动安装并启用该插件，
 继续向同一个 Langfuse 项目发送 trace。安装、调优和捕获模式见[插件 README](https://github.com/NousResearch/hermes-official-plugins/tree/main/langfuse)。
 
-### google_meet
+### Google Meet 与 Teams 会议流水线（已移至插件目录）
 
-让 agent **加入、转录并参与 Google Meet 通话**——记录会议笔记、事后总结对话内容、跟进特定要点，并可选择通过 TTS 将回复发回通话中。
-
-**新增功能：**
-
-- 使用浏览器自动化加入 Meet URL 的无头虚拟参与者
-- 通过配置的 STT 提供者对会议音频进行实时转录
-- agent 调用的 `meet_summarize` / `meet_speak` / `meet_followup` 工具集，用于对所听内容采取行动
-- 会后产物（转录、带发言人归属的笔记、行动项）保存在 `~/.hermes/cache/google_meet/<meeting_id>/`
-
-**设置：**
+Google Meet 参与者和 Microsoft Teams 会议流水线不再随 Haneka Agent 内置，而是作为官方目录插件
+[`google-meet`](https://github.com/NousResearch/hermes-official-plugins/tree/main/google-meet) 和
+[`teams-pipeline`](https://github.com/NousResearch/hermes-official-plugins/tree/main/teams-pipeline) 提供。
+两者仍需手动选择启用——只安装你需要的那个：
 
 ```bash
-hermes plugins enable google_meet
-# 首次使用时会提示你通过插件的 OAuth 流程登录——
-# 需要有 Meet 访问权限的 Google 账号。如果会议强制要求
-# "仅受邀参与者可加入"，可能需要主持人批准。
+hermes plugins install google-meet --enable      # meet_join / meet_status / meet_transcript / meet_leave / meet_say
+hermes plugins install teams-pipeline --enable   # 基于 Graph 的 Teams 会议摘要
 ```
 
-在聊天中使用：
+已启用 `google_meet` 或 `teams_pipeline` 的配置文件会在 `hermes update`（或下一次 agent / gateway 启动）时
+自动安装并启用对应插件。旧名称在 `plugins.enabled` / `plugins.disabled` 中继续作为别名生效。
+工具名称、`google_meet` 工具集、`hermes meet` 和 `hermes teams-pipeline` 命令、`HERMES_MEET_*` 与
+`MSGRAPH_*` 环境变量、`platforms.teams.extra.meeting_pipeline` 配置以及已存储的数据
+（`workspace/meetings/`、`teams_pipeline_store.json`）均保持不变。
 
-> "加入 meet.google.com/abc-defg-hij 并记录笔记。通话结束后，给我发一份包含行动项的摘要。"
-
-agent 会启动会议加入流程，在通话进行时将转录内容流式传输到其上下文中，并在会议结束（或你告知停止）时生成结构化摘要。
-
-**适用场景：** 需要机器人转录并为异步参与者总结的定期站会；需要结构化笔记的访谈式会议；任何原本需要 Fireflies / Otter / Grain 的场景。如果你不希望有 AI 在旁监听——请勿启用。
-
-**禁用：** `hermes plugins disable google_meet`。已缓存的转录和录音保留在 `~/.hermes/cache/google_meet/`，直到你手动删除。
+`hermes-agent[google-meet]` extra 已移除：`hermes plugins install google-meet --enable` 会自行安装 Playwright 和
+`websockets`，`hermes meet install` 仍负责安装 Chromium 和音频工具。
+[Microsoft Graph webhook 适配器](../messaging/msgraph-webhook.md)和 [Teams](../messaging/teams.md) 聊天平台仍保留在核心中；
+流水线设置参见 [Teams 会议](../messaging/teams-meetings.md)。
 
 ### hermes-achievements
 
-在仪表盘中添加一个 **Steam 风格的成就标签页**——60 多个可收集的分级徽章，根据你真实的 Hasu 会话历史生成。工具链成就、调试模式、vibe-coding 连击、技能/内存使用、模型/提供者多样性、生活方式特征（周末和夜间会话）。最初由 [@PCinkusz](https://github.com/PCinkusz) 作为外部插件编写；已并入仓库，以便与 Hasu 功能变更保持同步。
+在仪表盘中添加一个 **Steam 风格的成就标签页**——60 多个可收集的分级徽章，根据你真实的 Haneka 会话历史生成。工具链成就、调试模式、vibe-coding 连击、技能/内存使用、模型/提供者多样性、生活方式特征（周末和夜间会话）。最初由 [@PCinkusz](https://github.com/PCinkusz) 作为外部插件编写；已并入仓库，以便与 Haneka 功能变更保持同步。
 
 **工作原理：**
 
@@ -174,7 +166,7 @@ agent 会启动会议加入流程，在通话进行时将转录内容流式传�
 |---|---|
 | 已解锁 | 至少达到一个等级 |
 | 已发现 | 已知成就，进度可见，尚未获得 |
-| 隐藏 | 在 Hasu 检测到你历史中的第一个相关信号之前保持隐藏 |
+| 隐藏 | 在 Haneka 检测到你历史中的第一个相关信号之前保持隐藏 |
 
 **API** — 路由挂载在 `/api/plugins/hermes-achievements/` 下：
 
@@ -191,7 +183,7 @@ agent 会启动会议加入流程，在通话进行时将转录内容流式传�
 
 | 文件 | 内容 |
 |---|---|
-| `state.json` | 解锁历史：你获得了哪些徽章以及获得时间。在 Hasu 更新间保持稳定。 |
+| `state.json` | 解锁历史：你获得了哪些徽章以及获得时间。在 Haneka 更新间保持稳定。 |
 | `scan_snapshot.json` | 上次完成的扫描载荷（在仪表盘加载时立即提供） |
 | `scan_checkpoint.json` | 按指纹键控的每会话统计缓存（使热重扫描更快） |
 
@@ -208,7 +200,7 @@ agent 会启动会议加入流程，在通话进行时将转录内容流式传�
 
 ## 添加内置插件
 
-内置插件的编写方式与其他 Hasu 插件完全相同——参见 [构建 Hasu 插件](../../developer-guide/plugins/index.md)。唯一的区别是：
+内置插件的编写方式与其他 Haneka 插件完全相同——参见 [构建 Haneka 插件](../../developer-guide/plugins/index.md)。唯一的区别是：
 
 - 目录位于 `<repo>/plugins/<name>/`，而非 `~/.hermes/plugins/<name>/`
 - 在 `hermes plugins list` 中，manifest 来源显示为 `bundled`

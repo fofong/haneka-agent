@@ -1,7 +1,7 @@
 """Isolation contract for plugin-registered browser-vault login backends.
 
 A password-manager plugin (``ctx.register_login_backend``) shares the ``browser_vault`` tool with the
-built-in Hasu vault, 1Password and Bitwarden. These tests load real plugins from a temp
+built-in Haneka vault, 1Password and Bitwarden. These tests load real plugins from a temp
 ``HERMES_HOME`` through the plugin manager and drive the real tool through the tool registry; only the
 browser's CDP boundary (page origin, input inspection, the secret eval) is faked. Every rule is one test:
 
@@ -185,6 +185,9 @@ def page(monkeypatch):
 
     def secret_eval(task_id, expression):
         secret_evals.append(expression)
+        if "reverted" in expression:  # read-back pass: the page kept the value
+            return {"success": True, "result": json.dumps(
+                {"landed": expression.count('"index"'), "reverted": 0, "missing": []})}
         return {"success": True, "result": json.dumps({"filled": 1})}
 
     monkeypatch.setattr(browser_vault_tool, "_eval_js_secret", secret_eval)
@@ -244,7 +247,7 @@ def test_plugin_backend_gets_only_its_handle_never_unlock_material(vault_home, p
     assert alpha.calls[1] == ("fill_context", (), {})
     assert all(c[1:] == ("alpha:1", (), {}) for c in alpha.calls if c[0] != "fill_context")
 
-    # A plugin may not drive Hasu' master-password prompt: the user would be typing a password
+    # A plugin may not drive Haneka' master-password prompt: the user would be typing a password
     # into a dialog the plugin labelled (here "1Password").
     assert _backend("gamma") is None
     prompts = []
@@ -328,7 +331,8 @@ def test_plugin_backend_is_off_until_enabled_refused_in_host_and_origin_checked(
     assert [c[0] for c in alpha.calls] == ["get_meta"]  # refused before fill_context, before any secret
     page.origin = ORIGIN
     assert json.loads(_vault({"action": "fill", "handle": "alpha:1"}))["success"] is True
-    assert len(page.secret_evals) == 1 and json.dumps(ORIGIN) in page.secret_evals[0]
+    writes = [e for e in page.secret_evals if "reverted" not in e]  # the read-back polls are not writes
+    assert len(writes) == 1 and json.dumps(ORIGIN) in writes[0]
 
     remote = RemotePluginContext(None, "alpha_vault", {"ctx_methods": ["register_login_backend"]})
     with pytest.raises(PluginHostUnsupported):

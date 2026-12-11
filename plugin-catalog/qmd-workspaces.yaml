@@ -1,7 +1,7 @@
 name: qmd-workspaces
 repo: https://github.com/lad75020/ollama-qmd-rag
 sha: 6c356e8cac6fbb0422c5eab8a63fc1bf80461845
-description: "Convert uploaded document folders to Markdown, index them in QMD, and retrieve relevant passages for Hasu Desktop with Ollama. Disclosure — reads documents you upload into Hasu' workspaces folder and sends your prompt text and extracted document passages to the configured Ollama endpoint (loopback by default, optionally reached through the Tailscale CLI); writes the shared QMD index and collection config in your user cache and config directories (`~/.cache/qmd`, `~/.config/qmd`), loads QMD's sqlite-vec native extension, and may run `qmd status` and `pdftotext`."
+description: "Convert uploaded document folders to Markdown, index them in QMD, and retrieve relevant passages for Haneka Desktop with Ollama. Disclosure — reads documents you upload into Haneka' workspaces folder and sends your prompt text and extracted document passages to the configured Ollama endpoint (loopback by default, optionally reached through the Tailscale CLI); writes the shared QMD index and collection config in your user cache and config directories (`~/.cache/qmd`, `~/.config/qmd`), loads QMD's sqlite-vec native extension, and may run `qmd status` and `pdftotext`."
 maintainer: lad75020
 tier: community
 category: desktop

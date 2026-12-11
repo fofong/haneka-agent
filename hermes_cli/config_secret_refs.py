@@ -163,7 +163,7 @@ def _refuse_cross_endpoint_overwrite(env_name: str, value: str, base_url: str, o
 
 
 def _endpoint_key_envs(cfg: dict, base_url: str):
-    """``(name, shared)`` for each Hasu-written ``key_env`` of a block registered for ``base_url``;
+    """``(name, shared)`` for each Haneka-written ``key_env`` of a block registered for ``base_url``;
     ``shared`` when another endpoint also reads the name (an older release keyed rows by host:port)."""
     wanted = _canonical_endpoint(base_url)
     for block in _credential_blocks(cfg):
@@ -174,7 +174,7 @@ def _endpoint_key_envs(cfg: dict, base_url: str):
 
 
 def known_endpoint_key_env(cfg: dict, base_url: str) -> str:
-    """The Hasu-written ``key_env`` of a ``providers`` / ``custom_providers`` row already registered
+    """The Haneka-written ``key_env`` of a ``providers`` / ``custom_providers`` row already registered
     for ``base_url``, so a save for that endpoint updates the row's variable instead of forking a
     second one. User-chosen names (``OPENAI_API_KEY``) are never reused: they may serve elsewhere, and
     neither is a name another endpoint also reads (:func:`shared_endpoint_key_envs`)."""
@@ -200,7 +200,7 @@ def repoint_endpoint_key_env(cfg: dict, base_url: str, old_env: str, new_env: st
 
 
 def dashboard_endpoint_key_env(entry: dict, endpoint_id: str) -> str:
-    """The ``.env`` name for a dashboard ``providers.<id>`` endpoint's key: the Hasu-written
+    """The ``.env`` name for a dashboard ``providers.<id>`` endpoint's key: the Haneka-written
     ``key_env`` the row already has (an older release's ``HERMES_CUSTOM_<ID>_API_KEY`` keeps
     working), else :func:`provider_name_key_env`, whose hash keeps ``my-host`` / ``my_host`` apart.
     A user-chosen ``key_env`` (``OPENAI_API_KEY``) is never written over: it may serve elsewhere."""

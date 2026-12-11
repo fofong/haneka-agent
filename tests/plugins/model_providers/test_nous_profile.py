@@ -24,7 +24,7 @@ def nous_profile():
     """Resolve the registered Nous profile through the real discovery path."""
     # ``model_tools`` triggers plugin discovery on import, which is what
     # registers the Nous profile in the global provider registry.
-    import model_tools
+    import tools.schemas
     import providers
 
     profile = providers.get_provider_profile("nous")
@@ -88,7 +88,7 @@ class TestNousReasoningWireShape:
     def test_disable_dropped_for_non_reasoning_route(self, nous_profile, portal_catalog):
         """A route the catalog says takes no reasoning parameter gets none.
 
-        Hasu' own ``supports_reasoning`` can disagree with the Portal about a
+        Haneka' own ``supports_reasoning`` can disagree with the Portal about a
         given route; when it does, the catalog of the service actually serving
         the model wins, and we don't send it a parameter it doesn't accept.
         """

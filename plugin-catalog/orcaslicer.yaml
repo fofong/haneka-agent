@@ -2,7 +2,7 @@ name: orcaslicer
 repo: https://github.com/mazzanfar/hermes-orcaslicer
 sha: 8fc3a5a40ef4e0c639b76cefd90ad9a48a1a51ec
 version: "0.5.1"
-title: OrcaSlicer for Hasu
+title: OrcaSlicer for Haneka
 description: >-
   Prepare, slice, preflight and export 3D prints with stock OrcaSlicer profiles.
   Includes explicit printer upload/control, camera snapshots and monitoring

@@ -1,4 +1,4 @@
-"""Public, plugin-safe lifecycle API for delegated Hasu subagents: immutable contracts, not ``AIAgent``
+"""Public, plugin-safe lifecycle API for delegated Haneka subagents: immutable contracts, not ``AIAgent``
 objects. Plugins obtain it via ``PluginContext.subagent_lifecycle``."""
 
 from __future__ import annotations
@@ -156,7 +156,7 @@ class _Registry:
 
 
 _REGISTRY = _Registry()
-from tools.daemon_pool import DaemonThreadPoolExecutor as _DaemonExecutor  # daemon: a wedged child never blocks exit
+from agent.daemon_pool import DaemonThreadPoolExecutor as _DaemonExecutor  # daemon: a wedged child never blocks exit
 _EXECUTOR = _DaemonExecutor(max_workers=8, thread_name_prefix="hermes-lifecycle")
 _SECRET = secrets.token_bytes(32)
 _ACTIVE_PARENT_AGENT: contextvars.ContextVar[Any] = contextvars.ContextVar("hermes_subagent_lifecycle_parent", default=None)
@@ -227,9 +227,9 @@ _REQUEST_REJECTIONS: tuple[tuple[Callable[[Any], bool], str], ...] = (
      "provider must be a non-empty string of at most 64 characters."),
     (lambda r: r.timeout_seconds is not None, "Per-launch timeout is not supported; configure delegation timeout explicitly."),
     (lambda r: r.working_directory is not None,
-     "working_directory is not supported because Hasu delegates use isolated task environments."),
+     "working_directory is not supported because Haneka delegates use isolated task environments."),
     (lambda r: bool(r.blocked_tools),
-     "Per-tool blocking is not supported; use allowed_toolsets. Hasu always blocks unsafe child tools."),
+     "Per-tool blocking is not supported; use allowed_toolsets. Haneka always blocks unsafe child tools."),
 )
 
 
@@ -277,7 +277,7 @@ class SubagentLifecycleService:
     def launch(self, request: SubagentLaunchRequest | Mapping[str, Any]) -> SubagentHandle:
         parent = self._parent_agent_resolver()
         if parent is None:
-            raise SubagentLifecycleError("No active Hasu parent session is available.")
+            raise SubagentLifecycleError("No active Haneka parent session is available.")
         request = _coerce_request(request)
         self._validate_request(request, parent)
         parent_session_id = _session_id_of(parent)
@@ -289,10 +289,8 @@ class SubagentLifecycleService:
             if request.correlation_id and correlation_key in _REGISTRY.correlations:
                 raise SubagentLifecycleError("Duplicate correlation_id for this parent session.")
         # Lazy: delegate construction stays internal, plugins never import private delegation helpers.
-        from tools.delegate_tool import (
-            _build_child_preserving_parent_tools, _credential_overrides, _load_config, _resolve_delegation_credentials,
-            DEFAULT_MAX_ITERATIONS,
-        )
+        from agent.subagents.spawn import _build_child_preserving_parent_tools, _credential_overrides, DEFAULT_MAX_ITERATIONS
+        from agent.subagents.config import _load_config, _resolve_delegation_credentials
         # Routing precedence: request.provider > delegation config > parent.
         routing_cfg = {"provider": request.provider, "model": request.model or ""} if request.provider is not None else _load_config()
         try:
@@ -307,7 +305,7 @@ class SubagentLifecycleService:
         )
         subagent_id = str(getattr(child, "_subagent_id", "") or "")
         if not subagent_id:
-            raise SubagentLifecycleError("Hasu failed to assign a child identity.")
+            raise SubagentLifecycleError("Haneka failed to assign a child identity.")
         created = time.time()
         handle = SubagentHandle(
             PUBLIC_CONTRACT_VERSION, subagent_id, parent_session_id, request.correlation_id, created,
@@ -383,7 +381,7 @@ class SubagentLifecycleService:
         with _REGISTRY.lock:
             if record.result is not None:
                 return False
-        from tools.delegate_tool_registry import steer_subagent
+        from agent.subagents.registry import steer_subagent
         return steer_subagent(record.handle.subagent_id, text.strip())
 
     def _record(self, handle: SubagentHandle | Mapping[str, Any]) -> Optional[_Record]:
@@ -418,7 +416,7 @@ class SubagentLifecycleService:
                 record.state = SubagentState.RUNNING
             record.started_at = record.updated_at = time.time()
         try:
-            from tools.delegate_tool import _run_child_lifecycle
+            from agent.subagents.spawn import _run_child_lifecycle
             raw = _run_child_lifecycle(0, goal, record.agent, parent)
             is_dict = isinstance(raw, dict)
             raw = raw if is_dict else {}
@@ -463,7 +461,7 @@ class SubagentLifecycleService:
         if not request.allowed_toolsets:
             return
         # Plugin and registry-alias toolsets count as known, as they do for delegate_task.
-        from toolsets import validate_toolset
+        from tools.toolsets import validate_toolset
         unknown = {name for name in request.allowed_toolsets if not validate_toolset(name)}
         if unknown:
             raise SubagentLifecycleError(f"Unknown toolsets: {', '.join(sorted(unknown))}.")

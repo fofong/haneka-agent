@@ -1,4 +1,4 @@
-"""Generate canonical install-stamp.json for packaged Hasu builds.
+"""Generate canonical install-stamp.json for packaged Haneka builds.
 
 All packagers (Docker, Nix, desktop) call this script to produce the same
 ``install-stamp.json`` file. Runtime surfaces (CLI, TUI, desktop) read the
@@ -54,7 +54,7 @@ _REPO_ROOT = Path(__file__).parent.parent.resolve()
 #   app-installer    — the app hands the update to Windows App Installer.
 #   external         — a package manager or app store owns updates.
 
-# Hasu's historical tags use a four-digit calendar year as their major
+# Haneka's historical tags use a four-digit calendar year as their major
 # component (for example v2026.7.20). Restrict release majors to three digits
 # so these date tags cannot masquerade as the v0.x.y SemVer boundaries.
 _SEMVER_TAG_RE = re.compile(r"^v(0|[1-9]\d{0,2})\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
@@ -105,6 +105,17 @@ def _resolve_commit_date_from_git() -> int | None:
 def _resolve_dirty_from_git() -> bool:
     status = _run_git("status", "--porcelain", "-uno")
     return status is not None and len(status) > 0
+
+
+def _require_commit_tag_pairing(commit_build: str | None, tag: str | None) -> None:
+    """A commit build carries no tag or only its own claim tag (commit.<stamp>-vX.Y.Z), and a commit
+    claim tag only ever stamps a commit build: the stamp says source commit-build either way, so
+    every updater refuses it."""
+    commit_tag = bool(tag) and update_channel.is_commit_tag(tag)
+    if commit_build and tag and not commit_tag:
+        raise ValueError("Commit builds cannot also select a release tag")
+    if commit_tag and not commit_build:
+        raise ValueError("A commit build tag requires HERMES_BUILD_COMMIT (the commit identity)")
 
 
 def build_stamp(
@@ -160,12 +171,11 @@ def build_stamp(
         commit_date = int(git(_REPO_ROOT, "log", "-1", "--format=%ct", "HEAD"))
 
     commit_build = os.environ.get("HERMES_BUILD_COMMIT")
+    _require_commit_tag_pairing(commit_build, os.environ.get("HERMES_PAYLOAD_TAG"))
     if commit_build:
         from scripts.releases.commit_build import require_commit
 
         require_commit(commit_build)
-        if os.environ.get("HERMES_PAYLOAD_TAG"):
-            raise ValueError("Commit builds cannot also select a release tag")
         if _resolve_commit_from_git() != commit_build or commit not in (None, commit_build):
             raise ValueError("Commit build identity does not match the checkout HEAD")
         commit, source, update_mechanism = commit_build, "commit-build", "external"
@@ -248,7 +258,7 @@ def build_stamp(
     ):
         raise SystemExit(
             f"write_install_stamp: HERMES_DESKTOP_VARIANT={payload} requires "
-            f"HERMES_PAYLOAD_TAG=vX.Y.Z or vX.Y.Z+canary.YYYYMMDDTHHMMSSZ (got {tag!r})"
+            f"HERMES_PAYLOAD_TAG=vX.Y.Z or canary.YYYYMMDDTHHMMSSZ-vX.Y.Z (got {tag!r})"
         )
 
     stamp = {

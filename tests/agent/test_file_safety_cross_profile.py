@@ -7,14 +7,14 @@ import pytest
 
 
 # ---------------------------------------------------------------------------
-# Helpers — set up a fake Hasu root with two profiles, monkeypatch the
+# Helpers — set up a fake Haneka root with two profiles, monkeypatch the
 # resolver helpers so the classifier sees the test layout.
 # ---------------------------------------------------------------------------
 
 
 @pytest.fixture
 def fake_hermes(tmp_path, monkeypatch):
-    """Build a fake Hasu layout:
+    """Build a fake Haneka layout:
 
         <tmp>/
           skills/foo/SKILL.md           # default profile

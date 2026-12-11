@@ -1,4 +1,4 @@
-"""Persistent element annotations in the Hasu desktop GUI's in-app browser.
+"""Persistent element annotations in the Haneka desktop GUI's in-app browser.
 
 Unlike ``drive_preview``'s self-retiring marks, an annotation outlines an element
 (or, with ``hold``, the whole visible field) until removed. Annotations bind to
@@ -7,9 +7,9 @@ navigation clears them. Same ``preview.act`` bridge as ``drive_preview`` (the
 renderer resolves refs and owns the overlay). ``desktop_ui`` toolset only.
 """
 
-import json
 from typing import Callable, Optional
 
+from tools.desktop_ui import passthrough_json
 from tools.registry import registry, tool_error
 
 ACTIONS = ("add", "hold", "remove", "clear")
@@ -24,7 +24,7 @@ def annotate_preview_tool(
 ) -> str:
     """Put one annotation up, take one down, or clear them all."""
     if callback is None:
-        return tool_error("annotate_preview is only available in the Hasu desktop app.")
+        return tool_error("annotate_preview is only available in the Haneka desktop app.")
     verb = (action or "add").strip().lower()
     if verb not in ACTIONS:
         return tool_error(f"action must be one of: {', '.join(ACTIONS)}.")
@@ -43,10 +43,7 @@ def annotate_preview_tool(
             "No GUI window answered with a page: no preview tab is open. "
             "Open a page with open_preview first. If the pane IS open, the desktop app "
             "may be older than this backend — its bridge-unavailable error names that case.")
-    try:
-        return json.dumps(json.loads(raw), ensure_ascii=False)
-    except (TypeError, ValueError):
-        return json.dumps({"text": str(raw)}, ensure_ascii=False)
+    return passthrough_json(raw)
 
 
 ANNOTATE_PREVIEW_SCHEMA = {
@@ -66,7 +63,7 @@ ANNOTATE_PREVIEW_SCHEMA = {
             "action": {
                 "type": "string",
                 "enum": list(ACTIONS),
-                "description": "Defaults to 'add'.",
+                "default": "add",
             },
             "ref": {
                 "type": "string",

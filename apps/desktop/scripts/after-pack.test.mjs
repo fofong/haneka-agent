@@ -34,12 +34,12 @@ async function seedPackagedMain(context) {
   )
 }
 
-function context(appOutDir, productFilename = 'Hasu Preview') {
+function context(appOutDir, productFilename = 'Haneka Preview') {
   // Use electron-builder's real bundle path resolution, including branding.
   const packager = Object.assign(Object.create(PlatformPackager.prototype), {
     platform: Platform.MAC,
     appInfo: { productFilename },
-    info: { framework: { distMacOsAppName: 'Electron.app' } }
+    info: { framework: { distMacOsAppName: 'Electron.app' }, config: {} }
   })
   return { appOutDir, electronPlatformName: 'darwin', packager }
 }
@@ -70,7 +70,7 @@ it('restores app localizations from the filtered framework without copying local
   }
 })
 
-it('rejects a Hasu package whose prepared dashboard still carries a legacy font', async () => {
+it('rejects a Haneka package whose prepared dashboard still carries a legacy font', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'hasu-legacy-font-'))
   vi.stubEnv('HERMES_DESKTOP_VARIANT', 'hasu')
   try {
@@ -80,7 +80,7 @@ it('rejects a Hasu package whose prepared dashboard still carries a legacy font'
     const assets = path.join(resources, 'agent-payload/haneka/haneka_cli/web_dist/assets')
     await mkdir(assets, { recursive: true })
     await writeFile(path.join(assets, 'Mondwest-Regular-old.woff2'), 'old font')
-    await expect(configuredHook(ctx)).rejects.toThrow(/Legacy font in Hasu package:.*Mondwest-Regular-old/)
+    await expect(configuredHook(ctx)).rejects.toThrow(/Legacy font in Haneka package:.*Mondwest-Regular-old/)
   } finally {
     vi.unstubAllEnvs()
     await rm(root, { recursive: true, force: true })
@@ -112,7 +112,7 @@ it('leaves Linux alone and reports a missing framework without failing packaging
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
   try {
     // win32 is not a no-op here: the same hook sanitizes and batch-signs the PE tree.
-    const linuxCtx = { appOutDir: root, electronPlatformName: 'linux' }
+    const linuxCtx = { appOutDir: root, electronPlatformName: 'linux', packager: { config: {} } }
     await seedPackagedMain(linuxCtx)
     await configuredHook(linuxCtx)
     expect(warn).not.toHaveBeenCalled()
@@ -120,7 +120,7 @@ it('leaves Linux alone and reports a missing framework without failing packaging
     await seedPackagedMain(ctx)
     await configuredHook(ctx)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('macOS locale markers were not restored'))
-    expect((await readdir(root)).sort()).toEqual(['Hasu Preview.app', 'resources'])
+    expect((await readdir(root)).sort()).toEqual(['Haneka Preview.app', 'resources'])
     expect(await readdir(ctx.packager.getResourcesDir(root))).toContain('icon.icns')
   } finally {
     warn.mockRestore()

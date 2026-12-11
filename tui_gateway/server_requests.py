@@ -45,7 +45,7 @@ import time
 import uuid
 from typing import Any, Callable
 
-from tools.clarify_batch import settle_batch
+from approval.clarify_batch import settle_batch
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +129,7 @@ _clients: Callable[[str], list] = lambda sid: []
 # Error code a client answers when none of its windows shows the request's session, and the refusal the
 # tool reports once every attached client said so. Mirrored in apps/desktop server-requests.ts.
 NOT_SHOWN_CODE = 4404
-NOT_SHOWN_MESSAGE = ("No Hasu Desktop window is showing this chat, so its preview, terminal and tour are out "
+NOT_SHOWN_MESSAGE = ("No Haneka Desktop window is showing this chat, so its preview, terminal and tour are out "
                      "of reach. Ask the user to open this chat in the Desktop app, then retry.")
 
 # Client transports that sent ``client.capabilities {server_requests: true}`` (identity set: StdioTransport
@@ -169,7 +169,7 @@ def _unanswerable(method: str, sid: str) -> bool:
     if _answerable(sid):
         return False
     logger.info("server request %s for %s not sent: the attached client predates server→client requests "
-                "(update the Hasu app)", method, sid)
+                "(update the Haneka app)", method, sid)
     return True
 
 
@@ -332,7 +332,7 @@ def resolve_response(frame: dict, transport: Any = None) -> bool:
             if req.qids:
                 # Batch clarify: answers locked early via clarify.lock belong to the final set even when
                 # the closing response only carries the tail the user answered last (one rule with the
-                # session owner's registry: ``tools.clarify_batch``).
+                # session owner's registry: ``approval.clarify_batch``).
                 req.result = settle_batch(req.locked, req.result)
             req.answered = True
     if "error" in frame:

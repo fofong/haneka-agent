@@ -17,7 +17,7 @@ This is different from the [API server](./api-server.md):
 | | API server | Subscription proxy |
 |---|---|---|
 | What it serves | Your agent (full toolset, memory, skills) | Raw model inference |
-| Use case | "Use Hasu as a chat backend" | "Use my Portal sub from another app" |
+| Use case | "Use Haneka as a chat backend" | "Use my Portal sub from another app" |
 | Auth | Your `API_SERVER_KEY` | Any bearer (proxy attaches the real one) |
 | Tool calls | Yes — the agent runs tools | No — passthrough only |
 
@@ -32,8 +32,8 @@ proxy when you just want **the model** through your subscription.
 hermes portal
 ```
 
-This opens your browser for the Nous Portal OAuth flow. Hasu stores
-the refresh token in `~/.hermes/auth.json` — the same place all Hasu
+This opens your browser for the Nous Portal OAuth flow. Haneka stores
+the refresh token in `~/.hermes/auth.json` — the same place all Haneka
 provider logins live.
 
 ### 2. Start the proxy
@@ -43,7 +43,7 @@ hermes proxy start
 ```
 
 ```
-Starting Hasu proxy for Nous Portal
+Starting Haneka proxy for Nous Portal
   Listening on:  http://127.0.0.1:8645/v1
   Forwarding to: (resolved per-request from your subscription)
   Use any bearer token in the client — the proxy attaches your real credential.
@@ -83,7 +83,7 @@ hermes proxy status
 ```
 
 ```
-Hasu proxy upstream adapters
+Haneka proxy upstream adapters
 
   [nous    ] Nous Portal — ready (bearer expires 2026-05-15T06:43:21Z)
 ```

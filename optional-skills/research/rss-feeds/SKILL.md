@@ -2,7 +2,7 @@
 name: rss-feeds
 description: "Read RSS, Atom, JSON feeds; discover feeds behind a page."
 version: 1.0.0
-author: Teknium (teknium1), Hasu agent
+author: Teknium (teknium1), Haneka Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:

@@ -1,4 +1,4 @@
-"""Unified self-relaunch for Hasu CLI: preserves inherited flags (--tui, --dev, --profile, --model…)
+"""Unified self-relaunch for Haneka CLI: preserves inherited flags (--tui, --dev, --profile, --model…)
 across process replacement so ``hermes sessions browse`` / post-setup relaunch keep the user's mode."""
 
 import os
@@ -60,7 +60,7 @@ def _extract_inherited_flags(argv: Sequence[str]) -> list[str]:
 
 
 def resolve_hermes_bin() -> Optional[str]:
-    """Hasu entry point: ``sys.argv[0]`` if a real executable, else ``which hermes``, else ``None``
+    """Haneka entry point: ``sys.argv[0]`` if a real executable, else ``which hermes``, else ``None``
     (caller falls back to ``python -m hermes_cli.main``).
 
     Python launchers are never returned: on Windows a ``.py`` can't be exec'd directly, and on
@@ -120,7 +120,10 @@ def relaunch(
     POSIX: ``os.execvp`` in place (same PID, no double-fork). Windows has no real exec — its
     ``execvp`` emulation only works for a real Win32 executable, so spawn + exit instead.
     """
+    from hermes_cli.terminal_notify import restore_osc7577_token
+
     new_argv = build_relaunch_argv(extra_args, preserve_inherited=preserve_inherited, original_argv=original_argv)
+    restore_osc7577_token()
     if sys.platform == "win32":
         import subprocess
         try:

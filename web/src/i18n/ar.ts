@@ -50,7 +50,7 @@ export const ar = defineLocale({
   },
 
   app: {
-    brand: "Hasu agent",
+    brand: "Haneka Agent",
     brandShort: "HA",
     closeNavigation: "إغلاق التنقل",
     closeModelTools: "إغلاق النموذج والأدوات",
@@ -97,7 +97,7 @@ export const ar = defineLocale({
     activeProvider: "مزوّد الذاكرة النشط",
     noProvider: "لا يوجد — المدمجة فقط",
     builtinLayer: "الطبقة المدمجة",
-    builtinNote: "MEMORY.md وUSER.md هما ذاكرة Hasu الخاصة، مستقلتان عن أي مزوّد خارجي. يُحمَّل كلاهما في الجلسات افتراضيًا؛ ويعطّل مفتاحا الإعداد (memory.memory_enabled / memory.user_profile_enabled) كلًّا منهما. يضيف المزوّد إليهما ولا يستبدلهما أبدًا.",
+    builtinNote: "MEMORY.md وUSER.md هما ذاكرة Haneka الخاصة، مستقلتان عن أي مزوّد خارجي. يُحمَّل كلاهما في الجلسات افتراضيًا؛ ويعطّل مفتاحا الإعداد (memory.memory_enabled / memory.user_profile_enabled) كلًّا منهما. يضيف المزوّد إليهما ولا يستبدلهما أبدًا.",
   },
 
   status: {
@@ -129,8 +129,8 @@ export const ar = defineLocale({
     starting: "قيد البدء",
     startedInBackground: "بدء في الخلفية — تحقق من السجلات للتقدم",
     stopped: "متوقف",
-    updateHermes: "تحديث Hasu",
-    updatingHermes: "جاري تحديث Hasu…",
+    updateHermes: "تحديث Haneka",
+    updatingHermes: "جاري تحديث Haneka…",
     waitingForOutput: "في انتظار الناتج…",
   },
 
@@ -282,7 +282,7 @@ export const ar = defineLocale({
       "تم الحفظ — أعد تشغيل البوابة لتطبيق التغيير.",
     forceReinstall: "إعادة تثبيت إجباري (حذف المجلد الموجود أولاً)",
     headline:
-      "اكتشف وثبِّت وفعِّل وحدِّث مكوِّنات Hasu الإضافية (مطابقة `hermes plugins`).",
+      "اكتشف وثبِّت وفعِّل وحدِّث مكوِّنات Haneka الإضافية (مطابقة `hermes plugins`).",
     identifierLabel: "رابط Git أو owner/repo",
     inactive: "غير نشط",
     installBtn: "تثبيت من Git",
@@ -455,11 +455,11 @@ export const ar = defineLocale({
   achievements: {
     hero: {
       kicker: "Agentic Gamerscore",
-      title: "إنجازات Hasu",
+      title: "إنجازات Haneka",
       subtitle:
-        "شارات Hasu قابلة للجمع مكتسبة من سجل الجلسات الفعلي. الإنجازات غير المكتملة المعروفة تُعرض كـ Discovered؛ تبقى الإنجازات السرية مخفية حتى يظهر السلوك المطابق لأول مرة.",
+        "شارات Haneka قابلة للجمع مكتسبة من سجل الجلسات الفعلي. الإنجازات غير المكتملة المعروفة تُعرض كـ Discovered؛ تبقى الإنجازات السرية مخفية حتى يظهر السلوك المطابق لأول مرة.",
       scan_subtitle:
-        "فحص سجل جلسات Hermes. يمكن أن يستغرق الفحص الأول 5–10 ثوانٍ على السجلات الكبيرة.",
+        "فحص سجل جلسات Haneka Agent. يمكن أن يستغرق الفحص الأول 5–10 ثوانٍ على السجلات الكبيرة.",
     },
     actions: {
       rescan: "إعادة الفحص",
@@ -474,7 +474,7 @@ export const ar = defineLocale({
       highest_tier: "أعلى مستوى",
       highest_tier_hint: "نحاس → فضة → ذهب ← ماس → أوليمبي",
       latest: "الأحدث",
-      latest_hint_empty: "شغِّل Hasu أكثر",
+      latest_hint_empty: "شغِّل Haneka أكثر",
       none_yet: "لا توجد بعد",
     },
     state: {
@@ -505,10 +505,10 @@ export const ar = defineLocale({
       tiers_header: "المستويات",
       secret_header: "الإنجازات السرية",
       secret_body:
-        "تخفى الأسرار محددها الدقيق. بمجرد أن ترى Hasu إشارة ذات صلة، تصبح البطاقة مكتشفة وتعرض متطلباتها.",
+        "تخفى الأسرار محددها الدقيق. بمجرد أن ترى Haneka إشارة ذات صلة، تصبح البطاقة مكتشفة وتعرض متطلباتها.",
       scan_status_header: "حالة الفحص",
       scan_status_body:
-        "تُفحص Hasu السجل المحلي مرة واحدة، ثم تظهر البطاقات تلقائيًا. لا يوجد توقف إذا استغرق هذا بضع ثوانٍ.",
+        "تُفحص Haneka السجل المحلي مرة واحدة، ثم تظهر البطاقات تلقائيًا. لا يوجد توقف إذا استغرق هذا بضع ثوانٍ.",
       what_scanned_header: "ما يتم فحصه",
       what_scanned_body:
         "الجلسات، استدعاءات الأدوات، بيانات تعريف النموذج، الأخطاء، الإنجازات، وحالة الفتح المحلية.",
@@ -555,7 +555,7 @@ export const ar = defineLocale({
         "المشاركة على X تفتح منشورًا معدَّلاً مسبقًا في تبويب جديد. انقر نسخ الصورة أولاً إذا أردت شارة الإنجاز 1200×630 مرفقة — يسمح X باللصق مباشرة في مؤلف التغريد. تنزيل PNG يحفظ الملف للاستخدام anywhere.",
       clipboard_unsupported:
         "نسخ صورة الحافظة غير مدعوم في هذا المتصفح — استخدم التنزيل بدلاً من ذلك.",
-      tweet_text: "فتحت للتو {tier_part}\"{name}\" في Hasu agent ☤"
+      tweet_text: "فتحت للتو {tier_part}\"{name}\" في Haneka Agent ☤"
     },
   },
 
@@ -727,5 +727,18 @@ export const ar = defineLocale({
       "مسار مساحة العمل (اختياري، مستنتج من المكلَّف إذا كان فارغًا)",
     logTruncated: "(عرض آخر 100 كيلوبايت — السجل الكامل في ",
     logAt: ")",
+  },
+  channelsCatalog: {
+    title: "متاح للتثبيت",
+    hint: "منصات مراسلة من كتالوج إضافات Haneka Agent. يؤدي التثبيت إلى إضافة الإضافة وتفعيلها ثم فتح إعدادها.",
+    badgeOfficial: "رسمي",
+    badgeVerified: "موثّق",
+    disclosure: "إفصاح:",
+    lazyInstallsOff: "التثبيت التلقائي للإضافات متوقف (security.allow_lazy_installs).",
+    run: "شغّل:",
+    install: "تثبيت",
+    installing: "جارٍ التثبيت…",
+    installed: (title: string) => `تم تثبيت ${title}. أدخل بيانات الاعتماد الخاصة بها لربطها.`,
+    installFailed: (title: string) => `تعذّر تثبيت ${title}`,
   },
 });

@@ -199,21 +199,21 @@ def _available_slug(preferred: str) -> str:
 def _read_manifest(root: Path) -> dict[str, Any]:
     path = root / "manifest.json"
     if not path.exists():
-        raise ValueError("archive is not a Hasu kanban board export (no manifest.json)")
+        raise ValueError("archive is not a Haneka kanban board export (no manifest.json)")
     try:
         manifest = json.loads(path.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as exc:
         raise ValueError(f"archive manifest is not valid JSON: {exc}") from exc
     if not isinstance(manifest, dict) or manifest.get("format") != ARCHIVE_FORMAT:
         raise ValueError(
-            "archive is not a Hasu kanban board export "
+            "archive is not a Haneka kanban board export "
             f"(format={manifest.get('format') if isinstance(manifest, dict) else None!r})"
         )
     version = manifest.get("format_version")
     if not isinstance(version, int) or version > ARCHIVE_FORMAT_VERSION:
         raise ValueError(
-            f"archive format version {version!r} is newer than this Hasu "
-            f"understands (max {ARCHIVE_FORMAT_VERSION}) — update Hasu and retry"
+            f"archive format version {version!r} is newer than this Haneka "
+            f"understands (max {ARCHIVE_FORMAT_VERSION}) — update Haneka and retry"
         )
     return manifest
 

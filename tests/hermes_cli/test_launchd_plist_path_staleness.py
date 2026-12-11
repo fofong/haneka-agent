@@ -3,7 +3,7 @@
 A pm-managed Node bump rewrites the store dir the generated plist pins, but
 ``_normalize_launchd_plist_for_comparison`` blanked the whole PATH payload before comparing, so an
 installed plist that still pointed at the OLD Node tree kept passing the check: ``gateway status``
-reported "Service definition matches the current Hasu install", ``gateway install`` refused without
+reported "Service definition matches the current Haneka install", ``gateway install`` refused without
 ``--force``, and ``refresh_launchd_plist_if_needed()`` never rewrote the plist — leaving the
 long-running gateway (the process that fetches arbitrary URLs) on the previous Node binary (#144735).
 

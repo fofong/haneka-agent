@@ -1,4 +1,4 @@
-"""Skills Hub discovery: the centralized Hasu index fetch (cached, stale-
+"""Skills Hub discovery: the centralized Haneka index fetch (cached, stale-
 fallback), the source router, and parallel/unified search across source
 adapters.
 
@@ -56,14 +56,14 @@ def _load_hermes_index() -> Optional[dict]:
                 headers={"Accept-Encoding": accept_encoding},
             )
             if resp.status_code != 200:
-                logger.debug("Hasu index fetch returned %d", resp.status_code)
+                logger.debug("Haneka index fetch returned %d", resp.status_code)
                 return _load_stale_index_cache()
             data = resp.json()
             break
         except httpx.DecodingError as e:
-            logger.debug("Hasu index decode failed (Accept-Encoding=%s): %s", accept_encoding, e)
+            logger.debug("Haneka index decode failed (Accept-Encoding=%s): %s", accept_encoding, e)
         except (httpx.HTTPError, json.JSONDecodeError) as e:
-            logger.debug("Hasu index fetch failed: %s", e)
+            logger.debug("Haneka index fetch failed: %s", e)
             return _load_stale_index_cache()
     if not isinstance(data, dict) or "skills" not in data:
         return _load_stale_index_cache()
@@ -180,7 +180,7 @@ def _fan_out(
 ) -> None:
     """Query ``active`` in parallel until ``deadline`` (monotonic), merging into the accumulators."""
     from concurrent.futures import as_completed
-    from tools.daemon_pool import DaemonThreadPoolExecutor
+    from agent.daemon_pool import DaemonThreadPoolExecutor
 
     remaining = deadline - time.monotonic()
     if remaining <= 0:

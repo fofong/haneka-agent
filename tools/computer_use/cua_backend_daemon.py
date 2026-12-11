@@ -24,7 +24,6 @@ logger = logging.getLogger("tools.computer_use.cua_backend")
 
 # The only bundle identity the private daemon may launch through, and the teams that sign official
 # releases. Exact matches only: a suffixed identifier or other team is an impostor.
-_CUA_DRIVER_BUNDLE_ID = CUA_DRIVER_BUNDLE_ID
 _CUA_DRIVER_TEAM_IDS = ("4YEC26S9KF", "YCK386LBJ7")
 _QUIET_ERRORS = (OSError, subprocess.SubprocessError)
 
@@ -59,8 +58,8 @@ def _validate_cua_driver_app_signature(app_path: str) -> None:
     parts = [line.partition("=") for line in (proc.stderr or "").splitlines()]  # codesign -dv reports on stderr
     fields = {k.strip(): v.strip() for k, sep, v in reversed(parts) if sep}  # first occurrence of a key wins
     identifier, team = fields.get("Identifier", ""), fields.get("TeamIdentifier", "")
-    if identifier != _CUA_DRIVER_BUNDLE_ID:
-        raise RuntimeError(f"CuaDriver.app at {app_path} has identifier {identifier!r}, expected {_CUA_DRIVER_BUNDLE_ID!r}; "
+    if identifier != CUA_DRIVER_BUNDLE_ID:
+        raise RuntimeError(f"CuaDriver.app at {app_path} has identifier {identifier!r}, expected {CUA_DRIVER_BUNDLE_ID!r}; "
                            "refusing to launch it.")
     if team in _CUA_DRIVER_TEAM_IDS or (team in ("", "not set") and _cb()._computer_use_cfg().get("allow_unsigned_driver") is True):
         return
@@ -94,10 +93,10 @@ def _wait_or_kill(process: Any) -> None:
 
 class _EmbeddedCuaDaemon:
     """Private daemon for a non-standard permission mode. cua-driver's permission mode is immutable after daemon
-    startup, so reusing the machine-wide daemon would let one Hasu session's YOLO choice affect another. A
+    startup, so reusing the machine-wide daemon would let one Haneka session's YOLO choice affect another. A
     private daemon gives the session its own socket, runtime and launch-time authorization; on macOS it is
     launched through CuaDriver.app so TCC stays attached to ``com.trycua.driver``. ``unrestricted`` = explicit
-    Hasu YOLO (``--dangerously-bypass-approvals``); ``bounded`` = a user-reviewed capability manifest approved
+    Haneka YOLO (``--dangerously-bypass-approvals``); ``bounded`` = a user-reviewed capability manifest approved
     at launch is the authorization boundary, not a runtime prompt. The manifest is a ceiling, not a mode: it "can
     narrow a profile but never widen it", so a configured v3 manifest is forwarded even for ``unrestricted``
     (bounding an approval-bypassed run). Mandatory for ``bounded``, optional everywhere else."""
@@ -137,7 +136,7 @@ class _EmbeddedCuaDaemon:
         return env
 
     def _sanitized_env(self) -> dict[str, str]:
-        from tools.environments.local import _sanitize_subprocess_env
+        from terminal_backends.local import _sanitize_subprocess_env
         return _sanitize_subprocess_env(self.child_env())
 
     def _drain_stderr(self, process: Any) -> None:
@@ -177,7 +176,7 @@ class _EmbeddedCuaDaemon:
             self._process = subprocess.Popen(command, **popen_kwargs)
         else:
             # Owned: the daemon dies with this process however it dies. It used to be stopped only by stop()
-            # (session release / atexit), so a SIGKILLed or OOM-killed Hasu left a YOLO-mode daemon running.
+            # (session release / atexit), so a SIGKILLed or OOM-killed Haneka left a YOLO-mode daemon running.
             self._process = spawn_owned(command, purpose="cua-driver-embedded", **popen_kwargs)
         self._owns_runtime = True
         threading.Thread(target=self._drain_stderr, args=(self._process,), name="hermes-cua-daemon-stderr", daemon=True).start()

@@ -1,7 +1,7 @@
 """Wake an existing agent session from a background completion event. Push-capable adapters
 (``supports_async_delivery``) get a synthetic ``MessageEvent(internal=True)`` via handle_message;
 stateless adapters (API server) would run that under a ``build_session_key()`` key that never
-matches the raw ``X-Hasu-Session-Id`` real turns use (invisible parallel session), so we self-POST
+matches the raw ``X-Haneka-Session-Id`` real turns use (invisible parallel session), so we self-POST
 ``/v1/chat/completions`` with the raw id header to resume the REAL session. Exception:
 async-delegation completions: the CLIENT owns the next turn, so they are never self-POSTed as a
 new ``role=user`` prompt (could cross a pending human-confirmation gate); instead
@@ -26,6 +26,8 @@ WAKE_TURN_TIMEOUT_SECONDS = 600.0
 # is worth waiting out.
 _RETRY_DELAYS_SECONDS = (2.0, 5.0, 10.0)
 
+_RECEIPT_CHARS = 200
+
 
 def adapter_supports_push(adapter: Any) -> bool:
     """Whether this adapter can push a message to the user after a turn ends. Reads
@@ -35,7 +37,7 @@ def adapter_supports_push(adapter: Any) -> bool:
     return bool(getattr(adapter, "supports_async_delivery", True))
 
 
-# Store refusal codes (``RuntimeStoreError.reason``) that refuse a notice for good by themselves: the
+# Store refusal codes (``AuthorityRefusal.reason``) that refuse a notice for good by themselves: the
 # route has no session (``not_found``) or the payload is malformed (``invalid_params``). A bare
 # ``admission_conflict`` proves nothing: an unowned completion, or one pinned to a live session the
 # route does not run, may still find its owner (d6635ffe03b), so it is permanent only when the
@@ -68,7 +70,6 @@ def session_owned_by_profile(config: Any, profile: Optional[str], session_id: An
     unserved profile, a missing row, a row stamped for another profile, or an unreadable store all
     fail closed. Shared by the Kanban notifier and the background-process wake path.
     """
-    import contextlib
     from pathlib import Path
     if not session_id or not profile:
         return False
@@ -78,20 +79,17 @@ def session_owned_by_profile(config: Any, profile: Optional[str], session_id: An
         home = dict(_multiplex_profile_homes(config)).get(profile)
         if home is None:
             return False
-        from hermes_state import SessionDB
-        db = SessionDB(Path(home) / "state.db", read_only=True)
+        from persistence_assembly import open_persistence_reader
     except Exception as exc:
         logger.debug("wake: session ownership check unavailable for %s/%s: %s", profile, session_id, exc)
         return False
     try:
-        row = db.get_session(str(session_id))
+        with open_persistence_reader(Path(home)) as store:
+            row = store.sessions.get(str(session_id))
     except Exception as exc:
         logger.debug("wake: session ownership lookup failed for %s/%s: %s", profile, session_id, exc)
         return False
-    finally:
-        with contextlib.suppress(Exception):
-            db.close()
-    return bool(row) and (row.get("profile_name") or profile) == profile
+    return row is not None and (row.profile_name or profile) == profile
 
 
 async def admit_internal_event(adapter: Any, event: Any) -> None:
@@ -124,13 +122,25 @@ def _runner_draining(adapter: Any) -> bool:
     return getattr(getattr(adapter, "gateway_runner", None), "_draining", False) is True
 
 
+def _local_receipt(source: Any, display_text: str) -> dict:
+    from gateway.config import Platform
+    receipt = " ".join(str(display_text or "").split())[:_RECEIPT_CHARS]
+    if not receipt or getattr(source, "platform", None) != Platform.LOCAL:
+        return {}
+    from gateway.response_filters import INTERNAL_NOTIFICATION_DISPLAY_KIND
+    return {"display_kind": INTERNAL_NOTIFICATION_DISPLAY_KIND, "display_text": receipt}
+
+
 async def deliver_wake(adapter: Any, *, text: str, session_id: str = "", source: Any = None,
-                       notification_category: str = "result", profile: Optional[str] = None) -> None:
+                       notification_category: str = "result", profile: Optional[str] = None,
+                       display_text: str = "") -> None:
     """Deliver a wake turn to the session behind ``adapter``. ``session_id`` is the RAW session id
-    (``X-Hasu-Session-Id`` / state.db key) — required for non-push adapters. ``source`` is the
+    (``X-Haneka-Session-Id`` / state.db key) — required for non-push adapters. ``source`` is the
     ``SessionSource`` for the synthetic event — required for push-capable adapters. ``profile``
     names the served profile that canonically owns a non-push destination; a non-default value is
     delivered in-process under the caller's profile scope (see ``_self_post_chat_completion``).
+    ``display_text`` (collapsed to one line of at most 200 characters; blank means none) becomes the
+    card on a LOCAL source's authority-admitted wake, which an idle classic CLI needs to open the turn.
     Raises on failure so the caller can rewind/retry."""
     if adapter_supports_push(adapter):
         if source is None:
@@ -139,12 +149,13 @@ async def deliver_wake(adapter: Any, *, text: str, session_id: str = "", source:
         runner = getattr(adapter, "gateway_runner", None)
         if runner is not None:
             from gateway.session_automation import admit_route_wake
-            from hermes_state_runtime import RuntimeStoreError
+            from persistence.core.errors import AuthorityRefusal
             category = {"notification_category": notification_category} if notification_category != "result" else {}
             try:
-                if await admit_route_wake(runner, adapter, source, text, "kanban-wake", category):
+                if await admit_route_wake(runner, adapter, source, text, "kanban-wake",
+                                          category | _local_receipt(source, display_text)):
                     return  # committed to the session FIFO: never interrupts the admitted turn
-            except RuntimeStoreError as exc:
+            except AuthorityRefusal as exc:
                 raise WakeNotAccepted(str(exc), reason=exc.reason) from exc
         synth_event = MessageEvent(text=text, message_type=MessageType.TEXT, source=source, internal=True,
                                    metadata={"notification_category": notification_category})
@@ -201,9 +212,10 @@ async def persist_delegation_delivery(adapter: Any, *, text: str, session_id: st
     if not session_id:
         raise ValueError("persist_delegation_delivery: raw session id required to persist "
                          "the completion on the api_server session transcript")
-    ensure = getattr(adapter, "_ensure_session_db", None)
+    ensure = getattr(adapter, "_ensure_store", None)
     db: Any = await asyncio.to_thread(ensure) if callable(ensure) else None
-    if db is None:
+    store = adapter._store_beside(db) if db is not None else None
+    if store is None:
         raise RuntimeError("persist_delegation_delivery: api_server SessionDB unavailable — "
                            f"cannot persist completion for session {session_id}")
     # #98619: the parent run may have compressed/rotated between dispatch and this detached
@@ -212,17 +224,15 @@ async def persist_delegation_delivery(adapter: Any, *, text: str, session_id: st
     # id). Adopt the live continuation tip first, the same canonical resolution
     # /api/sessions/{id}/messages reads use, so the delivery row lands where the next run and
     # the messages endpoint both resolve. Fails open to the original id.
-    resolver = getattr(db, "resolve_resume_session_id", None)
-    if callable(resolver):
-        try:
-            resolved = await asyncio.to_thread(resolver, session_id)
-            if resolved:
-                session_id = str(resolved)
-        except Exception:
-            logger.debug("delegation delivery continuation resolve failed for %s", session_id, exc_info=True)
-    await asyncio.to_thread(
-        db.append_delegation_delivery, session_id, text, _delegation_display_metadata(evt or {}),
-    )
+    try:
+        resolved = await store.aio.lineage.resolve_resume_target(session_id)
+        if resolved:
+            session_id = str(resolved)
+    except Exception:
+        logger.debug("delegation delivery continuation resolve failed for %s", session_id, exc_info=True)
+    from persistence.conversation.messages import DelegationDelivery
+    await store.aio.messages.append_delegation_delivery(
+        session_id, DelegationDelivery(text, _delegation_display_metadata(evt or {})))
     logger.info(
         "async delegation completion persisted as delivery row for api_server session %s (no wake turn)", session_id
     )
@@ -232,7 +242,7 @@ async def _self_post_chat_completion(adapter: Any, *, text: str, session_id: str
                                       notification_category: str = "result",
                                       profile: Optional[str] = None) -> None:
     """POST the wake text to the in-pod API server as a normal session turn, using the adapter's
-    own bind host/port/key. Session continuation via ``X-Hasu-Session-Id`` is 403-gated on
+    own bind host/port/key. Session continuation via ``X-Haneka-Session-Id`` is 403-gated on
     ``API_SERVER_KEY``, so a missing key is a hard error rather than a wake in a fresh session
     nobody watches.
 
@@ -260,12 +270,12 @@ async def _self_post_chat_completion(adapter: Any, *, text: str, session_id: str
     api_key = str(getattr(adapter, "_api_key", "") or "")
     if not api_key:
         raise RuntimeError("wake self-post requires API_SERVER_KEY: session continuation via "
-                           "X-Hasu-Session-Id is rejected (403) on an unauthenticated API "
+                           "X-Haneka-Session-Id is rejected (403) on an unauthenticated API "
                            "server, so the wake cannot reach the target session")
     if ":" in host and not host.startswith("["):
         host = f"[{host}]"  # bare IPv6 literal
     url = f"http://{host}:{port}/v1/chat/completions"
-    headers = {"Authorization": f"Bearer {api_key}", "X-Hasu-Session-Id": session_id}
+    headers = {"Authorization": f"Bearer {api_key}", "X-Haneka-Session-Id": session_id}
     payload = {"model": str(getattr(adapter, "_model_name", "") or "hermes-agent"),
                "messages": [{"role": "user", "content": text}], "stream": False}
     if notification_category == "diagnostic":

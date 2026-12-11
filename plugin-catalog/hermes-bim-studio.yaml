@@ -8,7 +8,7 @@ tier: community
 category: tools
 requires_hermes: ">=0.22.0"
 version: "0.1.1"
-title: "Hasu BIM Studio"
+title: "Haneka BIM Studio"
 readme: true
 screenshots:
   - https://raw.githubusercontent.com/stupidburgers/hermes-bim-studio/356c5f51e6ea6c21ff137a8b724344a4a32ea8a5/docs/screenshots/viewer-wall-selection.png

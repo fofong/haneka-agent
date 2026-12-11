@@ -14,7 +14,7 @@ platforms: [linux, macos, windows]
 known_issues:
   - "Sign-off is human-only through the plugin's tools, but `hermes syw accept` is an ordinary CLI command, so an agent with a terminal tool could run it (recorded as human:cli). The bundled skill tells agents never to."
   - "With a remote backend (Docker, SSH), `hermes plugins update` on the server updates only the agent half; update the Desktop page from Desktop (Install from Git / Update with Desktop ticked) and Reload desktop plugins. After installing or updating, restart the dashboard backend so the page's API and the plugin host load the new code."
-  - "On native Windows, `hermes plugins install` can fail with WinError 32/5 (Hasu installer, #136120); docs/USAGE.md has a manual-clone workaround."
+  - "On native Windows, `hermes plugins install` can fail with WinError 32/5 (Haneka installer, #136120); docs/USAGE.md has a manual-clone workaround."
   - "Finding a test's source from its JUnit id is a best guess (Java/Kotlin/Scala/Groovy, Python, Go, simple JS); when it can't, the panel says so."
 capabilities:
   provides_tools:

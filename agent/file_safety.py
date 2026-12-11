@@ -16,13 +16,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from hermes_cli.home_data_layout import CREDENTIAL_STORE_DIRS, HOME_ENV_FILES, SECRET_CACHE_STORES
+from hermes_cli.home_data_layout import (
+    CREDENTIAL_STORE_DIRS, HERMES_PROTECTED_SUBPATHS, HOME_ENV_FILES, SECRET_CACHE_STORES)
 from hermes_platform.host.facts import os_family
 
 
 # The bundled google-workspace skill's OAuth stores at the HERMES_HOME root: the live refresh token,
 # the OAuth client secret and the in-flight PKCE exchange state. Only the skill's own scripts touch
-# them (direct file I/O, never through these guards); tools.credential_files still mounts the two
+# them (direct file I/O, never through these guards); terminal_backends.credential_files still mounts the two
 # the skill declares in required_credential_files.
 GOOGLE_WORKSPACE_CREDENTIAL_FILES = ("google_token.json", "google_client_secret.json", "google_oauth_pending.json")
 
@@ -43,7 +44,7 @@ def _hermes_home_path() -> Path:
 
 
 def _hermes_root_path() -> Path:
-    """Hasu root dir (parent of any profile, never per-profile)."""
+    """Haneka root dir (parent of any profile, never per-profile)."""
     return _constants_path("get_default_hermes_root")
 
 
@@ -108,7 +109,7 @@ def _is_under(resolved: str | Path, base: str | Path) -> bool:
 def _resolve_target(path: str) -> Optional[Path]:
     """``Path(expanduser(path)).resolve()``, or None when resolution fails (a hosted agent's path:
     its lexical form, see ``sandbox_lexical_path``)."""
-    from tools.environments.sandbox_scope import sandbox_lexical_path
+    from terminal_backends.hosted_scope import sandbox_lexical_path
     path = local_drive_spelling(path)
     if (lexical := sandbox_lexical_path(path)) is not None:
         return Path(lexical)
@@ -145,7 +146,7 @@ def _guard_homes(path: str = "") -> set[str]:
 def _homes_and_resolved(path: str) -> tuple[set[str], str]:
     """``(guard homes, realpath(expanduser(path)))`` — the write-guard coordinate pair (a hosted
     agent's path: its lexical form, see ``sandbox_lexical_path``)."""
-    from tools.environments.sandbox_scope import sandbox_lexical_path
+    from terminal_backends.hosted_scope import sandbox_lexical_path
     lexical = sandbox_lexical_path(path)
     return _guard_homes(path), lexical if lexical is not None else os.path.realpath(os.path.expanduser(str(path)))
 
@@ -268,10 +269,10 @@ def build_write_denied_paths(home: str) -> set[str]:
     """Return exact sensitive paths that must never be written."""
     # ``~/.ssh/config`` is deliberately NOT hard-denied: no key bytes, and editing
     # it is routine. It can carry ProxyCommand / Match exec, so it goes through the
-    # approval gate instead (build_write_approval_paths).
+    # approval gate instead (_approval_paths_by_key).
     home_files = (
         (".ssh", "authorized_keys"), (".ssh", "id_rsa"), (".ssh", "id_ed25519"),
-        (".netrc",), (".pgpass",), (".npmrc",), (".pypirc",), (".git-credentials",),
+        *((name,) for name in HOME_CREDENTIAL_FILES),
     )
     # Secret material under HERMES_HOME, on the active profile, every sibling profile
     # and the global root: overwriting the root .env leaks credentials across every profile that
@@ -296,8 +297,31 @@ def build_write_denied_paths(home: str) -> set[str]:
     return {os.path.realpath(p) for p in paths}
 
 
-# Home-relative credential directories (POSIX paths). Also dropped from profile exports (hermes_cli.profiles).
+# Home-root single-file credential stores. Also hidden by the dashboard Files API (hermes_cli.web_routers.files);
+# agent/redact.py treats a read of one as secret-bearing output. ``_netrc`` is the name curl and git use on Windows.
+HOME_CREDENTIAL_FILES = (".netrc", "_netrc", ".pgpass", ".npmrc", ".pypirc", ".git-credentials")
+
+# Home-relative credential directories (POSIX paths). Also dropped from profile exports (hermes_cli.profiles)
+# and hidden by the dashboard Files API.
 HOME_CREDENTIAL_DIRS = (".ssh", ".aws", ".gnupg", ".kube", ".docker", ".azure", ".config/gh", ".config/gcloud")
+
+
+def hermes_credential_homes() -> list[Path]:
+    """Every resolved Haneka Agent home the credential guards cover (the active home, the root, each profile home),
+    for a caller that anchors a Hermes-only store name to them instead of matching it anywhere."""
+    return _credential_store_dirs()
+
+
+def resolved_home_credential_stores() -> tuple[set[str], list[str]]:
+    """``(files, dirs)``: the home credential stores (HOME_CREDENTIAL_FILES / _DIRS) of every guard
+    home, realpath'd, so a caller can refuse a path whose resolved form lands in one even when a
+    symlink gave the store an innocuous name (``~/.ssh -> ~/keys``)."""
+    files: set[str] = set()
+    dirs: list[str] = []
+    for home in _guard_homes():
+        files.update(os.path.realpath(os.path.join(home, name)) for name in HOME_CREDENTIAL_FILES)
+        dirs.extend(os.path.realpath(os.path.join(home, *d.split("/"))) for d in HOME_CREDENTIAL_DIRS)
+    return files, dirs
 
 
 def build_write_denied_prefixes(home: str) -> list[str]:
@@ -318,31 +342,22 @@ def get_safe_write_roots() -> set[str]:
     return roots
 
 
-def build_write_approval_paths(home: str) -> set[str]:
-    """Paths that need human APPROVAL to write but are not hard-denied credentials.
-
-    ``~/.ssh/config`` is routine to edit and holds no key bytes, but can carry
-    ``ProxyCommand`` / ``Match exec``. Interactive file tools prompt
-    (approve-once/session/always, like the terminal tool's ``~/.ssh`` gate);
-    non-interactive callers (ACP shims, background jobs) fail closed.
-    """
-    return {os.path.realpath(os.path.join(home, ".ssh", "config"))}
+# Login shell startup files: approval-gated for the file tools and, via
+# approval.detection.patterns._SHELL_RC_FILES, for terminal writes. One inventory so the two
+# gates cannot drift apart (#85321).
+SHELL_RC_FILES: tuple[str, ...] = (".bashrc", ".zshrc", ".profile", ".bash_profile", ".zprofile")
 
 
-# HERMES_HOME / root subpaths that the agent's generic file tools must not
-# rewrite. Session transcripts (state.db, sessions/) are application-owned
-# state whose rewrite can falsify history and break resume/compression;
-# CREDENTIAL_STORE_DIRS (vault/ holds key + ciphertext side by side),
-# browser-profile/ (copied cookies / Login Data) and webapp/ (the Webapp's
-# browser credential and its grants to native apps) hold credential material.
-# skills/ and memories/ are deliberately NOT here: they are user-editable
-# content, and write approval for them (memory/skills ``write_approval``) is
-# enforced by the memory/skill subsystem tools, not the generic write path
-# (#60440 tracks closing that gap for write_file/patch).
-# Control files (auth.json, config.yaml, webhook_subscriptions.json) are
-# deliberately NOT here (#45947): read-denied, but the user may ask to edit them.
-_HERMES_PROTECTED_SUBPATHS = (
-    "state.db", "sessions", "browser-profile", "webapp", *CREDENTIAL_STORE_DIRS)
+def _approval_paths_by_key(home: str) -> dict[str, str]:
+    """Paths that need human APPROVAL to write but are not hard-denied credentials -> the approval key.
+
+    ``~/.ssh/config`` holds no key bytes but can carry ``ProxyCommand`` / ``Match exec``; shell rc
+    files run at login. Interactive file tools prompt; callers without a human channel fail closed.
+    Each class has its own key so an approve-always answer for ``~/.ssh/config`` never authorizes
+    ``~/.bashrc`` (or vice versa)."""
+    paths = {os.path.realpath(os.path.join(home, ".ssh", "config")): "ssh_config_write"}
+    paths.update({os.path.realpath(os.path.join(home, name)): "shell_rc_write" for name in SHELL_RC_FILES})
+    return paths
 
 
 def _classify_write_denial(path: str, *, entry: bool = False) -> Optional[str]:
@@ -370,7 +385,7 @@ def _classify_write_denial(path: str, *, entry: bool = False) -> Optional[str]:
     if denial or not entry:
         return denial
     parent, leaf = split_entry(os.path.expanduser(str(path)))
-    from tools.environments.sandbox_scope import sandbox_lexical_path
+    from terminal_backends.hosted_scope import sandbox_lexical_path
     lexical_parent = sandbox_lexical_path(parent or ".")
     entry_path = os.path.join(lexical_parent if lexical_parent is not None else os.path.realpath(parent or "."), leaf)
     return _classify_resolved_write_denial(homes, entry_path)
@@ -378,13 +393,13 @@ def _classify_write_denial(path: str, *, entry: bool = False) -> Optional[str]:
 
 def _classify_resolved_write_denial(homes: set[str], resolved: str) -> Optional[str]:
     """Credential / protected-subpath / safe-root verdict for an already-resolved path."""
-    # Approval-gated paths are allowed at this layer so interactive tools can
-    # prompt; checked first so the ``.ssh/`` prefix deny doesn't swallow them.
+    # Only ``~/.ssh/config`` skips the credential deny (so the ``.ssh/`` prefix doesn't swallow it)
+    # and reaches the approval prompt. Shell rc files need no exemption, and granting one would let
+    # ``~/.bashrc`` -> ``~/.ssh/authorized_keys`` turn the credential deny into a shell_rc_write
+    # prompt. The protected-subpath and HERMES_WRITE_SAFE_ROOT checks below still apply.
     key = deny_key(resolved)
-    if any(key in map(deny_key, build_write_approval_paths(home)) for home in homes):
-        return None
-
-    if any(
+    ssh_configs = {deny_key(os.path.realpath(os.path.join(home, ".ssh", "config"))) for home in homes}
+    if key not in ssh_configs and any(
         key in map(deny_key, build_write_denied_paths(home))
         or any(key.startswith(deny_key(prefix)) for prefix in build_write_denied_prefixes(home))
         for home in homes
@@ -392,7 +407,7 @@ def _classify_resolved_write_denial(homes: set[str], resolved: str) -> Optional[
         return "credential"
 
     for base in _credential_store_dirs():
-        for sub in _HERMES_PROTECTED_SUBPATHS:
+        for sub in HERMES_PROTECTED_SUBPATHS:
             with suppress(Exception):
                 if deny_path_under(resolved, os.path.realpath(os.path.join(str(base), *sub.split("/")))):
                     return "credential"
@@ -425,10 +440,23 @@ def get_write_denied_error(path: str, *, verb: str = "Write", entry: bool = Fals
 
 
 def is_write_approval_required(path: str) -> bool:
-    """True if ``path`` is approval-gated (``~/.ssh/config``): interactive callers
-    prompt, callers without a channel treat it as a block (fail closed)."""
+    """Return True if ``path`` is an approval-gated write target.
+
+    These paths (``~/.ssh/config`` and login shell rc files) are not
+    credentials and are not hard-denied, but a write to them must be
+    confirmed by a human because they can influence process execution
+    (SSH ``ProxyCommand``, or commands in ``~/.bashrc``). Callers with
+    an interactive/gateway channel should prompt; callers without one
+    should treat this as a block (fail closed).
+    """
+    return write_approval_key(path) is not None
+
+
+def write_approval_key(path: str) -> Optional[str]:
+    """Approval key gating a write to ``path`` (``ssh_config_write`` / ``shell_rc_write``), or None."""
     homes, resolved = _homes_and_resolved(local_drive_spelling(path))
-    return any(deny_key(resolved) in map(deny_key, build_write_approval_paths(home)) for home in homes)
+    key = deny_key(resolved)
+    return next((k for home in homes for p, k in _approval_paths_by_key(home).items() if deny_key(p) == key), None)
 
 
 # Secret-bearing project-local env file basenames, blocked anywhere on disk.
@@ -454,25 +482,25 @@ _CREDENTIAL_FILE_NAMES = (
 # of the user's Cookies / Login Data — the same credential class as auth.json.
 _READ_DENIED_DIRS = (
     ("mcp-tokens",
-     "is the Hasu MCP token directory and cannot be read directly.",
-     "is a Hasu MCP token file and cannot be read directly."),
+     "is the Haneka MCP token directory and cannot be read directly.",
+     "is a Haneka MCP token file and cannot be read directly."),
     ("browser-profile",
-     "is the Hasu real-profile browser snapshot directory (copied cookies/logins) and cannot be read directly.",
-     "is inside the Hasu real-profile browser snapshot (copied cookies/logins) and cannot be read directly."),
+     "is the Haneka real-profile browser snapshot directory (copied cookies/logins) and cannot be read directly.",
+     "is inside the Haneka real-profile browser snapshot (copied cookies/logins) and cannot be read directly."),
     # vault.key + vault.json.enc sit side by side; key + ciphertext = plaintext, so the whole dir is one credential.
     ("vault",
-     "is the Hasu credential vault directory and cannot be read directly (secrets are filled server-side by browser_vault).",
-     "is inside the Hasu credential vault (encrypted secrets + local key) and cannot be read directly (browser_vault resolves them server-side)."),
+     "is the Haneka credential vault directory and cannot be read directly (secrets are filled server-side by browser_vault).",
+     "is inside the Haneka credential vault (encrypted secrets + local key) and cannot be read directly (browser_vault resolves them server-side)."),
     # session-token is the Webapp's browser credential (a bare token no redaction pattern masks); the
     # rest are its grants to native apps and its Web Access registration.
     ("webapp",
-     "is the Hasu Webapp sign-in directory and cannot be read directly.",
-     "is a Hasu Webapp sign-in file (the browser credential or its sign-in records) and cannot be read directly."),
+     "is the Haneka Webapp sign-in directory and cannot be read directly.",
+     "is a Haneka Webapp sign-in file (the browser credential or its sign-in records) and cannot be read directly."),
 )
 # The other credential trees (pairing, messaging-platform sessions) get a generic message.
 _READ_DENIED_DIRS += tuple(
-    (store, "is a Hasu credential store directory and cannot be read directly.",
-     "is inside a Hasu credential store and cannot be read directly.")
+    (store, "is a Haneka credential store directory and cannot be read directly.",
+     "is inside a Haneka credential store and cannot be read directly.")
     for store in CREDENTIAL_STORE_DIRS if store not in {entry[0] for entry in _READ_DENIED_DIRS})
 
 
@@ -508,13 +536,14 @@ def is_project_env_basename(name: str) -> bool:
     Shared by the read guard (:func:`get_read_block_error`, which blocks reading
     these anywhere on disk) and the media-delivery denylist
     (``gateway/platforms/base.validate_media_delivery_path``) so the delivery /
-    exfil side can't drift from the read side. Case-insensitive basename match.
+    exfil side can't drift from the read side. Case-insensitive basename match, by full Unicode case folding:
+    ``.lower()`` keeps ``ſ``, which APFS folds to ``s``, so ``.env.ſtaging`` opens ``.env.staging``.
     """
-    return name.lower() in _BLOCKED_PROJECT_ENV_BASENAMES
+    return name.casefold() in _BLOCKED_PROJECT_ENV_BASENAMES
 
 
 def get_read_block_error(path: str) -> Optional[str]:
-    """Return an error message when a read targets a denied Hasu path.
+    """Return an error message when a read targets a denied Haneka path.
 
     Blocked: device/fd/proc files that hang reads or leak process state (``/dev/zero``,
     ``/proc/<pid>/environ``; the literal path and the one it resolves to), internal skill-hub
@@ -534,7 +563,7 @@ def get_read_block_error(path: str) -> Optional[str]:
     nt_error = get_nt_namespace_error(path, verb="Read")
     if nt_error:
         return nt_error
-    from tools.environments.sandbox_scope import sandbox_lexical_path
+    from terminal_backends.hosted_scope import sandbox_lexical_path
     local = local_drive_spelling(path)
     lexical = sandbox_lexical_path(local)
     resolved = Path(lexical) if lexical is not None else Path(local).expanduser().resolve()
@@ -547,13 +576,13 @@ def get_read_block_error(path: str) -> Optional[str]:
         )
     elif any(deny_path_under(resolved, hd / "skills" / ".hub") for hd in hermes_dirs):
         reason = (
-            "is an internal Hasu cache file and cannot be read directly to prevent "
+            "is an internal Haneka cache file and cannot be read directly to prevent "
             "prompt injection. Use the skills_list or skill_view tools instead."
         )
     elif any(deny_key(resolved) in map(deny_key, _resolve_each(hd / name for hd in hermes_dirs))
              for name in _CREDENTIAL_FILE_NAMES):
         reason = (
-            "is a Hasu credential store and cannot be read directly. Provider tools "
+            "is a Haneka credential store and cannot be read directly. Provider tools "
             "consume these credentials through internal channels." + _DID_SUFFIX
         )
     else:
@@ -564,7 +593,7 @@ def get_read_block_error(path: str) -> Optional[str]:
                     break
             if reason:
                 break
-        if reason is None and resolved.name.lower() in _BLOCKED_PROJECT_ENV_BASENAMES:
+        if reason is None and is_project_env_basename(resolved.name):
             reason = (
                 "is a secret-bearing environment file and cannot be read to prevent credential "
                 "leakage. If you need to check the file structure, read .env.example instead." + _DID_SUFFIX
@@ -573,7 +602,7 @@ def get_read_block_error(path: str) -> Optional[str]:
 
 
 def raise_if_read_blocked(path: str) -> None:
-    """Raise ``ValueError`` if ``path`` is a denied Hasu read (see ``get_read_block_error``).
+    """Raise ``ValueError`` if ``path`` is a denied Haneka read (see ``get_read_block_error``).
 
     Shared chokepoint for provider input-loading sites (e.g. image-gen local
     paths). Best-effort: unexpected internal errors no-op rather than break
@@ -619,7 +648,7 @@ def _mirror_info(target: Path, mirror_root: Path, inner_path: str) -> dict:
 
 
 def classify_sandbox_mirror_target(path: str) -> Optional[dict]:
-    """Classify a write target as a sandbox-mirror of authoritative Hasu state: ``None``
+    """Classify a write target as a sandbox-mirror of authoritative Haneka state: ``None``
     for non-mirror paths, else ``target_path`` (resolved), ``mirror_root`` (the
     ``…/home/.hermes`` prefix) and ``inner_path`` (what the agent meant on the host)."""
     target = _resolve_target(path)
@@ -649,7 +678,7 @@ def get_sandbox_mirror_warning(path: str) -> Optional[str]:
     return _mirror_warning(
         classify_sandbox_mirror_target(path),
         "a per-task mirror created by a non-local terminal backend (docker/daytona/etc.). "
-        "Writes here land on a copy that the host Hasu process never reads — the "
+        "Writes here land on a copy that the host Haneka process never reads — the "
         "authoritative file is likely {inner_path!r} under the real HERMES_HOME.",
         "this guard after explicit user direction, retry the call",
     )
@@ -670,7 +699,7 @@ def get_container_mirror_warning(path: str, mirror_prefix: str | None = None) ->
     """Model-facing soft-guard warning when ``path`` lands in the container's mirror, else ``None``."""
     return _mirror_warning(
         classify_container_mirror_target(path, mirror_prefix),
-        "the container's bind-mounted home — a per-task mirror that the host Hasu "
+        "the container's bind-mounted home — a per-task mirror that the host Haneka "
         "process never reads. The authoritative file is {inner_path!r} under "
         "the real HERMES_HOME.",
         "after explicit user direction, retry",

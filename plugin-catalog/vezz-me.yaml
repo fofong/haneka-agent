@@ -2,7 +2,7 @@ name: vezz-me
 title: "Vezz me — AI Reading & Context Assistant"
 repo: https://github.com/mosmn/hermes-plugin-vezz
 sha: ea438e1d5df1c289827d4c7f0d7c7f61b64d055b
-description: "Contextual AI reading assistant, webpage text extraction, and prompt preset engine for Hasu agent. Powered by Vezz me."
+description: "Contextual AI reading assistant, webpage text extraction, and prompt preset engine for Haneka Agent. Powered by Vezz me."
 maintainer: mosmn
 tier: community
 category: web

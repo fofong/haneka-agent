@@ -32,7 +32,7 @@ def test_oauth_stops_at_pm_restart_boundary(command, monkeypatch, tmp_path, caps
         path.write_text(json.dumps({"state": "pending-state", "code_verifier": "verifier"}))
         monkeypatch.setattr(module, name, path)
     before = {path: path.read_bytes() for path in tmp_path.glob("*.json")}
-    ensure = Mock(side_effect=pm.InstallError("venv", "google installed; restart Hasu to activate"))
+    ensure = Mock(side_effect=pm.InstallError("venv", "google installed; restart Haneka to activate"))
     monkeypatch.setattr(pm, "ensure_import", ensure)
     monkeypatch.setattr("subprocess.check_call", Mock(side_effect=AssertionError("ambient install")))
     monkeypatch.setattr(sys, "argv", [str(SETUP_PATH), command] + (["code"] if command == "--auth-code" else []))
@@ -42,14 +42,14 @@ def test_oauth_stops_at_pm_restart_boundary(command, monkeypatch, tmp_path, caps
 
     assert failure.value.code == 1
     ensure.assert_called_once_with("google")
-    assert "restart Hasu" in capsys.readouterr().out
+    assert "restart Haneka" in capsys.readouterr().out
     assert {path: path.read_bytes() for path in tmp_path.glob("*.json")} == before
 
 
 @pytest.mark.parametrize("command", ["--install-deps", "--auth-url"])
 def test_standalone_without_hermes_reports_setup_not_ambient_installs(command, tmp_path):
     # -I -S excludes both the checkout and installed site packages, just as a
-    # copied skill run with an unrelated interpreter has no Hasu PM module.
+    # copied skill run with an unrelated interpreter has no Haneka PM module.
     (tmp_path / "google_client_secret.json").write_text("{}")
     result = subprocess.run(
         [sys.executable, "-I", "-S", str(SETUP_PATH), command],
@@ -60,7 +60,7 @@ def test_standalone_without_hermes_reports_setup_not_ambient_installs(command, t
         check=False,
     )
     assert result.returncode == 1
-    assert "Hasu environment" in result.stdout
+    assert "Haneka environment" in result.stdout
     assert "hermes setup" in result.stdout
     assert "pip" not in result.stdout + result.stderr
     assert "Traceback" not in result.stderr

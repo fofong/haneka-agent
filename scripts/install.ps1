@@ -1,6 +1,6 @@
 # Hermes Agent bootstrap: git checkout + venv + hermes command on PATH.
 # Heavy dependencies (tool binaries, browsers, node) are pm's job after
-# this: `hermes pm install`. Stage protocol kept for Hasu-Setup:
+# this: `hermes pm install`. Stage protocol kept for Haneka-Setup:
 #   -Manifest             print the stage list as JSON
 #   -Stage NAME [-Json]   run one stage
 #   -NonInteractive       skip stages that need input
@@ -562,7 +562,12 @@ function Test-PinnedGitHttpsReady([string]$GitExe) {
     if (-not (Test-Path -LiteralPath $GitExe)) { return $false }
     $global:LASTEXITCODE = 0
     try {
-        $exec = Invoke-Native { & $GitExe --exec-path 2>$null }
+        # git writes --exec-path as UTF-8, and Windows PowerShell 5.1 decodes a captured native
+        # stdout with the console code page: an install under a profile name with an accent or a
+        # non-Latin character came back as mojibake, Test-Path failed, and every repair
+        # re-extracted the pinned tree and then refused it (git_extract_failed). Same seam as
+        # `uv python find` below.
+        $exec = Invoke-Native -Utf8Output { & $GitExe --exec-path 2>$null }
     } catch {
         return $false
     }
@@ -714,7 +719,7 @@ function Invoke-Native([scriptblock]$Command, [switch]$Utf8Output) {
 
 # Interactive runs collapse child-process output (git, uv, pm, the builds)
 # into one status line. CI, -Verbose and redirected output -- the
-# Hasu-Setup -Json driver, E2E transcripts -- keep the full stream those
+# Haneka-Setup -Json driver, E2E transcripts -- keep the full stream those
 # readers parse.
 function Test-QuietOutput {
     if ($env:CI -or $env:GITHUB_ACTIONS -or $env:HERMES_INSTALL_VERBOSE) { return $false }
@@ -729,7 +734,7 @@ function Write-StatusLine([string]$Text, [int]$Width) {
 }
 
 # The error line of a failed command's output: the first fatal:/error: line (git's
-# cause; later ones are generic), else the last non-empty one. Fail reasons carry it, and Hasu-Setup shows the reason
+# cause; later ones are generic), else the last non-empty one. Fail reasons carry it, and Haneka-Setup shows the reason
 # as-is, so the screen names the cause (git's "fatal: ...") and not just the step.
 $script:NativeError = $null
 function Select-ErrorLine($Lines) {
@@ -773,7 +778,7 @@ function Invoke-Logged {
     }
     if (-not $logWriter) {
         Log $StatusLabel
-        # stderr stays on stderr (Hasu-Setup logs it); the lines are kept so a
+        # stderr stays on stderr (Haneka-Setup logs it); the lines are kept so a
         # failure reason can name the cause.
         # Named -TypeName: a positional New-Object binds to callers' New-Object shims.
         $outputLines = New-Object -TypeName 'System.Collections.Generic.Queue[string]'
@@ -1215,7 +1220,7 @@ function Stage-Repository {
         }
         if ($LASTEXITCODE) { Fail "git checkout failed$(Get-NativeDetail)" git_checkout_failed }
         # --no-stat: across a large gap (v2026.7.1 -> today is ~27k lines) the
-        # diffstat arrives as one burst. Hasu-Setup.exe forwards every line
+        # diffstat arrives as one burst. Haneka-Setup.exe forwards every line
         # to its window as a separate event; the burst overflows the Windows
         # posted-message queue (10k), events drop, and the installer's Launch
         # button can then hang on "Launching" forever.

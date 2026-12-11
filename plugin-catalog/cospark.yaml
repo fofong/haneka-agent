@@ -6,7 +6,7 @@ subdir: plugins/cospark
 version: "0.5.0"
 description: >-
   Workflow skill for ad research, image and video generation, voiceovers, and media inspection with Cospark.
-  Disclosure: skill-only portable package; the user separately connects api.cospark.so/mcp through Hasu native OAuth.
+  Disclosure: skill-only portable package; the user separately connects api.cospark.so/mcp through Haneka native OAuth.
   Hosted tools process supplied prompts and media and can spend Cospark credits or change project files.
   No executable plugin code, credential access, bridge, background process, self-updater or package telemetry.
 maintainer: Cospark

@@ -35,7 +35,7 @@ approval:
     command: "command"
     code: "code"
     action: "action"
-  # Approval timeout window (tools/approval_context.py format_approval_window): 300 → "5 minutes".
+  # Approval timeout window (approval/context.py format_approval_window): 300 → "5 minutes".
   window:
     hour_one: "{count} hour"
     hour_other: "{count} hours"
@@ -138,13 +138,13 @@ gateway:
     branched_thread_many: "⑂ Branched to **{title}** in a new thread ({count} messages copied)\nThread: {thread}\nOriginal: `{parent}` — this chat stays on it\nBranch: `{new}`\nUse `/branch --here` to branch in this chat instead."
     thread_fallback: "No thread could be created here, so the branch replaced this chat's session."
   commands:
-    usage: "Usage: `/commands [page]`"
+    usage: "Usage: `/help [page]`"
     skill_header: "⚡ **Skill Commands**:"
     default_desc: "Skill command"
     none: "No commands available."
     header: "📚 **Commands** ({total} total, page {page}/{total_pages})"
-    nav_prev: "`/commands {page}` ← prev"
-    nav_next: "next → `/commands {page}`"
+    nav_prev: "`/{command} {page}` ← prev"
+    nav_next: "next → `/{command} {page}`"
     out_of_range: "_(Requested page {requested} was out of range, showing page {page}.)_"
   compress:
     not_enough: "Not enough conversation to compress (need at least 4 messages)."
@@ -168,9 +168,9 @@ gateway:
     header: "**Debug report uploaded:**"
     auto_delete: "⏱ Pastes will auto-delete in 6 hours."
     full_logs_hint: "This summary has no log lines. If support needs full logs, run `hermes debug share --nous` from the CLI (private storage)."
-    share_hint: "Share these links with the Haneka team for support."
+    share_hint: "Share these links with the Haneka Agent team for support."
     report_label: "Report"
-    local_refused: "`/debug local` keeps the report on the machine running Haneka, so it isn't available from a chat. Send `/debug upload` to upload the summary report."
+    local_refused: "`/debug local` keeps the report on the machine running Haneka Agent, so it isn't available from a chat. Send `/debug upload` to upload the summary report."
     upload_hint: "Nothing was uploaded. Send `/debug upload` to upload the summary report."
     upload_hint_local: "Nothing was uploaded. Send `/debug upload` to upload the summary report, or `/debug local` to view it here."
     nous_refused: "Nothing was uploaded. Private Nous uploads aren't available from here: run `hermes debug share --nous` in a terminal, or use Send diagnostics in the desktop app. `/debug upload` uploads the summary to a public paste instead."
@@ -219,9 +219,9 @@ gateway:
     set: "⊙ Goal set ({budget}-turn budget): {goal}\nI'll keep working until the goal is done, you pause/clear it, or the budget is exhausted.\nControls: /goal status · /goal pause · /goal resume · /goal clear"
     gate_add_admin_only: "⛔ /goal gate add requires an explicitly configured gateway admin (allow_admin_from for DMs, group_allow_admin_from for groups)."
   help:
-    header: "📖 **Haneka Commands**\n"
+    header: "📖 **Haneka Agent Commands**\n"
     skill_header: "\n⚡ **Skill Commands** ({count} active):"
-    more_use_commands: "\n... and {count} more. Use `/commands` for the full paginated list."
+    more_use_commands: "\n... and {count} more. Use `/help 1` for the full paginated list."
   insights:
     invalid_days: "Invalid --days value: {value}"
     error: "Error generating insights: {error}"
@@ -312,9 +312,9 @@ gateway:
     more_lines: "\n_... ({count} more lines)_"
     block: "💭 **Reasoning:**\n```\n{reasoning}\n```\n\n{response}"
   reload_mcp:
-    cancelled: "🟡 /reload-mcp cancelled. MCP tools unchanged."
-    always_followup: "ℹ️ Future `/reload-mcp` calls will run without confirmation. Re-enable via `approvals.mcp_reload_confirm: true` in config.yaml."
-    confirm_prompt: "⚠️ **Confirm /reload-mcp**\n\nReloading MCP servers rebuilds the tool set for this session and **invalidates the provider prompt cache** — the next message will re-send full input tokens.  On long-context or high-reasoning models this can be expensive.\n\nChoose:\n• **Approve Once** — reload now\n• **Always Approve** — reload now and silence this prompt permanently\n• **Cancel** — leave MCP tools unchanged\n\n_Text fallback: reply `/approve`, `/always`, or `/cancel`._"
+    cancelled: "🟡 /reload mcp cancelled. MCP tools unchanged."
+    always_followup: "ℹ️ Future `/reload mcp` calls will run without confirmation. Re-enable via `approvals.mcp_reload_confirm: true` in config.yaml."
+    confirm_prompt: "⚠️ **Confirm /reload mcp**\n\nReloading MCP servers rebuilds the tool set for this session and **invalidates the provider prompt cache** — the next message will re-send full input tokens.  On long-context or high-reasoning models this can be expensive.\n\nChoose:\n• **Approve Once** — reload now\n• **Always Approve** — reload now and silence this prompt permanently\n• **Cancel** — leave MCP tools unchanged\n\n_Text fallback: reply `/approve`, `/always`, or `/cancel`._"
     header: "🔄 **MCP Servers Reloaded**\n"
     reconnected: "♻️ Reconnected: {names}"
     added: "➕ Added: {names}"
@@ -347,7 +347,7 @@ gateway:
     db_unavailable: "Session database not available."
     parse_error: "⚠️ Could not parse `/resume` arguments: {error}.\nUse quotes around titles with spaces, for example: `/resume \"Project A Plan\"`."
     matrix_no_named_sessions: "No named sessions found for this Matrix room.\nUse `/title My Session` to name the current room session, `/resume --all` to list all Matrix sessions, or `/resume --cross-room <session name>` to explicitly cross room boundaries."
-    matrix_blocked_no_origin: "⚠️ Matrix /resume blocked: this named session has no recorded room origin, so Haneka will not resume it inside the current room by default. Use `/resume --cross-room {name}` if you intentionally want to cross room boundaries."
+    matrix_blocked_no_origin: "⚠️ Matrix /resume blocked: this named session has no recorded room origin, so Haneka Agent will not resume it inside the current room by default. Use `/resume --cross-room {name}` if you intentionally want to cross room boundaries."
     matrix_blocked_other_room: "⚠️ Matrix /resume blocked: that session belongs to a different Matrix room ({room}). Use `/resume --cross-room {name}` if you intentionally want to resume it here."
     matrix_cross_room_success: "⚠️ Cross-room resume: resumed **{title}** inside Matrix room **{room}**.\nFuture messages in this room will use that transcript until `/reset` or another `/resume`.{msg_part}"
     blocked_not_owner: "⚠️ /resume blocked: '**{name}**' belongs to a different user or chat. You can only resume sessions from this chat."
@@ -390,6 +390,11 @@ gateway:
     more_untracked: "\n... and {count} more"
     untracked_label: "**Untracked:**"
     truncated_note: "\n... (truncated — {lines} lines total; use /diff --stat for a summary)"
+  mute:
+    unmuted: "🔊 Unmuted — I'm listening to this chat again."
+    usage: "Usage: `/mute [duration]` — e.g. `/mute`, `/mute 30m`, `/mute 2h`."
+    muted_timed: "🔇 Muted for {remaining}. I'll ignore messages in this chat until then — slash commands still work, and `/mute` again lifts it early."
+    muted_indefinite: "🔇 Muted. I'll ignore messages in this chat until you send `/mute` again — slash commands still work."
   set_home:
     save_failed: "Failed to save home channel: {error}"
     success: "✅ Home channel set to **{name}** (ID: {chat_id}).\nCron jobs and cross-platform messages will be delivered here."
@@ -439,8 +444,22 @@ gateway:
       provider_usage_plus_estimate: "provider usage + estimated new messages"
     source_line: "Source: {source}; category counts are local estimates."
     hint_all: "Use /context all for per-skill and per-toolset costs."
+    cache_warm: "Prompt cache: warm until {until} ({remaining} left; {ttl}, {confidence})."
+    cache_expired: "Prompt cache: expired {ago} ago ({ttl}, {confidence}); the next message re-processes the full prompt."
+    cache_maybe_warm: "Prompt cache: may still be warm until {until} (at most {remaining} more; {ttl}, {confidence})."
+    cache_unknown_moved: "Prompt cache: unknown (the route, session or context changed since the last cached request)."
+    cache_unknown_route: "Prompt cache: unknown (this provider does not publish its cache retention)."
+    cache_unknown_runtime: "Prompt cache: unknown (this runtime sets its own cache options, which Haneka Agent cannot observe)."
+    cache_unknown_storage: "Prompt cache: unknown (the session store could not be read)."
+    cache_warming_off: "Keep-alives: off (missed twice)."
+    cache_tier_pending: "Tier: 5m until the 5-minute cache first expires, then 1h."
+    cache_learned: "Learned: {rule}."
+    cache_confidence:
+      proven: "proven"
+      declared: "declared"
+      assumed: "assumed"
   status:
-    header: "📊 **Haneka Gateway Status**"
+    header: "📊 **Haneka Agent Gateway Status**"
     matrix_scope_header: "**Matrix scope:**"
     matrix_scope_room: "  room: {room}"
     matrix_scope_room_id: "  room_id: {room_id}"
@@ -469,6 +488,7 @@ gateway:
     stopped: "⚡ Stopped. You can continue this session."
     no_active: "No active task to stop."
     force_stopped_pending: "⚡ Force-stopped. The agent was still starting — session unlocked."
+    processes_stopped: "Also stopped {count} background process(es) this chat started."
   title:
     db_unavailable: "Session database not available."
     warn_prefix: "⚠️ {error}"
@@ -486,22 +506,22 @@ gateway:
     topics_user_disallowed: "Telegram topics are enabled, but users are not allowed to create topics.\n\nOpen @BotFather → choose your bot → Bot Settings → Threads Settings, then turn off 'Disallow users to create new threads'.\n\nThen send /topic again."
     enable_failed: "Failed to enable Telegram topic mode: {error}"
     bound_status: "This topic is linked to:\nSession: {label}\nID: {session_id}\n\nUse /new to replace this topic with a fresh session.\nFor parallel work, open All Messages and send a message there to create another topic."
-    thread_ready: "Telegram multi-session topics are enabled.\n\nThis topic will be used as an independent Haneka session. Use /new to replace this topic's current session. For parallel work, open All Messages and send a message there to create another topic."
+    thread_ready: "Telegram multi-session topics are enabled.\n\nThis topic will be used as an independent Haneka Agent session. Use /new to replace this topic's current session. For parallel work, open All Messages and send a message there to create another topic."
     untitled_session: "Untitled session"
     restore_step_1: "1. Create or open a topic. To create a new one, open All Messages and send any message there."
     restore_step_2: "2. Send /topic <session-id> inside that topic."
-    default_title: "Haneka Chat"
-    root_lobby: "This main chat is reserved for system commands.\n\nTo start a new Haneka chat, open the All Messages topic at the top of this bot interface and send any message there. Telegram will create a new topic for that message; each topic works as an independent Haneka session."
-    root_new: "To start a new parallel Haneka chat, open the All Messages topic at the top of this bot interface and send any message there. Telegram will create a new topic for it.\n\nEach topic is an independent Haneka session. Use /new inside an existing topic only if you want to replace that topic's current session."
-    new_header: "Started a new Haneka session in this topic.\n\nTip: for parallel work, open All Messages and send a message there to create a separate topic instead of using /new here. /new replaces the session attached to the current topic."
-    help: "/topic — enable multi-session DM mode (one bot, many parallel chats)\n\nUsage:\n  /topic             Enable topic mode, or show status if already on\n  /topic help        Show this message\n  /topic off         Disable topic mode and clear topic bindings\n  /topic <id>        Inside a topic: restore a previous session by ID\n\nHow it works:\n1. Run /topic once in this DM — Haneka checks BotFather Threads\n   Settings are enabled and flips on multi-session mode.\n2. Tap All Messages at the top of the bot and send any message.\n   Telegram creates a new topic for that message; each topic is\n   an independent Haneka session (fresh history, fresh context).\n3. The root DM becomes a system lobby — send /topic, /status,\n   /help, /usage there. Normal prompts go in a topic.\n4. /new inside a topic resets just that topic's session.\n5. /topic <id> inside a topic restores an old session into it."
+    default_title: "Haneka Agent Chat"
+    root_lobby: "This main chat is reserved for system commands.\n\nTo start a new Haneka Agent chat, open the All Messages topic at the top of this bot interface and send any message there. Telegram will create a new topic for that message; each topic works as an independent Haneka Agent session."
+    root_new: "To start a new parallel Haneka Agent chat, open the All Messages topic at the top of this bot interface and send any message there. Telegram will create a new topic for it.\n\nEach topic is an independent Haneka Agent session. Use /new inside an existing topic only if you want to replace that topic's current session."
+    new_header: "Started a new Haneka Agent session in this topic.\n\nTip: for parallel work, open All Messages and send a message there to create a separate topic instead of using /new here. /new replaces the session attached to the current topic."
+    help: "/topic — enable multi-session DM mode (one bot, many parallel chats)\n\nUsage:\n  /topic             Enable topic mode, or show status if already on\n  /topic help        Show this message\n  /topic off         Disable topic mode and clear topic bindings\n  /topic <id>        Inside a topic: restore a previous session by ID\n\nHow it works:\n1. Run /topic once in this DM — Haneka Agent checks BotFather Threads\n   Settings are enabled and flips on multi-session mode.\n2. Tap All Messages at the top of the bot and send any message.\n   Telegram creates a new topic for that message; each topic is\n   an independent Haneka Agent session (fresh history, fresh context).\n3. The root DM becomes a system lobby — send /topic, /status,\n   /help, /usage there. Normal prompts go in a topic.\n4. /new inside a topic resets just that topic's session.\n5. /topic <id> inside a topic restores an old session into it."
     setup_image_caption: "BotFather → Bot Settings → Threads Settings"
     no_chat_id: "Could not determine chat ID."
     mode_not_enabled: "Multi-session topic mode is not currently enabled for this chat."
     disable_failed: "Failed to disable topic mode: {error}"
-    mode_disabled: "Multi-session topic mode is now OFF for this chat.\n\nExisting topics in Telegram aren't removed — they'll just stop being gated as independent sessions. The root DM works as a normal Haneka chat again. Run /topic to re-enable later."
+    mode_disabled: "Multi-session topic mode is now OFF for this chat.\n\nExisting topics in Telegram aren't removed — they'll just stop being gated as independent sessions. The root DM works as a normal Haneka Agent chat again. Run /topic to re-enable later."
     status_enabled: "Telegram multi-session topics are enabled."
-    status_how_to: "To create a new Haneka chat, open All Messages at the top of this bot interface and send any message there. Telegram will create a new topic for it."
+    status_how_to: "To create a new Haneka Agent chat, open All Messages at the top of this bot interface and send any message there. Telegram will create a new topic for it."
     previous_unlinked: "Previous unlinked sessions:"
     restore_one: "To restore one:"
     restore_example: "Example: Send /topic {session_id} inside a topic."
@@ -512,7 +532,7 @@ gateway:
     not_your_session: "That session does not belong to this Telegram user."
     already_linked: "That session is already linked to another Telegram topic."
     restored: "Session restored: {title}"
-    restored_last_message: "\n\nLast Haneka message:\n{text}"
+    restored_last_message: "\n\nLast Haneka Agent message:\n{text}"
   undo:
     nothing: "Nothing to undo."
     removed: "↩️ Undid {turns} turn(s) ({count} message(s)).\nBacked up to: \"{preview}\"\nCopy/edit the text above and send it to re-prompt from here."
@@ -520,18 +540,18 @@ gateway:
   update:
     platform_not_messaging: "✗ /update is only available from messaging platforms. Run `hermes update` from the terminal."
     not_git_repo: "✗ Not a git repository — cannot update."
-    hermes_cmd_not_found: "✗ Could not locate the `hermes` command. Haneka is running, but the update command could not find the executable on PATH or via the current Python interpreter. Try running `hermes update` manually in your terminal."
+    hermes_cmd_not_found: "✗ Could not locate the `hermes` command. Haneka Agent is running, but the update command could not find the executable on PATH or via the current Python interpreter. Try running `hermes update` manually in your terminal."
     start_failed: "✗ Failed to start update: {error}"
     already_running: "⏳ An update is already running; its prompts answer only to whoever started it. Wait for it to finish, then try /update again."
-    starting: "☤ Starting Haneka update… I'll stream progress here."
+    starting: "☤ Starting Haneka Agent update… I'll stream progress here."
     reply_failed: "✗ Failed to send response to update process: {error}"
     reply_sent: "✓ Sent `{label}` to the update process."
-    failed_notice: "❌ Haneka update failed; the previous version is still running. Run `hermes update` on the host to see the full error, or try /update again later."
+    failed_notice: "❌ Haneka Agent update failed; the previous version is still running. Run `hermes update` on the host to see the full error, or try /update again later."
     prompt_default: " (default: {default})"
     prompt: "☤ **Update needs your input:**\n\n{prompt}{default_hint}\n\nReply `{prefix}approve` (yes) or `{prefix}deny` (no), or type your answer directly."
-    finished: "✅ Haneka update finished."
-    timed_out: "❌ Haneka update timed out after 30 minutes."
-    finished_success: "✅ Haneka update finished successfully."
+    finished: "✅ Haneka Agent update finished."
+    timed_out: "❌ Haneka Agent update timed out after 30 minutes."
+    finished_success: "✅ Haneka Agent update finished successfully."
     last_lines: "{msg}\n\nLast lines:\n```\n{tail}\n```"
     managed_action: "update Haneka Agent"
     not_applicable: "✗ `hermes update` does not apply to this install ({method}).\nUpdate with: {command}"
@@ -549,6 +569,9 @@ gateway:
     label_cost_included: "Cost: included"
     label_context: "Context: {used} / {total} ({pct}%)"
     label_compressions: "Compressions: {count}"
+    label_prompt_cache: "Prompt cache: {state}"
+    cache_live: "live, {remaining} left (until {until})"
+    cache_cold: "cold (the next message re-processes the full prompt)"
     breakdown_header: "🧩 **Context breakdown** _(estimated)_"
     breakdown_line: "• {label}: ~{count} ({pct}%)"
     breakdown_cat_system_prompt: "System prompt"
@@ -577,6 +600,7 @@ gateway:
     mode_log: "⚙️ Tool progress: **LOG** — silent in chat; tool calls written to ~/.hermes/logs/tool_calls.log."
     saved_suffix: "_(saved for **{platform}** — takes effect on next message)_"
     save_failed: "_(could not save to config: {error})_"
+    usage: "Usage: `/verbose` cycles tool progress; `/verbose {modes}` sets it."
   voice:
     enabled_voice_only: "Voice mode enabled.\nI'll reply with voice when you send voice messages.\nUse /voice tts to get voice replies for all messages."
     disabled_text: "Voice mode disabled. Text-only replies."
@@ -621,7 +645,7 @@ gateway:
     none_value: "none"
     unknown_value: "unknown"
   exec_approval:
-    header: "Haneka wants to run a command that needs your OK"
+    header: "Haneka Agent wants to run a command that needs your OK"
     reason_label: "Why it was flagged"
     default_reason: "dangerous command"
     smart_deny_line: "Smart DENY: owner override applies to this one operation only."
@@ -657,7 +681,7 @@ gateway:
     plain_fallback_prefix: "(Response formatting failed, plain text:)\n\n{content}"
     turn_error: "Sorry, I encountered an error."
     context_injection_refused: "Context injection refused."
-    no_home_channel: "📬 No home channel is set for {platform}. A home channel is where Haneka delivers cron job results and cross-platform messages.\n\nType {sethome_cmd} to make this chat your home channel, or ignore to skip."
+    no_home_channel: "📬 No home channel is set for {platform}. A home channel is where Haneka Agent delivers cron job results and cross-platform messages.\n\nType {sethome_cmd} to make this chat your home channel, or ignore to skip."
 
   unauthorized:
     action_notice: "This bot is private and you're not on its allowed list. If you own it, run `hermes pairing approve {platform} <request-id>` on the host (`hermes pairing list` shows the id)."
@@ -689,7 +713,7 @@ gateway:
     bad_request: "⚠️ The AI model service rejected this request. Try rephrasing your message, or use /model to switch models."
     connection_interrupted: "⚠️ The connection to the AI model service was interrupted mid-request — usually transient. Use /retry to try again; if it keeps happening, run `hermes doctor` on the host."
     unreachable: "⚠️ The AI model service isn't reachable right now — the configured model endpoint is not running or is unreachable. Wait a moment and use /retry; if it persists, run `hermes doctor` on the host."
-    connection_unknown: "⚠️ Haneka could not reach the AI model service (no further detail from the SDK). Use /retry to try again; if it persists, run `hermes doctor` on the host."
+    connection_unknown: "⚠️ Haneka Agent could not reach the AI model service (no further detail from the SDK). Use /retry to try again; if it persists, run `hermes doctor` on the host."
     context_overflow: "⚠️ This conversation has grown too long for me to read all at once. Use /compress to shorten the history, or /new to start a fresh conversation."
     usage_limit_resets: "⏱️ The AI model service's usage limit is reached; it resets in {window}. Use /retry after that, or /model to switch models."
     provider_kept_failing: "⚠️ The AI model service kept failing. Use /retry to try again, or /model to switch models. Details are in the gateway log (`hermes logs`)."
@@ -761,20 +785,20 @@ gateway:
     setup_timeout: "⏳ Turn setup stalled with no agent activity and was cancelled. Please resend your message."
     setup_waiting: "⏳ Still starting this turn ({minutes} min, no agent activity yet). Your message is queued. Use /stop to cancel it and everything queued."
     behavior_queue_short: "queues for next turn"
-    behavior_queue_long: "Messages will be queued for the next turn while Haneka is busy."
+    behavior_queue_long: "Messages will be queued for the next turn while Haneka Agent is busy."
     behavior_steer_short: "steers into current run (after next tool call)"
     behavior_steer_long: "Messages will be steered into the current run (after the next tool call)."
     behavior_interrupt_short: "interrupts current run"
-    behavior_interrupt_long: "Messages will interrupt the current run while Haneka is busy."
+    behavior_interrupt_long: "Messages will interrupt the current run while Haneka Agent is busy."
     status: "**Busy input mode: `{mode}`\nMessages while busy: _{behavior}_\nChange with `/busy queue`, `/busy steer`, or `/busy interrupt`."
     unknown_mode: "Unknown mode `{arg}`. Use `/busy queue`, `/busy steer`, or `/busy interrupt`."
     save_failed: "Busy input mode could not be saved to config. Mode unchanged."
     set: "Busy input mode set to **`{mode}`** (saved).\n_{behavior}_"
   pause:
     resumed: "▶️ Resumed — new work is accepted again."
-    not_paused: "Haneka wasn't paused."
+    not_paused: "Haneka Agent wasn't paused."
     reason_suffix: " (reason: {reason})"
-    already_paused: "⏸️ Haneka is already paused{suffix}. Use `/pause off` to resume."
+    already_paused: "⏸️ Haneka Agent is already paused{suffix}. Use `/pause off` to resume."
     paused: "⏸️ Paused{suffix}. New cron/kanban/gateway work is on hold; in-flight work finishes normally. Use `/pause off` to resume."
 
   queue:
@@ -838,7 +862,7 @@ gateway:
     no_command: "Quick command '/{command}' has no command defined."
     unsupported_type: "Quick command '/{command}' has unsupported type (supported: 'exec', 'alias')."
     no_target: "Quick command '/{command}' has no target defined."
-  unknown_command: "Unknown command `/{command}`. Type /commands to see what's available, or resend without the leading slash to send as a regular message."
+  unknown_command: "Unknown command `/{command}`. Type /help to see what's available, or resend without the leading slash to send as a regular message."
   session:
     auto_reset_notice: "◐ Session reset after being stopped. Conversation history cleared.\nUse /resume to browse and restore a previous session.\n"
     auto_reset_context_exhausted: "\n\n🔄 Session auto-reset — the conversation exceeded the maximum context size and could not be compressed further. Your next message will start a fresh session."
@@ -874,7 +898,7 @@ gateway:
     task_status_complete: "complete"
     task_status_error: "error"
     task_line: "- {title} - {status}"
-    task_card_title: "Haneka is working"
+    task_card_title: "Haneka Agent is working"
 
   pairing:
     validity_hour: "{hours} hour"
@@ -885,18 +909,20 @@ gateway:
   shutdown:
     action_shutting_down: "shutting down"
     action_restarting: "restarting"
-    cron_interrupted: "⚠️ Scheduled job '{job}' was cut short because Haneka is {action}; no result this run. It will run again on schedule, or run it now with `hermes cron run {job}` once Haneka is back."
-    notice_shutdown: "⚠️ Haneka is shutting down — your current task will be interrupted. When it is back online, send any message and I'll try to pick up where we left off."
-    notice_restart: "⚠️ Haneka is restarting — your current task will be interrupted. Send any message after the restart and I'll try to resume where you left off."
+    cron_interrupted: "⚠️ Scheduled job '{job}' was cut short because Haneka Agent is {action}; no result this run. It will run again on schedule, or run it now with `hermes cron run {job}` once Haneka Agent is back."
+    notice_shutdown: "⚠️ Haneka Agent is shutting down — your current task will be interrupted. When it is back online, send any message and I'll try to pick up where we left off."
+    notice_restart: "⚠️ Haneka Agent is restarting — your current task will be interrupted. Send any message after the restart and I'll try to resume where you left off."
 
   startup:
-    handoff_thread_title: "Haneka — {title}"
+    handoff_thread_title: "Haneka Agent — {title}"
     restarted: "♻ Gateway restarted successfully. Your session continues."
-    online: "♻️ Gateway online — Haneka is back and ready."
+    online: "♻️ Gateway online — Haneka Agent is back and ready."
     db_corrupt: "⚠️ Session database corruption detected. Messages may not be persisted. Recovery options:\n1. Run `hermes {profile_arg}doctor --fix`\n2. Stop the gateway, then recover with:\n   hermes {profile_arg}sessions recover --source {db_path} --inspect-only\n   (if it reports recoverable) hermes {profile_arg}sessions recover --source {db_path} --output recovered-state.db\n   — recovery snapshots the damaged file first; do NOT run `sqlite3 ... \".recover\"` against the live state.db, a vulnerable sqlite3 CLI can corrupt it further\n3. Restore from a backup in {backups_dir}/\nRun `hermes {profile_arg}doctor` for sanitized diagnostics."
     db_fts_corrupt: "⚠️ Session database reported a corruption error confined to the search index (FTS5); the message tables are not damaged. Messages may not be persisted until it is repaired: run `hermes {profile_arg}doctor --fix`, then restart the gateway. Do not run recovery tools or restore a backup unless `hermes {profile_arg}doctor` confirms damage."
     db_then_restart: "{action} Then `hermes {profile_arg}gateway restart`."
     db_unavailable: "⚠️ Session database unavailable — messages may not be saved and /resume will be empty. Cause: {cause}. {action}"
+  nous_grant:
+    expiring: "⚠️ This gateway's Nous Portal sign-in expires {when} (about {days} day(s) from now). After that, Nous models and Tool Gateway tools stop working here. To renew it, send /login to me in a direct message, or run `hermes auth add nous --type oauth` on the host."
   cron_store:
     unwritable: "⚠️ Cron store {store} is not writable ({error}) since {since}. Scheduled jobs are being skipped until it accepts writes again. Fix: {fix}."
     recovered: "✅ Cron store {store} is writable again; {skipped} skipped run(s), catching up once per job."
@@ -910,19 +936,19 @@ gateway:
     tier_user: "Tier: user\nSlash commands you can run: {commands}"
 
   platform:
-    usage: "Usage: /platform <list|pause|resume> [name]\n  /platform list — show platform status\n  /platform pause <name> — stop retrying a failing platform\n  /platform resume <name> — re-queue a paused platform"
+    usage: "Usage: /platforms <list|pause|resume> [name]\n  /platforms list — show platform status\n  /platforms pause <name> — stop retrying a failing platform\n  /platforms resume <name> — re-queue a paused platform"
     header: "**Gateway platforms**"
     connected: "Connected: {platforms}"
     reason_default: "paused"
-    reason_manual: "paused via /platform pause"
-    item_paused: "  · {name} — PAUSED ({reason}). Resume with `/platform resume {name}`."
+    reason_manual: "paused via /platforms pause"
+    item_paused: "  · {name} — PAUSED ({reason}). Resume with `/platforms resume {name}`."
     item_retrying: "  · {name} — retrying (attempt {attempts})"
     none_failed: "Failed/paused: (none)"
-    usage_action: "Usage: /platform {action} <name>"
+    usage_action: "Usage: /platforms {action} <name>"
     unknown: "Unknown platform: {name}"
     not_queued_pause: "{name} is not in the retry queue (it's either connected or not enabled)."
     already_paused: "{name} is already paused."
-    paused: "✓ {name} paused. Resume with `/platform resume {name}` or `hermes gateway restart` to reset."
+    paused: "✓ {name} paused. Resume with `/platforms resume {name}` or `hermes gateway restart` to reset."
     not_queued_resume: "{name} is not in the retry queue — nothing to resume."
     already_retrying: "{name} is already retrying — no resume needed."
     resumed: "✓ {name} resumed — retrying on next watcher tick."
@@ -947,19 +973,6 @@ gateway:
   approvals:
     admin_only: "Only gateway admins can change the persistent approval mode."
 
-  heartbeat:
-    unavailable: "Heartbeats unavailable (no session)."
-    paused: "⏸ Heartbeat paused: {prompt}"
-    none_set: "No heartbeat set."
-    no_resume: "No heartbeat to resume."
-    resumed: "▶ Heartbeat resumed (every {interval}): {prompt}"
-    cleared: "✓ Heartbeat cleared."
-    usage: "Usage: /heartbeat every <interval> <prompt>  (e.g. /heartbeat every 10m Check CI)\nAlso: /heartbeat status | pause | resume | clear"
-    interval_too_small: "Interval too small — minimum is {min_seconds}s."
-    prompt_required: "Usage: /heartbeat every <interval> <prompt> — the prompt is required."
-    invalid_prefix: "Invalid heartbeat"
-    set: "♥ Heartbeat set (every {interval}): {prompt}\nFires as a normal turn whenever this session is idle and the interval has elapsed. Lives while the gateway runs — use `hermes cron` for durable schedules."
-
   refine:
     unavailable: "Refine unavailable (no session)."
     nothing_yet: "Nothing to refine yet — send a message first."
@@ -975,8 +988,8 @@ gateway:
 
   subgoal:
     no_goal: "No active goal. Set one with /goal <text>."
-    usage_remove: "Usage: /subgoal remove <n>"
-    remove_not_int: "/subgoal remove: <n> must be an integer (1-based index)."
+    usage_remove: "Usage: /goal remove <n>"
+    remove_not_int: "/goal remove: <n> must be an integer (1-based index)."
     removed: "✓ Removed subgoal {index}: {text}"
     cleared_one: "✓ Cleared {count} subgoal."
     cleared_other: "✓ Cleared {count} subgoals."
@@ -996,7 +1009,12 @@ gateway:
     failed: "Error exporting session: {error}"
 
   sessions:
-    usage_search: "Usage: `/sessions search <query>`"
+    usage_search: "Usage: `/resume search <query>`"
+    listing_empty: "No sessions found.\nUse `/title My Session` to name this chat, or `/resume full` to include unnamed sessions."
+    listing_current: "(current)"
+    listing_footer_pick: "Resume: `{command} 1` (a number above), `/resume <title>` or `/resume <session id>`."
+    listing_footer_ids: "Resume: `/resume <title>` or `/resume <session id>`."
+    listing_footer_more: "More: `/resume all`, `/resume full`, `/resume search <query>`."
     all_requires_admin: "_Note: `all` (cross-chat listing) requires a configured admin; showing this chat's sessions only._"
     title_matching: "Sessions matching “{query}”"
     title_all: "Sessions"
@@ -1006,6 +1024,10 @@ gateway:
     config_load_failed: "❌ Could not load config: {error}"
 
   topup:
+    billing_usage: "Usage: /billing [topup|upgrade]"
+    upgrade_link: "Change your plan on the portal: {url}"
+    billing_unreachable: "Could not reach the billing service — check your connection, then retry."
+    team_account: "This account is on {org}. Teams share one balance · use /billing topup to add funds."
     header: "💳 **Nous balance**"
     portal_link: "Manage billing on the portal: {url}"
     hint: "Top up and manage billing in the browser — your balance updates here after."
@@ -1054,8 +1076,6 @@ platform:
       file_failed: "⚠️ Couldn't deliver the file attachment ({name})."
       attachment_failed: "⚠️ Couldn't deliver the attachment."
 
-  weixin:
-    voice_as_attachment: "[voice message as attachment]"
   signal:
     batch_pacing_notice: "(More images coming — pausing ~{wait} for Signal rate limit, batch {batch}/{total}.)"
     wait_seconds: "{count}s"
@@ -1068,7 +1088,7 @@ platform:
   discord:
     # Exec-approval card / slash-confirm card. Button labels ≤ 80 chars; embed titles ≤ 256.
     approval:
-      question: "Do you want Haneka to run this command?"
+      question: "Do you want Haneka Agent to run this command?"
       requested_command_label: "Requested command:"
       confirm_title: "Confirm"
       already_resolved: "This approval has already been resolved~"
@@ -1091,7 +1111,7 @@ platform:
     # Clarify / update prompts (embed titles + content headers + button labels + footers).
     prompt:
       truncated_marker: "... [truncated]"
-      clarify_title: "Haneka needs your input"
+      clarify_title: "Haneka Agent needs your input"
       clarify_hint_buttons: "Pick one below, or click ✏️ Other to type a custom answer."
       clarify_hint_text: "Reply in this channel with your answer."
       default_hint: " (default: {default})"
@@ -1137,7 +1157,7 @@ platform:
         description: "Start a new conversation"
         followup: "New conversation started~"
       reset:
-        description: "Reset your Haneka session"
+        description: "Reset your Haneka Agent session"
         followup: "Session reset~"
       model:
         description: "Show or change the model"
@@ -1159,10 +1179,10 @@ platform:
       undo:
         description: "Remove the last exchange"
       status:
-        description: "Show Haneka session status"
+        description: "Show Haneka Agent session status"
         followup: "Status sent~"
       stop:
-        description: "Stop the running Haneka Agent"
+        description: "Stop the running Haneka Agent agent"
         followup: "Stop requested~"
       steer:
         description: "Inject a message after the next tool call (no interrupt)"
@@ -1183,6 +1203,8 @@ platform:
         description: "Show available commands"
       insights:
         arg_days: "Number of days to analyze (default: 7)"
+      reload:
+        arg_target: "What to reload"
       reload_skills:
         description: "Re-scan ~/.hermes/skills/ for new or removed skills"
       voice:
@@ -1198,7 +1220,7 @@ platform:
       update:
         followup: "Update initiated~"
       restart:
-        description: "Gracefully restart the Haneka gateway"
+        description: "Gracefully restart the Haneka Agent gateway"
         followup: "Restart requested~"
       approve:
         arg_scope: "Optional: 'all', 'session', 'always', 'all session', 'all always'"
@@ -1206,9 +1228,9 @@ platform:
         description: "Deny a pending dangerous command"
         arg_scope: "Optional: 'all' to deny all pending commands"
       thread:
-        description: "Create a new thread and start a Haneka session in it"
+        description: "Create a new thread and start a Haneka Agent session in it"
         arg_name: "Thread name"
-        arg_message: "Optional first message to send to Haneka in the thread"
+        arg_message: "Optional first message to send to Haneka Agent in the thread"
         arg_auto_archive: "Auto-archive in minutes (60, 1440, 4320, 10080)"
         error_unknown: "unknown error"
         failed: "Failed to create thread: {error}"
@@ -1231,7 +1253,7 @@ platform:
         arg_question: "The side question to answer without interrupting"
         followup: "Side question dispatched~"
       skill:
-        description: "Run a Haneka skill"
+        description: "Run a Haneka Agent skill"
         arg_name: "Which skill to run"
         arg_args: "Optional arguments for the skill"
         unknown: "Unknown skill: `{name}`. Start typing for autocomplete suggestions."
@@ -1249,10 +1271,10 @@ platform:
     security:
       unauthorized_slash_alert: "⚠️ Unauthorized Discord slash attempt\nUser: {user_name} ({user_id})\nChannel: {chan_id} (guild {guild_id})\nCommand: {command_text}\nReason: {reason}"
     thread:
-      seed_message: "🧵 Thread created by Haneka: **{name}**"
-      default_name: "Haneka"
-      handoff_seed: "🧵 Haneka handoff: **{name}**"
-      auto_create_failed: "⚠️ Haneka could not create a Discord thread for this message, so the request was not processed. Please retry."
+      seed_message: "🧵 Thread created by Haneka Agent: **{name}**"
+      default_name: "Haneka Agent"
+      handoff_seed: "🧵 Haneka Agent handoff: **{name}**"
+      auto_create_failed: "⚠️ Haneka Agent could not create a Discord thread for this message, so the request was not processed. Please retry."
       auto_create_failed_generic: "The request was not processed. Please retry."
     media:
       upload_too_large: "⚠️ Could not attach `{filename}` — {size_mb} MB exceeds Discord's {limit_mb} MB upload limit for this channel. Compress the file or share a link instead."
@@ -1260,7 +1282,7 @@ platform:
 
   telegram:
     vault_code:
-      body: "Reply to this message with the code. Haneka deletes your reply right away and enters the code into the page; the model never sees it."
+      body: "Reply to this message with the code. Haneka Agent deletes your reply right away and enters the code into the page; the model never sees it."
       delete_failed: "Couldn't delete your reply here. Please delete it yourself."
     # Inline-keyboard labels: keep short (2-per-row layout truncates around ~20 chars on mobile).
     # Every toast (answerCallbackQuery) is cut at 200 chars by the adapter.
@@ -1415,16 +1437,16 @@ platform:
       thinking: "is thinking..."
       still_working: "still working… ({elapsed})"
     task_card:
-      title: "Haneka is working"
+      title: "Haneka Agent is working"
     slash:
       reply_truncated: "\n\n_[Reply truncated: {count} more part(s) exceeded Slack's ephemeral reply limit.]_"
       running: "Running `/{command}`…"
     handoff:
-      seed: ":thread: Haneka handoff — *{name}*"
+      seed: ":thread: Haneka Agent handoff — *{name}*"
 
   matrix:
     handoff:
-      default_name: "Haneka session"
+      default_name: "Haneka Agent session"
     media:
       image_download_failed: "I couldn't download and upload the image to Matrix. The source URL was not shown because it may contain private tokens."
     approval:
@@ -1455,35 +1477,6 @@ platform:
       unauthorized: "Only an authorized Matrix user can use these controls."
       not_requester: "Only the user who requested this action can use these controls."
 
-  feishu:
-    clarify:
-      title: "Haneka needs your input"
-      other: "✏️ Other (type answer)"
-      awaiting_typed: "Awaiting typed response from {user}…"
-    picker:
-      apply_error: "Error applying selection: {error}"
-    approval:
-      # Feishu keeps shorter button words than the shared card (emoji prefixes are added in code).
-      action_session: "Session"
-      action_always: "Always"
-      resolved_once: "Approved once"
-      resolved_session: "Approved for session"
-      resolved_always: "Approved permanently"
-      resolved_deny: "Denied"
-      resolved_fallback: "Resolved"
-      resolved_by_user: "{icon} **{label}** by {user}"
-    update_prompt:
-      title: "☤ Update Needs Your Input"
-      default_hint: "\n\nDefault: `{default}`"
-      answer_yes: "✓ Yes"
-      answer_no: "✗ No"
-      word_yes: "Yes"
-      word_no: "No"
-      answered_title: "{icon} Update prompt answered: {answer}"
-      answered_by: "Answered by **{user}**"
-    media:
-      gif_downgraded: "[GIF downgraded to file]"
-      gif_downgraded_caption: "[GIF downgraded to file]\n{caption}"
 
   google_chat:
     clarify:
@@ -1491,7 +1484,7 @@ platform:
       header: "Question"
       question: "❓ {question}"
     typing:
-      thinking: "Haneka is thinking…"
+      thinking: "Haneka Agent is thinking…"
       interrupted: "(interrupted)"
       no_reply: "(no reply)"
     attachment_fallback:
@@ -1546,24 +1539,9 @@ platform:
     standalone:
       attachments_not_deliverable: "[{count} attachment(s) generated; not deliverable from cron]"
 
-  wecom:
-    media:
-      # Shipped in Chinese before i18n; zh.yaml keeps that original text.
-      kind_image: "Image"
-      kind_video: "Video"
-      kind_voice: "Voice message"
-      file_too_large: "File size {size_mb}MB exceeds WeCom's 20MB limit and cannot be sent. Try compressing the file or reducing its size."
-      voice_format_downgraded: "Voice format {content_type} is not supported (WeCom only accepts AMR); sent as a file instead."
-      size_downgraded: "{label} size {size_mb}MB exceeds the {cap} limit; sent as a file instead."
-
   email:
     image_line: "Image: {url}"
     standalone_subject: "Haneka Agent"
-
-  dingtalk:
-    emotion:
-      thinking: "🤔Thinking"
-      done: "🥳Done"
 
   irc:
     quit_message: "Haneka Agent shutting down"
@@ -1576,6 +1554,11 @@ platform:
     prompt_other: "✏️ Other (type answer)"
     prompt_expired: "⌛ That prompt is no longer waiting for an answer. Send your reply as a normal message."
 slash:
+  folded:
+    goal-add: "Add or manage extra criteria on the active goal"
+    model-runtime: "Toggle codex app-server runtime for OpenAI/Codex models"
+    status-egress: "Show Docker egress proxy status"
+    help-pages: "Browse all commands and skills (paginated)"
   rewind:
     description: "Rewind to an earlier prompt to edit & resend it, or fork from there (Esc Esc)"
   approve:
@@ -1609,7 +1592,7 @@ slash:
     plugin_default_desc: "Run /{name}"
     plugin_command_desc: "Plugin command"
   hermes:
-    description: "Talk to Haneka or run a subcommand"
+    description: "Talk to Haneka Agent or run a subcommand"
   start:
     description: "Acknowledge platform start pings without a reply"
   new:
@@ -1642,16 +1625,10 @@ slash:
     description: "Compress conversation context (add 'here [N]' to keep recent N turns; --preview shows what would happen)"
   rollback:
     description: "List or restore filesystem checkpoints (restores keep your hand-edits; --all overrides)"
-  snapshot:
-    description: "Create or restore state snapshots of Haneka config/state"
-  export:
-    description: "Export a profile (config, skills, theme) to a shareable archive"
-  import:
-    description: "Import a shared profile archive as a new profile"
   stop:
-    description: "Kill all running background processes"
+    description: "Interrupt the running turn and stop this session's background subagents and processes"
   discard:
-    description: "Drop a turn lost when Haneka restarted so this chat's queue runs again"
+    description: "Drop a turn lost when Haneka Agent restarted so this chat's queue runs again"
   pause:
     description: "Pause new work globally (emergency stop); '/pause off' resumes"
   deny:
@@ -1667,9 +1644,7 @@ slash:
   steer:
     description: "Inject a message after the next tool call without interrupting"
   goal:
-    description: "Set a standing goal Haneka works on across turns until achieved"
-  heartbeat:
-    description: "Set a recurring prompt that re-enters this session when idle"
+    description: "Set a standing goal Haneka Agent works on across turns until achieved"
   refine:
     description: "Review this conversation now and save lessons to memory/skills"
   review:
@@ -1680,12 +1655,8 @@ slash:
     description: "Write a markdown implementation plan to .hermes/plans/ without executing anything"
   moa:
     description: "Run one prompt through the default Mixture of Agents preset, then restore your model"
-  subgoal:
-    description: "Add or manage extra criteria on the active goal"
   status:
     description: "Show session, model, token, and context info"
-  egress:
-    description: "Show Docker egress proxy status"
   context:
     description: "Show detailed context window view with usage gauge, category breakdown, compression stats, and throughput"
   whoami:
@@ -1698,22 +1669,16 @@ slash:
     description: "Show current configuration"
   model:
     description: "Switch model (session-scoped; --global to persist)"
-  codex-runtime:
-    description: "Toggle codex app-server runtime for OpenAI/Codex models"
   personality:
     description: "Set a predefined personality"
   statusbar:
     description: "Toggle the context/model status bar"
-  battery:
-    description: "Toggle a color-coded battery indicator in the status bar"
   timestamps:
     description: "Toggle [HH:MM] timestamps on messages and /history"
   diff:
     description: "Show git changes in the working directory"
   verbose:
     description: "Cycle tool progress display: off -> new -> all -> verbose"
-  focus:
-    description: "Toggle focus view — show only your prompt and the final response"
   footer:
     description: "Toggle gateway runtime-metadata footer on final replies"
   yolo:
@@ -1726,14 +1691,12 @@ slash:
     description: "Fast mode — OpenAI Priority Processing / Anthropic Fast Mode (normal/fast/auto/cold/ultrafast)"
   skin:
     description: "Show or change the display skin/theme"
-  indicator:
-    description: "Pick the TUI busy-indicator style"
   voice:
     description: "Toggle voice mode"
   wake:
-    description: "Toggle the 'Hey Haneka' wake word listener"
+    description: "Toggle the 'Hey Haneka Agent' wake word listener"
   busy:
-    description: "Control how messages behave while Haneka is working"
+    description: "Control how messages behave while Haneka Agent is working"
   tools:
     description: "Manage tools: /tools [list|disable|enable] [name...]"
   toolsets:
@@ -1746,8 +1709,6 @@ slash:
     description: "List skill bundles (aliases /<name> for multiple skills)"
   pet:
     description: "Toggle or adopt a petdex mascot (/pet, /pet list, /pet <slug>)"
-  hatch:
-    description: "Generate a new petdex pet from a description"
   learn:
     description: "Learn a reusable skill from anything you describe (dirs, URLs, this chat, notes)"
   init:
@@ -1763,17 +1724,11 @@ slash:
   kanban:
     description: "Multi-profile collaboration board (tasks, links, comments)"
   reload:
-    description: "Reload .env variables into the running session"
-  reload-mcp:
-    description: "Reload MCP servers from config"
-  reload-skills:
-    description: "Re-scan ~/.hermes/skills/ for newly installed or removed skills"
+    description: "Reload .env, MCP servers (mcp) or skills (skills)"
   browser:
     description: "Connect browser tools to your live Chromium-family browser via CDP"
   plugins:
     description: "List installed plugins and their status"
-  commands:
-    description: "Browse all commands and skills (paginated)"
   help:
     description: "Show available commands (/help skills lists skill commands, /help <text> filters)"
   palette:
@@ -1782,16 +1737,14 @@ slash:
     description: "Gracefully restart the gateway after draining active runs"
   usage:
     description: "Show token usage and rate limits; `reset` redeems a banked Codex limit reset"
-  subscription:
-    description: "View your Nous plan and change it in the browser"
   login:
     description: "Sign in with a Nous account (keeps your connectors)"
-  topup:
-    description: "Show your Nous balance and manage billing on the portal"
+  backup:
+    description: "State snapshots and shareable profile archives (snapshot, export, import)"
+  billing:
+    description: "Your Nous balance and plan; `topup` adds credits, `upgrade` changes your plan"
   platforms:
-    description: "Show gateway/messaging platform status"
-  platform:
-    description: "Pause, resume, or list a failing gateway platform"
+    description: "Show messaging platform status; pause or resume a failing platform's reconnects"
   copy:
     description: "Copy the last assistant response to clipboard"
   paste:
@@ -1835,7 +1788,8 @@ cli:
     placeholder_busy_interrupt: "type to redirect this turn · Tab queues it for after"
     placeholder_busy_queue: "type to queue a message for after this turn"
   billing:
-    # shared helpers (/topup + /subscription)
+    subcommand_usage: "Usage: /billing [topup|upgrade]"
+    # shared helpers (/billing topup + /billing upgrade)
     load_failed: "{label}: {error}"
     load_failed_label: "Couldn't load billing"
     not_logged_in: "Not logged into Nous Portal."
@@ -1869,9 +1823,9 @@ cli:
     # /usage balance block
     renews_suffix: " · renews {date}"
     plan_line: "Plan: {plan}{renews}"
-    free_models_only_hint: "> Free · free models only. Run /subscription to reach paid models."
-    low_balance_usage: "! Low balance · {amount} left. Run /topup or /subscription."
-    usage_cta: "Run /subscription to change plan · /topup to add to your balance"
+    free_models_only_hint: "> Free · free models only. Run /billing upgrade to reach paid models."
+    low_balance_usage: "! Low balance · {amount} left. Run /billing topup or /billing upgrade."
+    usage_cta: "Run /billing upgrade to change plan · /billing topup to add to your balance"
     # shared modal rows
     choice_cancel: "Cancel"
     choice_back: "Back"
@@ -1881,7 +1835,7 @@ cli:
     desc_do_not_charge: "do not charge"
     choice_manage_on_portal: "Manage on portal"
     desc_open_billing_page: "open the billing page in your browser"
-    # /topup overview (screen 1)
+    # /billing topup overview (screen 1)
     topup_header: "Top up · balance {balance}"
     topup_title: "Top up your balance"
     auto_reload_on_line: "Auto-reload: on — below {threshold} → reload to {reload_to}"
@@ -1905,17 +1859,17 @@ cli:
     keep_going_choice: "Keep going on credits"
     keep_going_desc: "use your credits when included usage runs out"
     keep_going_on_line: "Keep going on credits: on (uses your credits when included usage runs out)"
-    keep_going_off_line: "Keep going on credits: off (Haneka waits for the reset)"
+    keep_going_off_line: "Keep going on credits: off (Haneka Agent waits for the reset)"
     keep_going_confirm_title: "Keep going on credits?"
-    keep_going_confirm_body: "Use your credits when included usage runs out. Off: Haneka waits for the reset."
+    keep_going_confirm_body: "Use your credits when included usage runs out. Off: Haneka Agent waits for the reset."
     keep_going_turn_on: "Turn on"
-    keep_going_keep_off_desc: "keep it off: Haneka waits for the reset"
+    keep_going_keep_off_desc: "keep it off: Haneka Agent waits for the reset"
     keep_going_is_on_title: "Keep going on credits is on"
     keep_going_turn_off: "Turn it off"
-    keep_going_turn_off_desc: "Haneka waits for the reset"
+    keep_going_turn_off_desc: "Haneka Agent waits for the reset"
     keep_going_leave_on: "Leave it on"
     keep_going_turned_on: "✅ Keep going on credits: on. Uses your credits when included usage runs out."
-    keep_going_turned_off: "✅ Keep going on credits: off. Haneka waits for the reset."
+    keep_going_turned_off: "✅ Keep going on credits: off. Haneka Agent waits for the reset."
     cancelled: "Cancelled."
     cancelled_yellow: "🟡 Cancelled."
     cancelled_no_funds: "Cancelled. No funds added."
@@ -1948,7 +1902,7 @@ cli:
     confirm_purchase: "Confirm purchase"
     total_line: "Total: {amount}"
     portal_card_will_be_charged: "Your card saved on the portal will be charged."
-    consent_charge: "By confirming, you allow HongYun Lab（红云实验室） to charge your card."
+    consent_charge: "By confirming, you allow Nous Research to charge your card."
     choice_pay_now: "Pay {amount} now"
     desc_submit_charge: "submit the charge"
     desc_manage_card_billing: "manage your card / billing in the browser"
@@ -1976,17 +1930,17 @@ cli:
     monthly_cap_reached: "🔴 Monthly spend cap reached."
     try_again_in_min: " (try again in ~{minutes} min)"
     too_many_charges: "🟡 Too many charges right now{mins}. This isn't a payment failure."
-    remote_spending_needs_approval: "🔴 Remote Spending needs approval — run /topup to allow it, then retry."
+    remote_spending_needs_approval: "🔴 Remote Spending needs approval — run /billing topup to allow it, then retry."
     # step-up (Remote Spending) during a charge
     your_topup: "your top-up"
     charge_stepup_explain: "To charge from this terminal, allow Remote Spending once. It opens your browser to authorize, then {amount} picks up right here."
     charge_stepup_noninteractive: "Run `hermes portal` and allow Remote Spending, then retry."
-    charge_stepup_declined: "No charge made. Run /topup when you want to allow Remote Spending."
+    charge_stepup_declined: "No charge made. Run /billing topup when you want to allow Remote Spending."
     charge_stepup_not_granted: "Couldn't allow Remote Spending — an org admin or owner has to approve it. Your card was not charged."
-    allowed_but_org_off: "Remote Spending is allowed for this terminal, but it's still off for this org. A billing admin can turn it on from the portal's Haneka Agent page, then run /topup again."
+    allowed_but_org_off: "Remote Spending is allowed for this terminal, but it's still off for this org. A billing admin can turn it on from the portal's Haneka Agent page, then run /billing topup again."
     allowed_no_card: "Remote Spending allowed — but there's no card on file yet."
     topup_on_portal_to_continue: "Top up and manage billing on the portal to continue."
-    allowed_run_topup: "Remote Spending allowed. Run /topup to continue."
+    allowed_run_topup: "Remote Spending allowed. Run /billing topup to continue."
     choice_resume_topup: "Resume {amount} top-up"
     desc_resume_topup: "finish the held purchase"
     resume_topup_title: "Resume your top-up"
@@ -2012,7 +1966,7 @@ cli:
     threshold_label: "When balance falls below"
     reload_to_label: "Reload balance to"
     reload_must_exceed_threshold: "🔴 Reload-to amount must be greater than the threshold."
-    auto_reload_consent: "By confirming, you authorize HongYun Lab（红云实验室） to charge {card} whenever your balance reaches {threshold}. Turn off any time here or on the portal."
+    auto_reload_consent: "By confirming, you authorize Nous Research to charge {card} whenever your balance reaches {threshold}. Turn off any time here or on the portal."
     turn_on_auto_reload_question: "Turn on auto-reload?"
     auto_reload_enabled: "✅ Auto-reload on: below {threshold} → reload to {reload_to}."
     auto_reload_disabled: "✅ Auto-reload turned off."
@@ -2027,7 +1981,7 @@ cli:
     load_failed_label: "Could not load subscription"
     team_header: "Team subscription"
     a_team_org: "a team org"
-    team_connected: "This terminal is connected to {org}. Teams run on a shared balance · use /topup to add funds."
+    team_connected: "This terminal is connected to {org}. Teams run on a shared balance · use /billing topup to add funds."
     personal_note: "Personal subscriptions live on your personal account."
     # overview status line
     your_plan: "your plan"
@@ -2049,7 +2003,7 @@ cli:
     low_balance: "! Low balance · {amount} left. Top up or upgrade before a mid-run cutoff."
     plan_changes_need_admin: "Plan changes need an org admin/owner."
     manage_url_line: "Manage your subscription: {url}"
-    open_then_rerun: "Open it in your browser, then re-run /subscription."
+    open_then_rerun: "Open it in your browser, then re-run /billing upgrade."
     # free catalog
     start_subscription: "Start a subscription"
     choose_plan: "Choose a plan"
@@ -2059,7 +2013,7 @@ cli:
     cancelled_no_plan_started: "🟡 Cancelled. No plan started."
     opening_portal_to_start: "Opening the portal to start {plan}…"
     open_url_to_start: "Open this URL to start {plan}: {url}"
-    finish_in_browser: "Finish in your browser, then re-run /subscription."
+    finish_in_browser: "Finish in your browser, then re-run /billing upgrade."
     # portal hand-off
     manage_your_subscription: "Manage your subscription"
     desc_open_subscription_page: "open the subscription page in your browser"
@@ -2121,14 +2075,14 @@ cli:
     pending_scheduled: "Scheduled — your plan doesn't change today. You keep it until the end of the billing period, then it switches."
     pending_cancel_scheduled: "Scheduled — your plan stays active until the end of the billing period, then it cancels. Nothing changes today."
     pending_resumed: "Undone — you stay on your current plan."
-    rerun_to_review: "Re-run /subscription anytime to review it."
+    rerun_to_review: "Re-run /billing upgrade anytime to review it."
     stepup_explain: "To change your plan from the terminal, allow Remote Spending once. It opens your browser to authorize, then your change picks up right here."
-    stepup_noninteractive: "Run `hermes portal` and allow Remote Spending, then re-run /subscription."
+    stepup_noninteractive: "Run `hermes portal` and allow Remote Spending, then re-run /billing upgrade."
     stepup_declined: "No change made. Allow Remote Spending when you're ready."
     stepup_not_granted: "Couldn't allow Remote Spending — an org admin or owner has to approve it for this org."
     remote_spending_not_allowed_yet: "🟡 Remote Spending isn't allowed yet. Allow it, then retry."
     upgrade_ambiguous: "🟡 Couldn't confirm the upgrade — your card may or may not have been charged."
-    rerun_to_check_plan: "Re-run /subscription to check your plan before trying again."
+    rerun_to_check_plan: "Re-run /billing upgrade to check your plan before trying again."
 
   model:
     # /model switch summary (labels shared with the gateway live under gateway.model.*)
@@ -2155,7 +2109,7 @@ cli:
     reset_none: "Already on the configured default ({model}) — nothing to reset."
     reset_no_default: "No model.default in config.yaml — nothing to reset to."
     choice_switch_anyway: "Switch anyway"
-    desc_switch_anyway: "Use this model for the current Haneka session."
+    desc_switch_anyway: "Use this model for the current Haneka Agent session."
     choice_cancel: "Cancel"
     desc_keep_current_model: "Keep the current model."
     confirm_choice_prompt: "Choice [1/2]: "
@@ -2320,7 +2274,7 @@ cli:
     err_termux_app_missing: "Termux:API command package detected, but the Android app is missing.\nInstall/update the Termux:API Android app, then retry /voice on."
     err_mic_access: "Voice mode needs microphone access.\nRun pkg install termux-api and install the Termux:API Android app, then retry /voice on."
     err_audio_capture: "Voice mode requires audio capture."
-    err_stt_provider: "Voice mode requires an STT provider for transcription.\nRun hermes tools and configure Speech-to-Text, then restart Haneka."
+    err_stt_provider: "Voice mode requires an STT provider for transcription.\nRun hermes tools and configure Speech-to-Text, then restart Haneka Agent."
     silence_autostop: "Silence detected, auto-stopping..."
     hint_continuous: "auto-stops on silence | {shortcut} to stop & exit continuous"
     hint_termux: "Termux:API capture | {shortcut} to stop"
@@ -2374,7 +2328,7 @@ cli:
     label_surface: "  Surface:     {surface}"
     label_new_session: "  New session: {value}"
     mic_silent_warning: "⚠ Microphone delivers only silence — the listener can't hear anything."
-    mic_silent_macos_hint: "On macOS: System Settings > Privacy & Security > Microphone — allow your terminal/Haneka, then /wake off + /wake on."
+    mic_silent_macos_hint: "On macOS: System Settings > Privacy & Security > Microphone — allow your terminal/Hermes, then /wake off + /wake on."
     wake_enable_hint: "Enable with /wake on"
     enable_first_hint: "Enable voice mode first: /voice on"
     tts_no_provider: "Warning: No TTS provider available. Install edge-tts or set API keys."
@@ -2474,7 +2428,7 @@ cli:
     failed: "Connection failed"
     authorized_no_tools: "Authorized. Tools unavailable."
     connected: "Connected"
-    named_account: "Haneka named this {name} account {alias}. Rename it anytime."
+    named_account: "Haneka Agent named this {name} account {alias}. Rename it anytime."
     waiting: "Waiting…"
   editor:
     only_interactive: "External editor is only available inside the interactive CLI."
@@ -2509,7 +2463,7 @@ cli:
   secret:
     bell_sudo: "sudo password"
     sudo_timeout: "⏱ Timeout — continuing without sudo"
-    sudo_received: "✓ Password received (cached for session)"
+    sudo_received: "✓ Password received (kept in memory, passed to sudo for this session, not to the model; command output still goes to the model)"
     sudo_skipped: "⏭ Skipped"
     bell_unlock: "unlock {name}"
     stays_locked: "⏭ {name} stays locked"
@@ -2592,6 +2546,9 @@ cli:
     invalid_count: "(._.) Invalid count {value} — use /undo or /undo N."
     removes_last_exchange: "This removes the last user/assistant exchange from history."
     removes_last_turns: "This removes the last {count} user turns from history."
+  viewer_turn:
+    continued_on: "── continued on {surface} ──"
+    continued_elsewhere: "── continued elsewhere ──"
   resume:
     tool_calls_one: "[{count} tool call: {names}]"
     tool_calls_other: "[{count} tool calls: {names}]"
@@ -2657,7 +2614,7 @@ cli:
     delivering_leftover_steer: "⏩ Delivering leftover /steer as next turn: '{preview}'"
     reasoning_label: "Reasoning"
     reasoning_more_lines: "... ({count} more lines — /reasoning full to show)"
-    billing_cta_nous: "Run [bold]/topup[/] to add credits, or [bold]/subscription[/] to change plan."
+    billing_cta_nous: "Run [bold]/billing topup[/] to add credits, or [bold]/billing upgrade[/] to change plan."
     billing_cta_provider: "Add credits with {provider}"
     your_provider: "your provider"
     billing_cta_switch: "Or switch providers with [bold]/model <model> --provider <provider>[/]."
@@ -2682,7 +2639,7 @@ cli:
     yolo_bypass_suffix: " (YOLO bypass active)"
     ctx_left_prefix: "{percent}% left · "
     ctx_tokens_used: "{left}{used} / {max} tokens used"
-    status_title: "Haneka CLI Status"
+    status_title: "Haneka Agent CLI Status"
     label_reasoning: "Reasoning"
     label_approvals: "Approvals"
     label_context: "Context"
@@ -2751,7 +2708,7 @@ cli:
     battery_none_nothing_shown: "no battery detected, so nothing will show here"
     battery_currently: " — currently {reading}"
     battery_state: "Battery indicator {state}{detail}"
-    battery_usage: "Usage: /battery [on|off|status]"
+    battery_usage: "Usage: /statusbar battery [on|off|status]"
     battery_on: "Battery indicator on{detail}"
     battery_off: "Battery indicator off"
     latency_label: "{value}s"
@@ -2769,6 +2726,8 @@ cli:
     ctx_fallback: " fallback"
     ctx_unknown: "ctx --"
     yolo_badge: "⚠ YOLO"
+    cache_live: "● live"
+    cache_cold: "○ cold"
     stash_header_one: "📌 Stash ({count} item)"
     stash_header_other: "📌 Stash ({count} items)"
     stash_footer: "↑↓ Enter=restore  D=delete  Esc"
@@ -2826,9 +2785,9 @@ cli:
       short_queue: "queues for next turn"
       short_steer: "steers into current run (after next tool call)"
       short_interrupt: "redirects current run immediately"
-      long_queue: "Enter will queue follow-up input while Haneka is busy."
+      long_queue: "Enter will queue follow-up input while Haneka Agent is busy."
       long_steer: "Enter will steer your message into the current run (after the next tool call)."
-      long_interrupt: "Enter will redirect the current run while Haneka is busy; /stop still cancels it."
+      long_interrupt: "Enter will redirect the current run while Haneka Agent is busy; /stop still cancels it."
       usage: "Usage: /busy [queue|steer|interrupt|status]"
       status: "Busy input mode: {mode}"
       enter_while_busy: "Enter while busy: {behavior}"
@@ -2854,7 +2813,7 @@ cli:
       valid_scope: "Scope:        session-scoped by default, --global to persist"
       effort_set: "✓ Reasoning effort set to '{effort}' {scope}"
     indicator:
-      usage: "Usage: /indicator [{styles}]"
+      usage: "Usage: /statusbar indicator [{styles}]"
       status: "Busy-indicator style: {style}"
       unknown_style: "(._.) Unknown indicator style: {arg}"
       label: "Busy-indicator style"
@@ -2874,7 +2833,7 @@ cli:
       progress_save: "┊ saving…"
       progress_drawing: "┊ drawing {state}…"
       describe_prompt: "(o_o) Describe your pet: "
-      usage: "(o_o) Usage: /hatch <description>  (e.g. /hatch a tiny cyber fox)"
+      usage: "(o_o) Usage: /pet hatch <description>  (e.g. /pet hatch a tiny cyber fox)"
       default_name: "Pet"
       designing: "(o_o) Designing '{concept}'… (a minute of image-model calls)"
       base_failed: "(x_x) Couldn't generate a base look: {error}"
@@ -2900,7 +2859,7 @@ cli:
       stat_hint: "run /diff --stat for a summary"
       stat_hint_session: "run /diff session --stat for a summary"
       not_enabled: "Checkpoints are not enabled, so there's no session baseline.\nEnable with: hermes --checkpoints\nOr in config.yaml: checkpoints: { enabled: true }\n(Plain /diff still works — it uses git directly.)"
-      no_session_changes: "No changes — Haneka hasn't edited any files here yet."
+      no_session_changes: "No changes — Haneka Agent hasn't edited any files here yet."
     rollback:
       not_enabled: "Checkpoints are not enabled.\nEnable with: hermes --checkpoints\nOr in config.yaml: checkpoints: { enabled: true }"
       none_here_showing_all: "No checkpoints for {cwd} — showing all directories."
@@ -2914,9 +2873,9 @@ cli:
       chat_turn_undone: "Chat turn undone to match restored file state."
     snapshot:
       unknown_subcommand: "Unknown subcommand: {subcommand}"
-      usage: "Usage: /snapshot [list|create [label]|restore <id>|prune [N]]"
+      usage: "Usage: /backup snapshot [list|create [label]|restore <id>|prune [N]]"
       none_yet: "No state snapshots yet."
-      create_hint: "Create one: /snapshot create [label]"
+      create_hint: "Create one: /backup snapshot create [label]"
       list_header: "State snapshots ({dir}/state-snapshots/):"
       col_num: "#"
       col_id: "ID"
@@ -2925,21 +2884,21 @@ cli:
       col_label: "Label"
       created: "Snapshot created: {snapshot_id}"
       nothing_to_snapshot: "No state files found to snapshot."
-      usage_restore: "Usage: /snapshot restore <snapshot-id>"
+      usage_restore: "Usage: /backup snapshot restore <snapshot-id>"
       most_recent: "Most recent: {snapshot_id}"
       invalid_number: "Invalid snapshot number. Use 1-{max}."
       restored: "Restored state from: {snapshot_id}"
       restart_recommended: "Restart recommended for gateway/dashboard processes to pick up state.db changes."
       not_found: "Snapshot not found: {snapshot_id}"
       restore_incomplete: "Snapshot {snapshot_id} was not fully restored; some files were refused (see logs)"
-      usage_prune: "Usage: /snapshot prune [keep-count]"
+      usage_prune: "Usage: /backup snapshot prune [keep-count]"
       pruned: "Pruned {deleted} old snapshot(s) (keeping {keep})."
     export:
-      usage: "Usage: /export [profile] [-o output.tar.gz]"
+      usage: "Usage: /backup export [profile] [-o output.tar.gz]"
       exported: "✓ Exported '{name}' to {path}"
-      share_hint: "Share it: the other user runs /import or `hermes profile import <archive>`."
+      share_hint: "Share it: the other user runs /backup import or `hermes profile import <archive>`."
     import:
-      usage: "Usage: /import <archive.tar.gz> [--name <name>]"
+      usage: "Usage: /backup import <archive.tar.gz> [--name <name>]"
       imported: "✓ Imported profile '{name}' at {path}"
       wrapper_created: "Wrapper created: {path}"
       use_it: "Use it: hermes -p {name}"
@@ -3025,7 +2984,7 @@ cli:
       resumed_other: "↻ Resumed session {session_id}{title} ({count} user messages, {total} total)"
       resumed_empty: "↻ Resumed session {session_id}{title} — no messages, starting fresh."
       not_found: "Session not found: {target}"
-      not_found_hint: "Use /sessions or `hermes sessions list` to see available sessions."
+      not_found_hint: "Use /resume or `hermes sessions list` to see available sessions."
       compressed_redirect: "Session {session_id} was compressed into {resolved_id}; resuming the descendant with your transcript."
     sessions:
       none_yet: "(._.) No previous sessions yet."
@@ -3202,20 +3161,6 @@ cli:
       remote_gateway: "/browser connect and /browser disconnect manage a Chromium-family browser on the gateway host — only available when connected to a local gateway."
       checking: "Checking Chromium-family browser remote debugging at {url}..."
       status_gateway_default: "🌐 Browser: the gateway's default browser backend (no live CDP connection)"
-    heartbeat:
-      label: "Heartbeats"
-      paused: "⏸ Heartbeat paused: {prompt}"
-      none_set: "No heartbeat set."
-      none_to_resume: "No heartbeat to resume."
-      resumed: "▶ Heartbeat resumed (every {interval}): {prompt}"
-      cleared: "✓ Heartbeat cleared."
-      usage: "Usage: /heartbeat every <interval> <prompt>   (e.g. /heartbeat every 10m Check CI)"
-      usage_also: "Also: /heartbeat status | pause | resume | clear"
-      interval_too_small: "Interval too small — minimum is {min_seconds}s."
-      prompt_required: "Usage: /heartbeat every <interval> <prompt> — the prompt is required."
-      invalid_label: "Invalid heartbeat"
-      set: "♥ Heartbeat set (every {interval}): {prompt}"
-      set_note: "Fires as a normal turn whenever the session is idle and the interval has elapsed. /heartbeat pause | resume | clear to manage; lives only while this Haneka process runs — use `hermes cron` for durable schedules."
     refine:
       nothing_yet: "Nothing to refine yet — send a message first."
       empty: "Nothing to refine yet — the conversation is empty."
@@ -3234,8 +3179,8 @@ cli:
       goal_defers_note: "Note: an active /goal is driving this session — loop wakeups defer until the goal finishes, pauses, or parks."
     subgoal:
       no_goal: "No active goal. Set one with /goal <text>."
-      usage_remove: "Usage: /subgoal remove <n>"
-      remove_needs_int: "/subgoal remove: <n> must be an integer (1-based index)."
+      usage_remove: "Usage: /goal remove <n>"
+      remove_needs_int: "/goal remove: <n> must be an integer (1-based index)."
       removed: "✓ Removed subgoal {index}: {text}"
       cleared_one: "✓ Cleared {count} subgoal."
       cleared_other: "✓ Cleared {count} subgoals."
@@ -3258,7 +3203,7 @@ cli:
       editor_failed: "(>_<) Could not open editor: {error}"
       empty: "(._.) Empty prompt — nothing sent."
     focus:
-      usage: "Usage: /focus [on|off|status]"
+      usage: "Usage: /verbose focus [on|off|status]"
     toggle:
       save_failed: "Failed to save {setting} setting to config.yaml"
     footer:
@@ -3289,12 +3234,12 @@ cli:
   tip_line: "✦ Tip: {tip}"
   banner:
     context_too_low: "⚠️  Context length is only {tokens} tokens — this is likely too low for agent use with tools."
-    context_minimum: "Haneka needs at least {tokens} tokens. Tool schemas + system prompt use a large fixed prefix."
+    context_minimum: "Haneka Agent needs at least {tokens} tokens. Tool schemas + system prompt use a large fixed prefix."
     fix_ollama: "Ollama fix: OLLAMA_CONTEXT_LENGTH={tokens} ollama serve"
     fix_lm_studio: "LM Studio fix: Set context length in model settings → reload model"
     fix_local_server: "Fix: start your server with at least {tokens_k}K context (llama.cpp: -c {tokens}), or set model.ollama_num_ctx in config.yaml to the window it really serves"
     fix_config: "Fix: Set model.context_length in config.yaml, or increase your server's context setting"
-    hermes_models_not_agentic: "⚠  HongYun Lab（红云实验室） Haneka 3 & 4 models are NOT agentic and are not designed for use with Haneka Agent."
+    hermes_models_not_agentic: "⚠  Nous Research Hermes 3 & 4 models are NOT agentic and are not designed for use with Hermes Agent."
     hermes_models_lack_tools: "They lack tool-calling capabilities required for agent workflows. Consider using an agentic model (Claude, GPT, Gemini, DeepSeek, etc.)."
     hermes_models_switch_hint: "Switch with: /model sonnet  or  /model gpt5"
     project_skills_loaded: "◆ {count} project skill(s) loaded from this repo"
@@ -3305,6 +3250,7 @@ cli:
     type_help: "Type /help for the full list."
     ambiguous: "Ambiguous command: {command}"
     did_you_mean_many: "Did you mean: {candidates}?"
+    messaging_only: "{command} runs in messaging chats (Telegram, Discord, Slack, …), not in the CLI — nothing was sent."
   config:
     title: "(^_^) Configuration"
     loaded: "(loaded)"
@@ -3349,9 +3295,9 @@ cli:
     the_provider: "the provider"
     the_current_model: "the current model"
     with_details: "{lead}\nDetails: {details}"
-    agent_init_failed: "Haneka couldn't start the model connection: {error}. Your message was not sent. Run `hermes doctor` to check the setup, or /model to pick a different provider."
+    agent_init_failed: "Haneka Agent couldn't start the model connection: {error}. Your message was not sent. Run `hermes doctor` to check the setup, or /model to pick a different provider."
   gateway:
-    starting: "Starting Haneka Gateway (messaging platforms)..."
+    starting: "Starting Haneka Agent Gateway (messaging platforms)..."
   gateway_status:
     header: "(✿◠‿◠) Gateway Status"
     platform_config_header: "Messaging Platform Configuration:"
@@ -3396,7 +3342,7 @@ cli:
   mcp_watch:
     changed_reload_skipped: "🔄 MCP server config changed — reload skipped (auto-reload disabled)."
     not_applied_run: "New settings are NOT applied yet. To apply them now, run:"
-    cache_note: "⚠️  Note: /reload-mcp rebuilds the tool set and invalidates the provider prompt cache (next message re-sends full input tokens)."
+    cache_note: "⚠️  Note: /reload mcp rebuilds the tool set and invalidates the provider prompt cache (next message re-sends full input tokens)."
     changed_reloading: "🔄 MCP server config changed — reloading connections..."
   plugin:
     command_error: "Plugin command error: {error}"
@@ -3408,7 +3354,7 @@ cli:
     timed_out: "Quick command timed out (30s)"
     error: "Quick command error: {error}"
   reload_mcp:
-    title: "⚠️  /reload-mcp — Prompt cache invalidation warning"
+    title: "⚠️  /reload mcp — Prompt cache invalidation warning"
     detail: "Reloading MCP servers rebuilds the tool set for this session and\ninvalidates the provider prompt cache. The next message will\nre-send full input tokens (can be expensive on long-context or\nhigh-reasoning models)."
     choice_once: "Approve Once"
     choice_once_hint: "reload now"
@@ -3417,7 +3363,7 @@ cli:
     choice_cancel: "Cancel"
     choice_cancel_hint: "leave MCP tools unchanged"
     unchanged: "MCP tools unchanged."
-    always_msg: "🔒 Future /reload-mcp calls will run without confirmation."
+    always_msg: "🔒 Future /reload mcp calls will run without confirmation."
     once_verb: "reloading"
     reloading: "🔄 Reloading MCP servers..."
     reconnected: "♻️  Reconnected: {names}"
@@ -3431,9 +3377,9 @@ cli:
     added_header: "➕ Added Skills:"
     removed_header: "➖ Removed Skills:"
   gateway_restart:
-    waiting: "Haneka is restarting to finish an update or restart; waiting for it to come back…"
-    timed_out: "Haneka did not come back from its restart in time. Check `hermes gateway status`, then start `hermes` again."
-    stopped: "Stopped waiting for Haneka to restart; nothing was started."
+    waiting: "Haneka Agent is restarting to finish an update or restart; waiting for it to come back…"
+    timed_out: "Haneka Agent did not come back from its restart in time. Check `hermes gateway status`, then start `hermes` again."
+    stopped: "Stopped waiting for Haneka Agent to restart; nothing was started."
   session_store:
     unavailable_rich: "[bold yellow]⚠ Session store unavailable[/bold yellow] — this conversation will [bold]NOT be saved[/bold] and cannot be resumed later. Searching past sessions is also disabled.\n  Reason: {reason}.\n  {action}\n  [dim]Details: {details}[/dim]"
     unavailable_plain: "WARNING: Session store unavailable — this conversation will NOT be saved and cannot be resumed later. Reason: {reason}. {action}"
@@ -3478,6 +3424,7 @@ cli:
     label_current_context: "Current context:"
     label_messages: "Messages:"
     label_compressions: "Compressions:"
+    label_prompt_cache: "Prompt cache:"
   verbose:
     label_off: "Tool progress: OFF"
     detail_off: "silent mode, just the final response."
@@ -3487,6 +3434,7 @@ cli:
     detail_all: "show every tool call."
     label_verbose: "Tool progress: VERBOSE"
     detail_verbose: "full args, results, and think blocks."
+    usage: "Usage: /verbose [off|new|all|verbose] · /verbose focus [on|off|status]"
   whoami:
     you_label: "You:"
     you_value: "cli (local terminal)"
@@ -3694,15 +3642,15 @@ explainer:
   persistence:
     compression: "the turn was stopped because another process was compressing this session. Your message should already be saved — please send it again after compression completes."
     compression_closed: "the turn was stopped because this session was rotated by context compression and its live continuation could not be adopted. The storage itself is healthy — refresh the client (or start a new turn) so it picks up the new session id, then send your message again."
-    turn_lease: "the turn was stopped because another Haneka process took over this session. Your reply was not saved — wait for the other process to finish, then send your message again."
-    session_row_missing: "this session was deleted from storage while the chat was still open, and Haneka could not recreate it, so this message was not saved. Send your message again; if it keeps failing, run `hermes {profile_arg}doctor`."
-    locked: "the turn was stopped because session storage was busy (another Haneka process was writing to the state database). Your message should already be saved — please send it again in a moment."
-    replaced: "the session database file was replaced while Haneka was running, so this message was not saved (a copy is kept in {home}/sessions/). Stop Haneka (`hermes {profile_arg}gateway stop`), run `hermes {profile_arg}doctor` — not `hermes {profile_arg}doctor --fix`, which would repair the wrong file in place — then start it again and send your message once more. Advanced recovery steps are in the log."
-    deleted_wal: "another Haneka process still holds an old copy of the session database's write-ahead log, so Haneka stopped writing to keep the file safe and this message was not saved (a copy is kept in {home}/sessions/). Nothing is lost. Quit every Haneka process on this profile (Desktop app, `hermes {profile_arg}gateway stop`, dashboard, cron), run `hermes {profile_arg}doctor` — it names any process still holding the log — then start Haneka again and send your message once more. Do not run `doctor --fix` or delete any state.db files while they run. Guide: {recovery_docs}"
+    turn_lease: "the turn was stopped because another Haneka Agent process took over this session. Your reply was not saved — wait for the other process to finish, then send your message again."
+    session_row_missing: "this session was deleted from storage while the chat was still open, and Haneka Agent could not recreate it, so this message was not saved. Send your message again; if it keeps failing, run `hermes {profile_arg}doctor`."
+    locked: "the turn was stopped because session storage was busy (another Haneka Agent process was writing to the state database). Your message should already be saved — please send it again in a moment."
+    replaced: "the session database file was replaced while Haneka Agent was running, so this message was not saved (a copy is kept in {home}/sessions/). Stop Haneka Agent (`hermes {profile_arg}gateway stop`), run `hermes {profile_arg}doctor` — not `hermes {profile_arg}doctor --fix`, which would repair the wrong file in place — then start it again and send your message once more. Advanced recovery steps are in the log."
+    deleted_wal: "another Haneka Agent process still holds an old copy of the session database's write-ahead log, so Haneka Agent stopped writing to keep the file safe and this message was not saved (a copy is kept in {home}/sessions/). Nothing is lost. Quit every Haneka Agent process on this profile (Desktop app, `hermes {profile_arg}gateway stop`, dashboard, cron), run `hermes {profile_arg}doctor` — it names any process still holding the log — then start Haneka Agent again and send your message once more. Do not run `doctor --fix` or delete any state.db files while they run. Guide: {recovery_docs}"
     corrupt: "the turn was stopped because the state database reported structural corruption (the transcript would have been lost on restart). Freeing disk space will not help. Recovery options:\n1. Run `hermes {profile_arg}doctor --fix`\n2. Stop the gateway, then recover with:\n   hermes {profile_arg}sessions recover --source {db_path} --inspect-only\n   (if it reports recoverable) hermes {profile_arg}sessions recover --source {db_path} --output recovered-state.db\n   — recovery snapshots the damaged file first; do NOT run `sqlite3 ... \".recover\"` against the live state.db, a vulnerable sqlite3 CLI can corrupt it further\n3. Restore from a backup in {backups_dir}/\nThen send your message again."
-    fts_index: "the turn was stopped because the session search index (FTS5) is corrupt and could not be detached, so this message was not saved. The message store itself is not damaged: do not run recovery tools or restore a backup. Run `hermes {profile_arg}doctor --fix` (or restart Haneka, which repairs the index on open), then send your message again."
-    disk: "Haneka couldn't save this conversation to disk, so it stopped rather than lose your messages. The disk is probably full: free some space (or fix the permissions on {home}/state.db), then send your message again."
-    default: "Haneka couldn't save this conversation, so it stopped rather than lose your messages. Possible causes: the drive is out of room, or another Haneka process is holding the database. Close other Haneka windows, run `hermes {profile_arg}doctor` to check storage, then send your message again."
+    fts_index: "the turn was stopped because the session search index (FTS5) is corrupt and could not be detached, so this message was not saved. The message store itself is not damaged: do not run recovery tools or restore a backup. Run `hermes {profile_arg}doctor --fix` (or restart Haneka Agent, which repairs the index on open), then send your message again."
+    disk: "Haneka Agent couldn't save this conversation to disk, so it stopped rather than lose your messages. The disk is probably full: free some space (or fix the permissions on {home}/state.db), then send your message again."
+    default: "Haneka Agent couldn't save this conversation, so it stopped rather than lose your messages. Possible causes: the drive is out of room, or another Haneka Agent process is holding the database. Close other Haneka Agent windows, run `hermes {profile_arg}doctor` to check storage, then send your message again."
   file_mutation:
     header: "⚠️ File-mutation verifier: {count} file edit(s) FAILED this turn despite any wording above that may suggest otherwise. Run `git status` or `read_file` to confirm what actually landed."
     entry: "  • `{path}` — [{tool}] {preview}"
@@ -3738,7 +3686,7 @@ tips:
   t022: "/browser connect attaches browser tools to your running Chromium-family browser via CDP."
   t023: "/plugins lists installed plugins and their status."
   t024: "/cron manages scheduled tasks — set up recurring prompts with delivery to any platform."
-  t025: "/reload-mcp hot-reloads MCP server configuration without restarting."
+  t025: "/reload mcp hot-reloads MCP server configuration without restarting."
   t026: "/usage shows token usage, cost breakdown, and session duration."
   t027: "/insights shows usage analytics for the last 30 days."
   t028: "/paste checks your clipboard for an image and attaches it to your next message."
@@ -3756,7 +3704,7 @@ tips:
   t040: "Combine multiple references: \"Review @file:main.py and @file:test.py for consistency.\""
   t041: "Alt+Enter inserts a newline for multi-line input. (Windows Terminal intercepts Alt+Enter — use Ctrl+Enter instead.)"
   t042: "Ctrl+C interrupts the agent. Double-press within 2 seconds to force exit."
-  t043: "Ctrl+Z suspends Haneka to the background — run fg in your shell to resume."
+  t043: "Ctrl+Z suspends Haneka Agent to the background — run fg in your shell to resume."
   t044: "Tab accepts auto-suggestion ghost text or autocompletes slash commands."
   t045: "Type a new message while the agent is working to interrupt and redirect it."
   t046: "Alt+V pastes an image from your clipboard into the conversation."
@@ -3785,15 +3733,15 @@ tips:
   t069: "hermes skills tap add myorg/skills-repo adds a custom GitHub skill source."
   t070: "hermes skills snapshot export setup.json exports your skill configuration for backup or sharing."
   t071: "hermes mcp add github --command npx adds MCP servers from the command line."
-  t072: "hermes mcp-serve runs Haneka itself as an MCP server for other agents."
+  t072: "hermes mcp-serve runs Haneka Agent itself as an MCP server for other agents."
   t073: "hermes auth add lets you add multiple API keys for credential pool rotation."
   t074: "hermes completion bash >> ~/.bashrc enables tab completion for all commands and profiles."
   t075: "hermes logs -f follows agent.log in real time. --level WARNING --since 1h filters output."
-  t076: "hermes backup creates a zip backup of your entire Haneka home directory."
+  t076: "hermes backup creates a zip backup of your entire Haneka Agent home directory."
   t077: "hermes profile create coder creates an isolated profile that becomes its own command."
   t078: "hermes profile create work --clone copies your current config and keys to a new profile."
   t079: "hermes update syncs new bundled skills to ALL profiles automatically."
-  t080: "hermes gateway install sets up Haneka as a system service (systemd/launchd)."
+  t080: "hermes gateway install sets up Haneka Agent as a system service (systemd/launchd)."
   t081: "hermes memory setup lets you configure an external memory provider (Honcho, Mem0, etc.)."
   t082: "hermes webhook subscribe creates event-driven webhook routes with HMAC validation."
   t083: "Save money: hermes tools disables unused tools, hermes skills config trims skills down."
@@ -3820,7 +3768,7 @@ tips:
   t104: "Quick commands in config.yaml run shell commands instantly with zero token usage."
   t105: "Custom personalities can be defined in config.yaml under agent.personalities."
   t106: "provider_routing controls OpenRouter provider sorting, whitelisting, and blacklisting."
-  t107: "execute_code runs Python scripts that call Haneka tools programmatically — results stay out of context."
+  t107: "execute_code runs Python scripts that call Haneka Agent tools programmatically — results stay out of context."
   t108: "delegate_task spawns up to 10 concurrent sub-agents by default (delegation.max_concurrent_children) with isolated contexts for parallel work."
   t109: "web_extract works on PDF URLs — pass any PDF link and it converts to markdown."
   t110: "search_files is ripgrep-backed and faster than grep — use it instead of terminal grep."
@@ -3846,7 +3794,7 @@ tips:
   t130: "If two profiles accidentally share a bot token, the second gateway is blocked with a clear error."
   t131: "Sessions auto-generate descriptive titles after the first exchange — no manual naming needed."
   t132: "Session titles support lineage: \"my project\" → \"my project #2\" → \"my project #3\"."
-  t133: "When exiting, Haneka prints a resume command with session ID and stats."
+  t133: "When exiting, Haneka Agent prints a resume command with session ID and stats."
   t134: "hermes sessions export backup.jsonl exports all sessions for backup or analysis."
   t135: "hermes -r SESSION_ID resumes any specific past session by its ID."
   t136: "Memory is a frozen snapshot — changes appear in the system prompt only at next session start."
@@ -3870,10 +3818,10 @@ tips:
   t154: "/voice on enables voice mode in the CLI. Ctrl+B toggles push-to-talk recording."
   t155: "Streaming TTS plays sentences as they generate — you don't wait for the full response."
   t156: "Voice messages on Telegram, Discord, WhatsApp, and Slack are auto-transcribed."
-  t157: "Haneka runs on 21 messaging platforms: Telegram, Discord, Slack, WhatsApp, Signal, Matrix, IRC, Microsoft Teams, email, and more."
+  t157: "Haneka Agent runs on 21 messaging platforms: Telegram, Discord, Slack, WhatsApp, Signal, Matrix, IRC, Microsoft Teams, email, and more."
   t158: "hermes gateway install sets it up as a system service that starts on boot."
   t159: "DingTalk uses Stream Mode — no webhooks or public URL needed."
-  t160: "BlueBubbles brings iMessage to Haneka via a local macOS server."
+  t160: "BlueBubbles brings iMessage to Haneka Agent via a local macOS server."
   t161: "Webhook routes support HMAC validation, rate limiting, and event filtering."
   t162: "The API server exposes an OpenAI-compatible endpoint compatible with Open WebUI and LibreChat."
   t163: "Discord voice channel mode: the bot joins VC, transcribes speech, and talks back."
@@ -3890,7 +3838,7 @@ tips:
   t174: "Context auto-compresses when it reaches the threshold — memories are flushed and history summarized."
   t175: "The status bar turns yellow, then orange, then red as context fills up."
   t176: "SOUL.md is the agent's primary identity file — customize it to shape behavior."
-  t177: "Haneka loads project context from .hermes.md, AGENTS.md, CLAUDE.md, or .cursorrules (first match)."
+  t177: "Haneka Agent loads project context from .hermes.md, AGENTS.md, CLAUDE.md, or .cursorrules (first match)."
   t178: "Subdirectory AGENTS.md files are discovered progressively as the agent navigates into folders."
   t179: "Context files are capped at 20,000 characters with smart head/tail truncation."
   t180: "Browser backends: local Chromium, Lightpanda, Browserbase, Browser Use and Firecrawl — plus Camofox as a plugin."
@@ -3921,7 +3869,7 @@ tips:
   t205: "Slash commands support prefix matching: /h resolves to /help, /mod to /model."
   t206: "Dragging a file path into the terminal auto-attaches images or sends as context."
   t207: ".worktreeinclude in your repo root lists gitignored files to copy into worktrees."
-  t208: "hermes acp runs Haneka as an ACP server for VS Code, Zed, and JetBrains integration."
+  t208: "hermes acp runs Haneka Agent as an ACP server for VS Code, Zed, and JetBrains integration."
   t209: "Custom providers: save named endpoints in config.yaml under custom_providers."
   t210: "HERMES_EPHEMERAL_SYSTEM_PROMPT injects a system prompt that's never persisted to history."
   t211: "credential_pool_strategies supports fill_first, round_robin, least_used, and random rotation."
@@ -3932,11 +3880,11 @@ tips:
   t216: "Cron jobs can attach a Python script (--script) whose stdout is injected into the prompt as context."
   t217: "Cron scripts live in ~/.hermes/scripts/ and run before the agent — perfect for data collection pipelines."
   t218: "prefill_messages_file in config.yaml injects few-shot examples into every API call, never saved to history."
-  t219: "SOUL.md completely replaces the agent's default identity — rewrite it to make Haneka your own."
+  t219: "SOUL.md completely replaces the agent's default identity — rewrite it to make Haneka Agent your own."
   t220: "SOUL.md is auto-seeded with a default personality on first run. Edit it to customize."
   t221: "/compress <focus topic> allocates 60-70% of the summary budget to your topic and aggressively trims the rest."
   t222: "On second+ compression, the compressor updates the previous summary instead of starting from scratch."
-  t223: "Before a gateway session reset, Haneka auto-flushes important facts to memory in the background."
+  t223: "Before a gateway session reset, Haneka Agent auto-flushes important facts to memory in the background."
   t224: "network.force_ipv4: true in config.yaml fixes hangs on servers with broken IPv6 — monkey-patches socket."
   t225: "The terminal tool annotates common exit codes: grep returning 1 = 'No matches found (not an error)'."
   t226: "Failed foreground terminal commands auto-retry up to 3 times with exponential backoff (2s, 4s, 8s)."
@@ -3958,7 +3906,7 @@ tips:
   t242: "Any website can expose skills via /.well-known/skills/index.json — the skills hub discovers them automatically."
   t243: "The skills audit log at ~/.hermes/skills/.hub/audit.log tracks every install and removal operation."
   t244: "Stale git worktrees are auto-cleaned: clean merged trees are removed; idle dirty or unpushed trees are archived first and restorable with hermes worktree restore."
-  t245: "Profiles scope Haneka state via HERMES_HOME; host tool subprocesses keep your real HOME unless terminal.home_mode is profile."
+  t245: "Profiles scope Haneka Agent state via HERMES_HOME; host tool subprocesses keep your real HOME unless terminal.home_mode is profile."
   t246: "HERMES_HOME_MODE env var (octal, e.g. 0701) sets custom directory permissions for web server traversal."
   t247: "Container mode: place .container-mode in HERMES_HOME and the host CLI auto-execs into the container."
   t248: "Ctrl+C has 5 priority tiers: cancel recording → cancel prompts → cancel picker → interrupt agent → exit."
@@ -3998,13 +3946,13 @@ tips:
   t282: "Skills from trusted repos (NousResearch) get a 'trusted' security level; community skills get extra scanning."
   t283: "The skills quarantine at ~/.hermes/skills/.hub/quarantine/ holds skills pending security review."
   t284: "/steer <prompt> injects a note after the next tool call — nudge direction mid-task without interrupting."
-  t285: "/goal <text> sets a standing Ralph-loop objective — Haneka auto-continues turn after turn until a judge says done."
-  t286: "/snapshot create [label] saves a full state snapshot of Haneka config; /snapshot restore <id> reverts later."
+  t285: "/goal <text> sets a standing Ralph-loop objective — Haneka Agent auto-continues turn after turn until a judge says done."
+  t286: "/backup snapshot create [label] saves a full state snapshot of Haneka Agent config; /backup snapshot restore <id> reverts later."
   t287: "/copy [N] copies the last assistant response to your clipboard, or the Nth-from-last with a number."
   t288: "/redraw forces a full UI repaint, fixing terminal drift after tmux resize or mouse selection artifacts."
   t289: "/agents (alias /tasks) shows active agents and running background tasks across the current session."
   t290: "/footer toggles the gateway footer on final replies showing model, context %, and cwd."
-  t291: "/busy queue|steer|interrupt controls what pressing Enter does while Haneka is working."
+  t291: "/busy queue|steer|interrupt controls what pressing Enter does while Haneka Agent is working."
   t292: "/topic in Telegram DMs enables user-managed multi-session topic mode — /topic <id> restores past sessions inline."
   t293: "/approve session|always runs a pending dangerous command with your chosen trust scope; /deny rejects it."
   t294: "/restart gracefully restarts the gateway after draining active runs, then pings the requester when back up."
@@ -4029,7 +3977,7 @@ tips:
   t313: "Ctrl+G or Ctrl+X Ctrl+E in the TUI opens the input buffer in $EDITOR for long multi-line prompts."
   t314: "The TUI renders LaTeX inline — $E=mc^2$ becomes Unicode math instead of raw TeX."
   t315: "hermes dashboard launches a local web UI at 127.0.0.1:9119 — zero data leaves localhost."
-  t316: "hermes dashboard embeds the full Haneka TUI in your browser via xterm.js and a WebSocket PTY."
+  t316: "hermes dashboard embeds the full Haneka Agent TUI in your browser via xterm.js and a WebSocket PTY."
   t317: "Drop a YAML in ~/.hermes/dashboard-themes/ with two palette colors to reskin the entire dashboard."
   t318: "Dashboard plugins are drop-in: manifest.json + JS bundle in ~/.hermes/dashboard-plugins/ — no npm build required."
   t319: "layoutVariant: cockpit in a dashboard theme adds a 260px left rail that plugins can populate via the sidebar slot."
@@ -4054,11 +4002,11 @@ tips:
   t338: "/status shows session info at a glance: ID, title, model, token usage, and elapsed time."
   t339: "/image <path> attaches a local image file for your next prompt without pasting or drag-and-drop."
   t340: "/platforms shows gateway and messaging-platform connection status right from inside chat."
-  t341: "/commands paginates the full slash-command + installed-skill list — useful on platforms without tab completion."
+  t341: "/help paginates the full slash-command + installed-skill list — useful on platforms without tab completion."
   t342: "/toolsets lists every available toolset so you know what -t/--toolsets accepts."
   t343: "/voice tts toggles TTS-only mode — agent replies out loud but you still type your prompts."
-  t344: "/reload-skills re-scans ~/.hermes/skills/ so drop-in skills appear without restarting the session."
-  t345: "/indicator kaomoji|emoji|unicode|ascii picks the TUI busy-indicator style shown during agent runs."
+  t344: "/reload skills re-scans ~/.hermes/skills/ so drop-in skills appear without restarting the session."
+  t345: "/statusbar indicator kaomoji|emoji|unicode|ascii picks the TUI busy-indicator style shown during agent runs."
   t346: "/debug upload uploads a summary (versions, config keys, error counts; no log text) and returns a shareable link — works in chat too."
   t347: "hermes -z \"<prompt>\" is the purest one-shot: final answer on stdout, nothing else — ideal for piping in scripts."
   t348: "hermes chat --pass-session-id injects the session ID into the system prompt so the agent can self-reference it."
@@ -4067,7 +4015,7 @@ tips:
   t351: "hermes chat --source tool tags programmatic chats so they don't clutter hermes sessions list."
   t352: "hermes dump --show-keys includes redacted API key fingerprints for deeper support debugging."
   t353: "hermes sessions rename <ID> \"new title\" renames any past session; hermes sessions delete <ID> removes one."
-  t354: "hermes import restores a full Haneka backup zip; session JSON/JSONL exports import from the dashboard Sessions page."
+  t354: "hermes import restores a full Haneka Agent backup zip; session JSON/JSONL exports import from the dashboard Sessions page."
   t355: "hermes fallback manages the fallback_model chain interactively — no hand-editing config.yaml."
   t356: "hermes pairing rotates the DM pairing token — the first messager after rotation claims access to the bot."
   t357: "hermes setup walks first-time users through provider, keys, and platform wiring in one interactive flow."
@@ -4091,7 +4039,7 @@ tips:
   t375: "API_SERVER_MODEL_NAME customizes the model name on /v1/models — essential for multi-profile Open WebUI setups."
   t376: "Dashboard plugins are served from /dashboard-plugins/<name>/ — drop files into ~/.hermes/dashboard-plugins/."
   t377: "--source tool chats are excluded from hermes sessions list by default — set --source explicitly to see them."
-  # Empty-composer example prompts (TUI). Generic on purpose: Haneka is not coding-only.
+  # Empty-composer example prompts (TUI). Generic on purpose: Haneka Agent is not coding-only.
   placeholder:
     p01: "Ask anything, or type / for commands…"
     p02: "Summarize what's in this folder"
@@ -4105,10 +4053,10 @@ tips:
     p10: "Set a reminder or schedule a recurring task"
     p11: "Type / to browse commands, or Ctrl+P for the palette"
 
-# Window plans (Nous subscription with included usage): picker words, limit lines, Large-model notice.
+# Window plans (Nous subscription with included usage): picker chips (Free, the 1× basis line), limit lines.
 plan_usage:
   level_free: "Free"
-  level_top_tier: "Large"
+  basis_line: "1× = {model} price"
   resets_in: "resets in {duration}"
   resets_soon: "resets soon"
   limit_reached: "{name} limit reached · {resets}"
@@ -4120,13 +4068,13 @@ plan_usage:
   then_credits_large: "Large models now use your credits (pay as you go)"
   then_wait: "only Free models until then"
   then_wait_large: "Large models paused until then"
-  large_notice: "Large model: uses more of your plan's usage per message."
-  large_notice_credits: "Large model: uses more credits per message (pay as you go)."
-  large_notice_limit: "Large model: your {name} limit is reached ({resets})."
-  large_notice_limit_stops: "Large model: your {name} limit is reached ({resets}), so it won't run until then."
-  large_notice_percent: "Large model: uses more of your plan's usage per message. Monthly large-model limit: {percent} used."
 shared:
-  # /undo's line naming the files the undone turns changed (tools/checkpoint_undo_hint.py).
+  # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ Files changed in the undone turns: {files}. Run /rollback to see checkpoints and restore them."
     more: "+{count} more"
+commands:
+  retired: "`/{old}` is now `/{new}`."
+  platforms_messaging_only: "`/platforms {action}` acts on a running gateway's adapter: send it from a messaging chat."
+  backup_usage: "Usage: /backup <subcommand>\n/backup snapshot [list|create [label]|restore <id>|prune [N]] — state snapshots of Haneka Agent config/state\n/backup export [profile] [-o output.tar.gz] — export a profile to a shareable archive\n/backup import <archive.tar.gz> [--name <name>] — import a shared profile archive as a new profile"
+  reload_usage: "Usage: /reload <mcp|skills>\n/reload mcp — Reload MCP servers from config\n/reload skills — Re-scan ~/.hermes/skills/ for newly installed or removed skills"

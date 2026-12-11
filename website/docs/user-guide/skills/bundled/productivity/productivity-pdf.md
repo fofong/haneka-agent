@@ -26,7 +26,7 @@ PDF files: create, read, merge, fill, OCR, edit text.
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Hasu loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Haneka loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # PDF Skill
@@ -50,11 +50,11 @@ Create PDFs from structured specs, build and fill AcroForm forms (with layout li
 
 - Python 3.10+ with `pypdf`, `reportlab`, `pdfplumber`.
 - Pick the interpreter with `terminal`. Use `python` when it already imports
-  the libraries (the Hasu Docker image ships them). Otherwise, when `hermes`
-  is on PATH, let Hasu build its shared, pinned documents environment under
-  the Hasu home: it survives container restarts, never touches the Hasu
+  the libraries (the Haneka Docker image ships them). Otherwise, when `hermes`
+  is on PATH, let Haneka build its shared, pinned documents environment under
+  the Haneka home: it survives container restarts, never touches the Haneka
   install itself, and is safe to run from several agents at once. When it is
-  not (the terminal runs in a Docker sandbox, which has no Hasu), the block
+  not (the terminal runs in a Docker sandbox, which has no Haneka), the block
   builds a venv in the sandbox home with the same pinned versions. Use this
   exact block in every document skill so they all share one environment:
 
@@ -84,11 +84,11 @@ Create PDFs from structured specs, build and fill AcroForm forms (with layout li
   "$PY" scripts/pdf_create.py --help
   ```
 
-  Run every helper below with `"$PY"`. In PowerShell (Hasu runs on that
+  Run every helper below with `"$PY"`. In PowerShell (Haneka runs on that
   host, so it is on PATH):
   `$env:PY = hermes pm environment documents --extra documents --extra documents-pdf`.
-  Never `pip install` into the interpreter that runs Hasu or into the
-  `hermes pm environment` one; Hasu owns both.
+  Never `pip install` into the interpreter that runs Haneka or into the
+  `hermes pm environment` one; Haneka owns both.
 - Page rasterization (`pdf_page_image.py`, overlay rendering) uses `pypdfium2`, which the documents environment already has (if your `python` lacks it, switch `PY` to that environment with the command above), or poppler's `pdftoppm` on PATH. Scripts fall back pypdfium2 → pdftoppm and report `{"rendered": false, "missing": [...]}` (exit 0) when neither exists.
 - Each helper script checks imports lazily and prints an install hint if a dependency is missing.
 

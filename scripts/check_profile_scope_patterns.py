@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Advisory lint: profile-scope hazard patterns on the lines a change adds.
 
-One Hasu process may serve many profiles (multiplex gateway, Desktop/dashboard ``serve``), and
+One Haneka process may serve many profiles (multiplex gateway, Desktop/dashboard ``serve``), and
 ``os.environ`` / module globals hold only the LAUNCH profile's values. Every pattern in
 ``scripts/ci/profile_scope_patterns.json`` is a call-site shape that turned out to be
 profile-sensitive at least once — a child env built from ``os.environ``, a raw ``os.getenv`` of a
@@ -14,7 +14,7 @@ environ IS the profile). The reviewer reads each finding against its ``scope_hin
 
 Usage:
     python scripts/check_profile_scope_patterns.py [--base origin/main] [--head HEAD]
-    python scripts/check_profile_scope_patterns.py --files tools/bot_relay.py ...   # whole files
+    python scripts/check_profile_scope_patterns.py --files bots/relay.py ...   # whole files
     python scripts/check_profile_scope_patterns.py --base origin/main --json out.json
 """
 from __future__ import annotations

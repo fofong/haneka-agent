@@ -16,10 +16,10 @@ description: |
 
   Disclosures
   - Network: HTTPS GET to endoflife.date/api/v1 when a tool is called; only product names are sent (plus fetching the public purl/CPE mapping tables).
-  - No file access: stack files are passed in and returned as text; writing goes through Hasu' write_file and its approvals.
+  - No file access: stack files are passed in and returned as text; writing goes through Haneka' write_file and its approvals.
   - No credentials, no shell commands, no background processes; 6-hour in-memory cache only.
   - The pre_llm_call hook only reads the current user message, matches keywords locally and appends a fixed note; it sends nothing anywhere.
-  - Stdlib only, no Python dependencies (YAML via Hasu' public hermes_yaml helper).
+  - Stdlib only, no Python dependencies (YAML via Haneka' public hermes_yaml helper).
 maintainer: adriens
 tier: community
 category: tools

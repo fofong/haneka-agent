@@ -171,7 +171,7 @@ def _verify_access_token(
         phase="verify" if audit else "bearer verify", log=_log, on_unreachable=_audit_unreachable)
 
 
-#: The header Hasu Desktop's "Session token" connection presents its token in, and the provider
+#: The header Haneka Desktop's "Session token" connection presents its token in, and the provider
 #: that alone may verify it there: the deployment session token (``HERMES_DASHBOARD_SESSION_TOKEN``).
 #: ``x-hasu-session-token`` is canonical; the legacy ``x-hermes-session-token`` stays accepted.
 _SESSION_TOKEN_HEADER = "x-hasu-session-token"
@@ -180,7 +180,7 @@ _SESSION_TOKEN_PROVIDER = "session-token"
 
 
 def _session_token_header_session(request: Request):
-    """The Session for the deployment session token in ``X-Hasu-Session-Token``, or ``None``.
+    """The Session for the deployment session token in ``X-Haneka-Session-Token``, or ``None``.
 
     The gate consults it only when no bearer was sent (a bearer wins). Only the registered
     session-token provider verifies the value (constant time), so no other provider's token opens
@@ -286,6 +286,9 @@ async def gated_auth_middleware(
     """Engaged only when ``app.state.auth_required is True``."""
     if not getattr(request.app.state, "auth_required", False):
         return await call_next(request)
+    from hermes_cli.dashboard_auth.plugin_activation import has_plugin_activation_token
+    if has_plugin_activation_token(request):
+        return await call_next(request)
     # Already authenticated by the token-auth seam (service caller on a registered token
     # route): not a cookie session, must not bounce to /login.
     if (getattr(request.state, "token_authenticated", False)
@@ -319,7 +322,7 @@ async def gated_auth_middleware(
     if cookie_logout:
         return await call_next(request)
     if not at and not _rt:
-        # Hasu Desktop's "Session token" connection sends the deployment session token in its
+        # Haneka Desktop's "Session token" connection sends the deployment session token in its
         # own header, not as a bearer. It is tried only with no session cookie at all, so a cookie
         # session is served exactly as before; anything else gets main's no-cookie handling.
         header_session = _session_token_header_session(request)

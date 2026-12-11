@@ -1,4 +1,4 @@
-"""Dashboard Hasu Console websocket tests."""
+"""Dashboard Haneka Console websocket tests."""
 
 from __future__ import annotations
 

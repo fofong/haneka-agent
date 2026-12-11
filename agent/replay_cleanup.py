@@ -16,9 +16,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from agent.tool_dispatch_helpers import make_tool_result_message
-from agent.tool_result_classification import tool_may_have_side_effect
-from agent.message_metadata import drop_typed_ask
-from agent.turn_context import drop_stale_api_content
+from tools.results import tool_may_have_side_effect
+from session_rules.turns import drop_stale_api_content, drop_typed_ask
 from hermes_cli.timefmt import coerce_epoch
 
 logger = logging.getLogger(__name__)
@@ -29,13 +28,13 @@ _INTERRUPTED_NOTICES = (
     "[Orphan recovery: interrupted read-only tool did not complete.]",
 )
 _DANGLING_NOTICES = (
-    "[Orphan recovery: this tool may have executed before Hasu stopped; its effect is UNKNOWN. Inspect current state before retrying.]",
+    "[Orphan recovery: this tool may have executed before Haneka stopped; its effect is UNKNOWN. Inspect current state before retrying.]",
     "[Orphan recovery: this read-only tool did not complete and had no effect.]",
 )
 
 
 # Every executor ends the killed run's ``output`` with a bracketed marker line: "[Command
-# interrupted]" (tools/environments/, exit 130), "[Command interrupted - Modal ...]"
+# interrupted]" (terminal_backends/, exit 130), "[Command interrupted - Modal ...]"
 # (managed_modal.py, exit 130), "[execution interrupted ...]" (code_execution_tool.py, exit -1).
 _INTERRUPT_MARKER_LINE = re.compile(r"^\[(?:command|execution) interrupted\b[^\n]*\]\s*$", re.IGNORECASE)
 
@@ -74,17 +73,68 @@ def _any_side_effecting(calls: list[dict[str, Any]]) -> bool:
     return any(tool_may_have_side_effect(_call_name(call)) for call in calls)
 
 
-def _orphan_recovery(name: str, notices: tuple) -> tuple:
-    """(effect_disposition, content) for an interrupted/dangling call named ``name``."""
+_LEDGER_CONFIRMED = (
+    "[Orphan recovery: execution ledger CONFIRMS this call completed before the stop; its effect "
+    "landed. Recorded result follows. Do NOT re-execute this call.]"
+)
+_LEDGER_NONE = (
+    "[Orphan recovery: no execution was booked for this call before the stop; it did not run.]"
+)
+_LEDGER_PAUSE_HINT = (
+    "If inspection cannot conclusively show whether the effect landed — evidence missing, the "
+    "query fails, or the effect is not externally verifiable — do NOT re-execute: report the "
+    "uncertainty and ask the user how to proceed. Absence of evidence is not proof of absence."
+)
+
+
+def _ledger_verdict(verdict_for, call_id: str, name: str):
+    """Evidence verdict for one call, or None (fail-open: the name heuristic keeps the floor)."""
+    if verdict_for is None or not call_id:
+        return None
+    try:
+        return verdict_for(call_id, name)
+    except Exception:
+        logger.debug("tool_ledger verdict failed for call %s", call_id, exc_info=True)
+        return None
+
+
+def _resolve_verdict_for(verdict_for):
+    """Explicit provider wins; otherwise the default provider speaks only in on-mode (None keeps
+    the sanitizers byte-identical to their pre-ledger behaviour)."""
+    if verdict_for is not None:
+        return verdict_for
+    from agent import tool_ledger
+
+    return tool_ledger.default_verdict_provider()
+
+
+def _orphan_recovery(name: str, notices: tuple, verdict: Optional[dict] = None) -> tuple:
+    """(effect_disposition, content) for an interrupted/dangling call named ``name``.
+
+    An evidence-based ledger ``verdict`` outranks the name heuristic when present: CONFIRMED
+    replays the recorded result and forbids re-execution, no-record states the call did not run,
+    uncertain keeps the UNKNOWN notice with the ledger evidence appended."""
+    if verdict:
+        disposition = verdict.get("disposition")
+        if disposition == "confirmed":
+            recorded = verdict.get("result")
+            body = str(recorded) if recorded else "[recorded result unavailable — inspect current state]"
+            return "confirmed", f"{_LEDGER_CONFIRMED}\n{body}"
+        if disposition == "none-recorded":
+            return "none", _LEDGER_NONE
+        if disposition == "uncertain":
+            return "unknown", (f"{notices[0]} (ledger: {verdict.get('evidence') or 'outcome unresolved'}). "
+                               f"{_LEDGER_PAUSE_HINT}")
     if tool_may_have_side_effect(name):
         return "unknown", notices[0]
     return "none", notices[1]
 
 
-def strip_interrupted_tool_tails(agent_history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def strip_interrupted_tool_tails(agent_history: list[dict[str, Any]], *, verdict_for=None) -> list[dict[str, Any]]:
     """Strip interrupted assistant→tool blocks anywhere in history (a queued user message may follow one).
     Read-only blocks are dropped; blocks with a side-effecting call are KEPT with the interrupted results
-    rewritten as orphan-recovery notices, since the effect may have happened."""
+    rewritten as orphan-recovery notices, since the effect may have happened. ``verdict_for(call_id, name)``
+    optionally supplies evidence-based ledger verdicts that outrank the name heuristic."""
     if not agent_history:
         return agent_history
     cleaned: list[dict[str, Any]] = []
@@ -103,8 +153,10 @@ def strip_interrupted_tool_tails(agent_history: list[dict[str, Any]]) -> list[di
                     cleaned.append(msg)
                     for tool_result in tool_results:
                         if is_interrupted_tool_result(tool_result.get("content", "")):
-                            name = call_names.get(str(tool_result.get("tool_call_id") or ""), "")
-                            disposition, content = _orphan_recovery(name, _INTERRUPTED_NOTICES)
+                            call_id = str(tool_result.get("tool_call_id") or "")
+                            name = call_names.get(call_id, "")
+                            verdict = _ledger_verdict(verdict_for, call_id, name)
+                            disposition, content = _orphan_recovery(name, _INTERRUPTED_NOTICES, verdict)
                             tool_result = {**tool_result, "effect_disposition": disposition, "content": content}
                         cleaned.append(tool_result)
                 else:
@@ -120,10 +172,11 @@ def strip_interrupted_tool_tails(agent_history: list[dict[str, Any]]) -> list[di
     return cleaned
 
 
-def strip_dangling_tool_call_tail(agent_history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def strip_dangling_tool_call_tail(agent_history: list[dict[str, Any]], *, verdict_for=None) -> list[dict[str, Any]]:
     """Strip a trailing ``assistant(tool_calls)`` with NO answers — a call that killed the gateway itself
     (``docker restart``) left zero ``tool`` rows, invisible to ``strip_interrupted_tool_tails``. A partially
-    answered block still resumes. Read-only tails are dropped; side-effecting ones get UNKNOWN-effect results.
+    answered block still resumes. Read-only tails are dropped; side-effecting ones get ledger-verdict or
+    UNKNOWN-effect results.
 
     On resume the model sees an unanswered tool call at the tail and naturally re-issues it — which restarts
     the gateway again, producing the infinite reboot loop in #49201. ``strip_interrupted_tool_tails`` does
@@ -139,23 +192,25 @@ def strip_dangling_tool_call_tail(agent_history: list[dict[str, Any]]) -> list[d
         recovered = list(agent_history)
         for call in tool_calls:
             name = _call_name(call) or "unknown"
-            disposition, content = _orphan_recovery(name, _DANGLING_NOTICES)
+            verdict = _ledger_verdict(verdict_for, _call_id(call), _call_name(call))
+            disposition, content = _orphan_recovery(name, _DANGLING_NOTICES, verdict)
             recovered.append(make_tool_result_message(name, content, _call_id(call), effect_disposition=disposition))
-        logger.warning("Recovered dangling side-effecting tool call(s) as UNKNOWN instead of erasing them")
+        logger.warning("Recovered dangling side-effecting tool call(s) as ledger verdict / UNKNOWN instead of erasing them")
         return recovered
     logger.debug("Stripping dangling unanswered read-only assistant(tool_calls) tail (%d call(s))", len(tool_calls))
     return agent_history[:-1]
 
 
-def sanitize_replay_history(agent_history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def sanitize_replay_history(agent_history: list[dict[str, Any]], *, verdict_for=None) -> list[dict[str, Any]]:
     """Both strippers in canonical order (interrupted blocks, then dangling tail); same list object when nothing strips."""
     if not agent_history:
         return agent_history
-    return strip_dangling_tool_call_tail(strip_interrupted_tool_tails(agent_history))
+    verdict_for = _resolve_verdict_for(verdict_for)
+    return strip_dangling_tool_call_tail(strip_interrupted_tool_tails(agent_history, verdict_for=verdict_for), verdict_for=verdict_for)
 
 
 def canonicalize_replay_history(
-    agent_history: list[dict[str, Any]], *, now: Optional[float] = None
+    agent_history: list[dict[str, Any]], *, now: Optional[float] = None, verdict_for=None
 ) -> list[dict[str, Any]]:
     """Apply every destructive replay transform in the shared, fixed order.
 
@@ -169,8 +224,9 @@ def canonicalize_replay_history(
         return agent_history
     if now is None:
         now = time.time()
-    cleaned = strip_interrupted_tool_tails(agent_history)
-    cleaned = strip_dangling_tool_call_tail(cleaned)
+    verdict_for = _resolve_verdict_for(verdict_for)
+    cleaned = strip_interrupted_tool_tails(agent_history, verdict_for=verdict_for)
+    cleaned = strip_dangling_tool_call_tail(cleaned, verdict_for=verdict_for)
     return strip_stale_dangerous_confirmations(cleaned, now=now)
 
 
@@ -248,7 +304,7 @@ def strip_stale_dangerous_confirmations(
         cleaned.append(redacted)
     return cleaned
 # ---------------------------------------------------------------------------
-# Replay archive retention (HASU B3b / D3): select expired compaction replays.
+# Replay archive retention (HANEKA B3b / D3): select expired compaction replays.
 #
 # Consumers of the ``post_compaction`` event (e.g. a compaction-archive index
 # hook) append one JSONL row per committed compaction:

@@ -1,25 +1,25 @@
 ---
 sidebar_position: 4
 title: "MCP（模型上下文协议）"
-description: "通过 MCP 将 Hasu agent 连接到外部工具服务器，并精确控制 Hasu 加载哪些 MCP 工具"
+description: "通过 MCP 将 Haneka Agent 连接到外部工具服务器，并精确控制 Haneka Agent 加载哪些 MCP 工具"
 ---
 
 # MCP（模型上下文协议）
 
 本页的 Python 依赖命令使用 [PM 准备的源码环境](../../reference/package-management.md#developer-workflow)。
-依赖变更后，请重新激活该 checkout 并重启 Hasu。
+依赖变更后，请重新激活该 checkout 并重启 Haneka Agent。
 
-MCP 让 Hasu agent 连接到外部工具服务器，使 agent 能够使用 Hasu 本身之外的工具——GitHub、数据库、文件系统、浏览器栈、内部 API 等等。
+MCP 让 Haneka Agent 连接到外部工具服务器，使 agent 能够使用 Haneka Agent 本身之外的工具——GitHub、数据库、文件系统、浏览器栈、内部 API 等等。
 
-如果你曾经希望 Hasu 使用某个已经存在于其他地方的工具，MCP 通常是最简洁的方式。
+如果你曾经希望 Haneka Agent 使用某个已经存在于其他地方的工具，MCP 通常是最简洁的方式。
 
 ## MCP 能给你带来什么
 
-- 无需先编写原生 Hasu 工具，即可访问外部工具生态系统
+- 无需先编写原生 Haneka Agent 工具，即可访问外部工具生态系统
 - 在同一配置中同时支持本地 stdio 服务器和远程 HTTP MCP 服务器
 - 启动时自动发现并注册工具
 - 在服务器支持的情况下，提供针对 MCP 资源和 prompt（提示词）的实用工具封装
-- 按服务器过滤，只向 Hasu 暴露你真正需要的 MCP 工具
+- 按服务器过滤，只向 Haneka Agent 暴露你真正需要的 MCP 工具
 
 ## 快速开始
 
@@ -39,13 +39,13 @@ mcp_servers:
     args: ["-y", "@modelcontextprotocol/server-filesystem", "/home/user/projects"]
 ```
 
-3. 启动 Hasu：
+3. 启动 Haneka Agent：
 
 ```bash
 hermes chat
 ```
 
-4. 让 Hasu 使用 MCP 支持的能力。
+4. 让 Haneka Agent 使用 MCP 支持的能力。
 
 例如：
 
@@ -53,7 +53,7 @@ hermes chat
 List the files in /home/user/projects and summarize the repo structure.
 ```
 
-Hasu 会发现 MCP 服务器的工具，并像使用其他工具一样使用它们。
+Haneka Agent 会发现 MCP 服务器的工具，并像使用其他工具一样使用它们。
 
 ## 两种 MCP 服务器
 
@@ -77,7 +77,7 @@ mcp_servers:
 
 ### HTTP 服务器
 
-HTTP MCP 服务器是 Hasu 直接连接的远程端点。
+HTTP MCP 服务器是 Haneka Agent 直接连接的远程端点。
 
 ```yaml
 mcp_servers:
@@ -90,11 +90,11 @@ mcp_servers:
 适合使用 HTTP 服务器的场景：
 - MCP 服务器托管在其他地方
 - 你的组织暴露了内部 MCP 端点
-- 你不希望 Hasu 为该集成在本地启动子进程
+- 你不希望 Haneka Agent 为该集成在本地启动子进程
 
 ## 基本配置参考
 
-Hasu 从 `~/.hermes/config.yaml` 的 `mcp_servers` 下读取 MCP 配置。
+Haneka Agent 从 `~/.hermes/config.yaml` 的 `mcp_servers` 下读取 MCP 配置。
 
 ### 常用字段
 
@@ -107,7 +107,7 @@ Hasu 从 `~/.hermes/config.yaml` 的 `mcp_servers` 下读取 MCP 配置。
 | `headers` | mapping | 远程服务器的 HTTP 头 |
 | `timeout` | number | 工具调用超时时间 |
 | `connect_timeout` | number | 初始连接超时时间 |
-| `enabled` | bool | 若为 `false`，Hasu 完全跳过该服务器 |
+| `enabled` | bool | 若为 `false`，Haneka Agent 完全跳过该服务器 |
 | `supports_parallel_tool_calls` | bool | 若为 `true`，该服务器的工具可并发运行 |
 | `tools` | mapping | 按服务器过滤工具及实用工具策略 |
 
@@ -154,9 +154,9 @@ mcp_servers:
 
 你可以使用任意本地名称（`hermes mcp add my-codex --preset codex` 完全可以）；预设只提供 `command`/`args` 默认值。
 
-## Hasu 注册 MCP 工具的方式
+## Haneka Agent 注册 MCP 工具的方式
 
-Hasu 为 MCP 工具添加前缀，避免与内置名称冲突：
+Haneka Agent 为 MCP 工具添加前缀，避免与内置名称冲突：
 
 ```text
 mcp_<server_name>_<tool_name>
@@ -170,11 +170,11 @@ mcp_<server_name>_<tool_name>
 | `github` | `create-issue` | `mcp_github_create_issue` |
 | `my-api` | `query.data` | `mcp_my_api_query_data` |
 
-实际使用中，你通常不需要手动调用带前缀的名称——Hasu 在正常推理过程中会自动识别并选择该工具。
+实际使用中，你通常不需要手动调用带前缀的名称——Haneka Agent 在正常推理过程中会自动识别并选择该工具。
 
 ## MCP 实用工具
 
-在服务器支持的情况下，Hasu 还会围绕 MCP 资源和 prompt 注册实用工具：
+在服务器支持的情况下，Haneka Agent 还会围绕 MCP 资源和 prompt 注册实用工具：
 
 - `list_resources`
 - `read_resource`
@@ -189,14 +189,14 @@ mcp_<server_name>_<tool_name>
 ### 重要说明
 
 这些实用工具现在具备能力感知：
-- 只有当 MCP 会话实际支持资源操作时，Hasu 才注册资源实用工具
-- 只有当 MCP 会话实际支持 prompt 操作时，Hasu 才注册 prompt 实用工具
+- 只有当 MCP 会话实际支持资源操作时，Haneka Agent 才注册资源实用工具
+- 只有当 MCP 会话实际支持 prompt 操作时，Haneka Agent 才注册 prompt 实用工具
 
 因此，一个只暴露可调用工具而没有资源/prompt 的服务器，不会获得这些额外的封装。
 
 ## 按服务器过滤
 
-你可以控制每个 MCP 服务器向 Hasu 贡献哪些工具，从而精细管理工具命名空间。
+你可以控制每个 MCP 服务器向 Haneka Agent 贡献哪些工具，从而精细管理工具命名空间。
 
 ### 完全禁用某个服务器
 
@@ -207,7 +207,7 @@ mcp_servers:
     enabled: false
 ```
 
-若 `enabled: false`，Hasu 完全跳过该服务器，甚至不尝试连接。
+若 `enabled: false`，Haneka Agent 完全跳过该服务器，甚至不尝试连接。
 
 ### 白名单过滤服务器工具
 
@@ -250,7 +250,7 @@ tools:
 
 ### 同样可过滤实用工具
 
-你也可以单独禁用 Hasu 添加的实用工具封装：
+你也可以单独禁用 Haneka Agent 添加的实用工具封装：
 
 ```yaml
 mcp_servers:
@@ -293,7 +293,7 @@ mcp_servers:
 
 ## 如果所有工具都被过滤掉会怎样？
 
-如果你的配置过滤掉了所有可调用工具，并禁用或省略了所有支持的实用工具，Hasu 不会为该服务器创建空的运行时 MCP 工具集。
+如果你的配置过滤掉了所有可调用工具，并禁用或省略了所有支持的实用工具，Haneka Agent 不会为该服务器创建空的运行时 MCP 工具集。
 
 这样可以保持工具列表整洁。
 
@@ -301,11 +301,11 @@ mcp_servers:
 
 ### 发现时机
 
-Hasu 在启动时发现 MCP 服务器，并将其工具注册到普通工具注册表中。
+Haneka Agent 在启动时发现 MCP 服务器，并将其工具注册到普通工具注册表中。
 
 ### 动态工具发现
 
-MCP 服务器可以在运行时通过发送 `notifications/tools/list_changed` 通知，告知 Hasu 其可用工具发生了变化。Hasu 收到该通知后，会自动重新获取服务器的工具列表并更新注册表——无需手动执行 `/reload-mcp`。
+MCP 服务器可以在运行时通过发送 `notifications/tools/list_changed` 通知，告知 Haneka Agent 其可用工具发生了变化。Haneka Agent 收到该通知后，会自动重新获取服务器的工具列表并更新注册表——无需手动执行 `/reload mcp`。
 
 这对于能力动态变化的 MCP 服务器非常有用（例如，加载新数据库 schema 时添加工具，或服务下线时移除工具）。
 
@@ -316,7 +316,7 @@ MCP 服务器可以在运行时通过发送 `notifications/tools/list_changed` �
 如果你修改了 MCP 配置，请使用：
 
 ```text
-/reload-mcp
+/reload mcp
 ```
 
 这会从配置重新加载 MCP 服务器并刷新可用工具列表。对于服务器主动推送的运行时工具变更，请参阅上方的[动态工具发现](#dynamic-tool-discovery)。
@@ -335,7 +335,7 @@ mcp-<server>
 
 ### Stdio 环境变量过滤
 
-对于 stdio 服务器，Hasu 不会盲目传递你的完整 shell 环境。
+对于 stdio 服务器，Haneka Agent 不会盲目传递你的完整 shell 环境。
 
 只有显式配置的 `env` 加上安全基线才会被传递。这减少了意外泄露密钥的风险。
 
@@ -416,7 +416,7 @@ node --version
 npx --version
 ```
 
-然后验证你的配置并重启 Hasu。
+然后验证你的配置并重启 Haneka Agent。
 
 ### 工具未出现
 
@@ -431,7 +431,7 @@ npx --version
 
 ### 为什么资源或 prompt 实用工具没有出现？
 
-因为 Hasu 现在只在以下两个条件同时满足时才注册这些封装：
+因为 Haneka Agent 现在只在以下两个条件同时满足时才注册这些封装：
 1. 你的配置允许它们
 2. 服务器会话实际支持该能力
 
@@ -448,7 +448,7 @@ mcp_servers:
     supports_parallel_tool_calls: true
 ```
 
-当 `supports_parallel_tool_calls` 为 `true` 时，Hasu 可能在单次工具调用批次中同时执行该服务器的多个工具，就像对内置只读工具（`web_search`、`read_file` 等）的处理方式一样。
+当 `supports_parallel_tool_calls` 为 `true` 时，Haneka Agent 可能在单次工具调用批次中同时执行该服务器的多个工具，就像对内置只读工具（`web_search`、`read_file` 等）的处理方式一样。
 
 :::caution
 只对工具可以安全同时运行的 MCP 服务器启用并行调用。如果工具会读写共享状态、文件、数据库或外部资源，请在启用此设置前仔细评估读写竞争条件。
@@ -456,7 +456,7 @@ mcp_servers:
 
 ## MCP Sampling 支持
 
-MCP 服务器可以通过 `sampling/createMessage` 协议向 Hasu 请求 LLM 推理。这允许 MCP 服务器代表自己请求 Hasu 生成文本——适用于需要 LLM 能力但没有自己模型访问权限的服务器。
+MCP 服务器可以通过 `sampling/createMessage` 协议向 Haneka Agent 请求 LLM 推理。这允许 MCP 服务器代表自己请求 Haneka Agent 生成文本——适用于需要 LLM 能力但没有自己模型访问权限的服务器。
 
 Sampling 对所有 MCP 服务器**默认启用**（当 MCP SDK 支持时）。可在 `sampling` 键下按服务器配置：
 
@@ -487,9 +487,9 @@ mcp_servers:
       enabled: false
 ```
 
-## 将 Hasu 作为 MCP 服务器运行
+## 将 Haneka Agent 作为 MCP 服务器运行
 
-Hasu 也可以**作为** MCP 服务器运行，让 Claude Code、Claude Desktop、Cursor、Codex 或任何 MCP 客户端列出和读取你的消息会话、等待新消息、跨所有已连接平台发送消息，并可选地调用 Hasu 自己的网页、浏览器、视觉、图像生成、技能和 TTS 工具。该功能现由官方 **mcp-serve** 插件提供：
+Haneka Agent 也可以**作为** MCP 服务器运行，让 Claude Code、Claude Desktop、Cursor、Codex 或任何 MCP 客户端列出和读取你的消息会话、等待新消息、跨所有已连接平台发送消息，并可选地调用 Haneka Agent 自己的网页、浏览器、视觉、图像生成、技能和 TTS 工具。该功能现由官方 **mcp-serve** 插件提供：
 
 ```bash
 hermes plugins install mcp-serve
@@ -510,7 +510,7 @@ hermes plugins install mcp-serve
 
 ## 相关文档
 
-- [在 Hasu 中使用 MCP](../../guides/use-mcp-with-hermes.md)
+- [在 Haneka Agent 中使用 MCP](../../guides/use-mcp-with-hermes.md)
 - [CLI 命令](../../reference/cli-commands.md)
 - [斜杠命令](../../reference/slash-commands.md)
 - [常见问题](../../reference/faq.md)

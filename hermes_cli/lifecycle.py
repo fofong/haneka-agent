@@ -1,4 +1,4 @@
-"""Hasu lifecycle dispatch for first-party observers and plugins."""
+"""Haneka lifecycle dispatch for first-party observers and plugins."""
 
 from __future__ import annotations
 

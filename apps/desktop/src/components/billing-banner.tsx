@@ -15,8 +15,11 @@ function firstLine(text: string): string {
  * Persistent, in-stack billing wall for THIS session. Rendered as a shared
  * {@link StatusRow} — same chrome as its status-stack siblings, so it reads as
  * one piece with the composer card (no bordered alert-in-a-card). It never
- * disables the composer — slash commands (`/topup`, `/model`, `/login`) stay
- * usable — and only offers recovery when the provider supplies a billing URL.
+ * disables the composer — slash commands (`/billing topup`, `/model`, `/login`) stay
+ * usable — it only offers recovery: Nous opens Settings → Billing in-app, other
+ * providers deep-link out. The failed turn's card also names the wall (it can't
+ * know whether this banner is on screen: a collapsed drawer, a popped-out
+ * composer); a wall in a background chat also raises a sticky toast.
  */
 export function BillingBanner({ sessionId }: { sessionId: null | string }) {
   const active = useStore($billingBlock)
@@ -36,17 +39,15 @@ export function BillingBanner({ sessionId }: { sessionId: null | string }) {
       leading={<Codicon aria-hidden className="text-destructive/85" name="credit-card" size="0.8rem" />}
       trailing={
         <>
-          {block.billing_url && (
-            <Button
-              className="text-foreground/90 hover:text-foreground"
-              onClick={() => runBillingRecovery(block)}
-              size="micro"
-              type="button"
-              variant="text"
-            >
-              {billingCtaLabel(block, copy)}
-            </Button>
-          )}
+          <Button
+            className="text-foreground/90 hover:text-foreground"
+            onClick={() => runBillingRecovery(block)}
+            size="micro"
+            type="button"
+            variant="text"
+          >
+            {billingCtaLabel(block, copy)}
+          </Button>
           <Button
             aria-label={copy.dismiss}
             className="size-4 rounded-md text-muted-foreground/60 hover:text-foreground/90"

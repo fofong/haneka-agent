@@ -1,12 +1,12 @@
 ---
 sidebar_position: 4
 title: "贡献指南"
-description: "如何为 Hasu agent 做贡献 — 开发环境配置、代码风格、PR 流程"
+description: "如何为 Haneka Agent 做贡献 — 开发环境配置、代码风格、PR 流程"
 ---
 
 # 贡献指南
 
-感谢您为 Hasu agent 做贡献！本指南涵盖开发环境配置、代码库结构说明以及 PR 合并流程。
+感谢您为 Haneka Agent 做贡献！本指南涵盖开发环境配置、代码库结构说明以及 PR 合并流程。
 
 ## 贡献优先级
 
@@ -22,8 +22,8 @@ description: "如何为 Hasu agent 做贡献 — 开发环境配置、代码风�
 
 ## 常见贡献路径
 
-- 构建自定义/本地工具而不修改 Hasu 核心？从 [构建 Hasu 插件](../developer-guide/plugins/index.md) 开始
-- 为 Hasu 本身构建新的内置核心工具？从 [添加工具](./adding-tools.md) 开始
+- 构建自定义/本地工具而不修改 Haneka 核心？从 [构建 Haneka 插件](../developer-guide/plugins/index.md) 开始
+- 为 Haneka 本身构建新的内置核心工具？从 [添加工具](./adding-tools.md) 开始
 - 构建新的 skill？从 [创建 Skill](./creating-skills.md) 开始
 - 构建新的推理提供商？从 [添加提供商](./adding-providers.md) 开始
 
@@ -73,7 +73,7 @@ python -m pm.build_env --source . --out .venv --group dev --group test
 
 此命令使用提交的锁文件，创建新环境并检查依赖一致性。输出路径必须不存在。
 如需重新生成，请先停止使用该环境的进程，再明确删除该可丢弃的环境。
-PM 不会自动删除已有目录。不要通过原始 pip 或 uv 命令修改 Hasu 环境。
+PM 不会自动删除已有目录。不要通过原始 pip 或 uv 命令修改 Haneka 环境。
 
 测试 runner 自动发现仓库的 `.venv`。它会清除 `PYTHONPATH`，因此 pytest 必须安装在解释器自身的环境中。
 也可将 `--out` 指向仓库外的新路径，再将 `HERMES_PYTHON` 设为该环境的解释器。
@@ -95,7 +95,7 @@ npm run build:fast --prefix website
 `npx`、`npm exec` 和 `npm run` 仍可使用，因此 MCP 服务器和工具照常启动。但 `engine-strict` 作用于整个检出目录：这些目录本身，以及通过根目录 `.npmrc` 作用于所有没有自己 `package.json` 的位置（`agent/`、`tools/`、Docker 镜像的 `/opt/hermes`）。在这些位置，如果 `npx` 要安装的包或它带入的任一非可选依赖声明的 `engines` 与当前 Node 或 npm 不符，`npx` 会拒绝安装，而在检出目录之外只会警告。
 
 图标从 `assets/nous-girl-*.svg` 和 `assets/backgrounds/` 生成。
-`node scripts/generate-icons.mjs` 使用 Hasu 运行时 Python（`HERMES_PYTHON`，否则为 PATH 上的 `python`）渲染图标：Pillow 和 resvg-py 是核心依赖。不要提交生成的 PNG/ICO/ICNS 文件。
+`node scripts/generate-icons.mjs` 使用 Haneka 运行时 Python（`HERMES_PYTHON`，否则为 PATH 上的 `python`）渲染图标：Pillow 和 resvg-py 是核心依赖。不要提交生成的 PNG/ICO/ICNS 文件。
 
 ### 运行测试
 
@@ -116,7 +116,7 @@ scripts/run_tests.sh
 
 ## 跨平台兼容性
 
-Hasu 支持 Linux、macOS、WSL2 和原生 Windows。Windows shell 由 PM 解析 Git Bash。Dashboard 聊天通过 pywinpty/ConPTY 支持原生 Windows，并非仅限 WSL2。平台和依赖限制见[平台支持](../getting-started/platform-support.md)。
+Haneka 支持 Linux、macOS、WSL2 和原生 Windows。Windows shell 由 PM 解析 Git Bash。Dashboard 聊天通过 pywinpty/ConPTY 支持原生 Windows，并非仅限 WSL2。平台和依赖限制见[平台支持](../getting-started/platform-support.md)。
 
 贡献代码时，请遵守以下规则：
 
@@ -154,14 +154,14 @@ if platform.system() != "Windows":
 
 ## 安全注意事项
 
-Hasu 拥有终端访问权限，安全至关重要。
+Haneka 拥有终端访问权限，安全至关重要。
 
 ### 现有保护措施
 
 | 层级 | 实现方式 |
 |-------|---------------|
 | **sudo 密码管道** | 使用 `shlex.quote()` 防止 shell 注入 |
-| **危险命令检测** | `tools/approval.py` 中的正则表达式模式，配合用户审批流程 |
+| **危险命令检测** | `approval/gate.py` 中的正则表达式模式，配合用户审批流程 |
 | **Cron prompt 注入** | 扫描器阻断指令覆盖模式 |
 | **写入拒绝列表** | 受保护路径通过 `os.path.realpath()` 解析，防止符号链接绕过 |
 | **Skill 守卫** | 对 hub 安装的 skill 进行安全扫描 |
@@ -232,7 +232,7 @@ fix(security): prevent shell injection in sudo password piping
 ## 报告问题
 
 - 使用 [GitHub Issues](https://github.com/NousResearch/hermes-agent/issues)
-- 请包含：操作系统、Python 版本、Hasu 版本（`hermes --version`）、完整错误堆栈
+- 请包含：操作系统、Python 版本、Haneka 版本（`hermes --version`）、完整错误堆栈
 - 包含复现步骤
 - 创建前请检查是否已有重复 issue
 - 安全漏洞请私下报告

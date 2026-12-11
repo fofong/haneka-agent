@@ -1,4 +1,4 @@
-"""hermes.feature_disabled.count: a user turns off something Hasu ships on, or removes something shipped.
+"""hermes.feature_disabled.count: a user turns off something Haneka ships on, or removes something shipped.
 
 One chokepoint sees every write: ``save_config`` hands over the raw config it replaced and the one it
 wrote, and :func:`config_transitions` diffs only what the user moved away from the shipped default
@@ -10,8 +10,8 @@ each (kind, name, event) at most once per day.
 The surface is the entry point that is running: ``set_process_surface`` from the ``hermes`` command
 dispatch (``tools`` / ``config`` / ``skills`` / ``plugins`` / chat slash commands / the web server) and
 the TUI gateway. A process with no surface (setup wizard, updates) records nothing, nor does a write
-Hasu makes itself inside a surfaced process (migrations, under :func:`hermes_applied_write`): those
-are Hasu applying choices, not a user turning something off.
+Haneka makes itself inside a surfaced process (migrations, under :func:`hermes_applied_write`): those
+are Haneka applying choices, not a user turning something off.
 
 ``save_config``'s callers may hold their own write lock (``config_backend.CONFIG_MUTATION_LOCK``), so
 the hook only runs the cheap gate inline; the diff and the record run on a thread bound to the owning
@@ -178,7 +178,7 @@ def _toolset_transitions(old: dict, new: dict) -> Iterable[tuple[str, str, str]]
 
     if scope(old) == scope(new):
         return
-    from hermes_cli.tools_config import _configurable_keys, _get_platform_tools
+    from tools.toolsets import _configurable_keys, _get_platform_tools
 
     platforms = {"cli"}
     for config in (old, new):
@@ -226,7 +226,7 @@ def _emit(transitions: Iterable[tuple[str, str, str]], surface: str) -> None:
 
 @contextlib.contextmanager
 def hermes_applied_write() -> Iterator[None]:
-    """Config writes Hasu makes on its own (migrations) record nothing, whatever the surface."""
+    """Config writes Haneka makes on its own (migrations) record nothing, whatever the surface."""
     token = _hermes_write.set(True)
     try:
         yield

@@ -1,4 +1,4 @@
-"""Durable aggregation and local export for Hasu shared metrics."""
+"""Durable aggregation and local export for Haneka shared metrics."""
 
 from __future__ import annotations
 
@@ -250,7 +250,7 @@ class SharedMetricsStore:
         self, state_key: str, metric_name: str, dimensions: dict[str, str],
         resource: dict[str, str],
     ) -> bool:
-        """Transactional compare-and-set latch shared by concurrent Hasu processes."""
+        """Transactional compare-and-set latch shared by concurrent Haneka processes."""
         self._validate_counter(metric_name, dimensions, resource)
         now = _utc_now()
         with self._write() as connection:
@@ -296,10 +296,10 @@ class SharedMetricsStore:
 
     def update_rollup_state(
         self, state_key: str,
-        update: Callable[[dict[str, Any] | None], tuple[dict[str, Any], list[tuple[str, dict, dict, str]]]],
+        update: Callable[[dict[str, Any] | None], tuple[dict[str, Any], list[tuple[str, dict, dict, str] | tuple[str, dict, dict, str, int]]]],
     ) -> None:
         """Read-modify-write one JSON rollup state and record the ``(metric, dimensions, resource,
-        period_start)`` rows ``update`` closes, in one write transaction: every process of the profile
+        period_start[, amount])`` rows (an amount only for ``SUM_METRICS``) ``update`` closes, in one write transaction: every process of the profile
         serializes here, so a closed period is emitted exactly once. Rows the contract rejects are
         dropped (never retried) so one bad row cannot wedge the rollup. A busy store defers the update
         to the next write (it then runs with that write's clock)."""
@@ -307,7 +307,7 @@ class SharedMetricsStore:
 
     def _update_rollup_state(
         self, connection: sqlite3.Connection, state_key: str,
-        update: Callable[[dict[str, Any] | None], tuple[dict[str, Any], list[tuple[str, dict, dict, str]]]],
+        update: Callable[[dict[str, Any] | None], tuple[dict[str, Any], list[tuple[str, dict, dict, str] | tuple[str, dict, dict, str, int]]]],
     ) -> None:
         row = connection.execute(
             "SELECT value FROM telemetry_state WHERE key = ?", (state_key,)
@@ -320,11 +320,12 @@ class SharedMetricsStore:
         valid = [
             r for r in rows
             if counter_dimensions_are_valid(r[0], r[1]) and client_resource_is_valid(r[2])
+            and (len(r) == 4 or r[4] == 1 or (r[0] in SUM_METRICS and type(r[4]) is int and r[4] > 1))
         ]
         if valid:
             self._install_id(connection)
-        for metric_name, dimensions, resource, period_start in valid:
-            self._record_counter_in_transaction(connection, metric_name, dimensions, resource, period_start)
+        for metric_name, dimensions, resource, period_start, *amount in valid:
+            self._record_counter_in_transaction(connection, metric_name, dimensions, resource, period_start, *amount)
         connection.execute(
             "INSERT INTO telemetry_state(key, value) VALUES (?, ?)"
             " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -527,7 +528,7 @@ class SharedMetricsStore:
                 yield connection
 
     def _ensure_schema(self) -> None:
-        # Serialize first-run creation and upgrades across Hasu processes.
+        # Serialize first-run creation and upgrades across Haneka processes.
         with self._write(busy_timeout_ms=_SCHEMA_BUSY_TIMEOUT_MS) as connection:
             connection.execute(_CREATE_TELEMETRY_STATE_SQL)
             schema_row = connection.execute(
@@ -546,7 +547,7 @@ class SharedMetricsStore:
             connection.execute(_CREATE_PACKAGE_OUTBOX_SQL)
             # Send bookkeeping columns are ADDITIVE and nullable; the schema version is
             # deliberately NOT bumped because the check above raises on unknown versions,
-            # so a bump would hard-fail an older Hasu (second profile, rollback) sharing
+            # so a bump would hard-fail an older Haneka (second profile, rollback) sharing
             # the database. Old readers select named columns, never ``SELECT *``.
             existing = {
                 str(row["name"])

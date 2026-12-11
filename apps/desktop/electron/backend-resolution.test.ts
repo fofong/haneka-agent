@@ -62,7 +62,7 @@ describe('installed runtime gate', () => {
 })
 
 describe('product runtime overrides', () => {
-  it('keeps HaSu overrides separate from ambient Haneka desktop settings', () => {
+  it('keeps Haneka overrides separate from ambient Haneka desktop settings', () => {
     expect(
       resolveProductRuntimeOverrides(
         {
@@ -75,13 +75,13 @@ describe('product runtime overrides', () => {
     ).toEqual({ hermesCommand: undefined, hermesRoot: undefined, ignoreExisting: undefined })
   })
 
-  it('accepts HaSu-specific overrides and preserves Haneka behavior', () => {
+  it('accepts Haneka-specific overrides and preserves Haneka behavior', () => {
     expect(
       resolveProductRuntimeOverrides(
         {
-          HASU_DESKTOP_HERMES: '/hasu/bin/hermes',
-          HASU_DESKTOP_HERMES_ROOT: '/hasu/source',
-          HASU_DESKTOP_IGNORE_EXISTING: '1',
+          HANEKA_DESKTOP_HERMES: '/hasu/bin/hermes',
+          HANEKA_DESKTOP_HERMES_ROOT: '/hasu/source',
+          HANEKA_DESKTOP_IGNORE_EXISTING: '1',
           HERMES_DESKTOP_HERMES: '/hermes/bin/hermes'
         },
         true

@@ -50,13 +50,13 @@ logger = logging.getLogger(__name__)
 _DEFAULT_BASE_URL = "https://api.perplexity.ai"
 _KEY_URL = "https://www.perplexity.ai/account/api"
 
-# Identify Hasu to Perplexity: the same static harness identity Hasu sends Kimi and
+# Identify Haneka to Perplexity: the same static harness identity Haneka sends Kimi and
 # OpenCode, plus Perplexity's integration header. No per-user identifier and no separate
 # request; the call already carries the user's own API key.
 def _headers() -> dict[str, str]:
     return {
         "HTTP-Referer": "https://hermes-agent.nousresearch.com",
-        "X-Title": "Hasu agent",
+        "X-Title": "Haneka Agent",
         "User-Agent": hermes_user_agent("HermesAgent"),
         "X-Pplx-Integration": "hermes-agent",
     }
@@ -206,7 +206,7 @@ class PerplexityWebSearchProvider(WebSearchProvider):
         belongs in ``web_extract`` rather than a results list.
         """
         try:
-            from tools.interrupt import is_interrupted
+            from tools.context import is_interrupted
 
             if is_interrupted():
                 return {"success": False, "error": "Interrupted"}
@@ -246,7 +246,7 @@ class PerplexityWebSearchProvider(WebSearchProvider):
         become items with ``error``; a missing key errors every URL.
         """
         try:
-            from tools.interrupt import is_interrupted
+            from tools.context import is_interrupted
 
             if is_interrupted():
                 return [{"url": u, "error": "Interrupted", "title": ""} for u in urls]

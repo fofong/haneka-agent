@@ -2,7 +2,7 @@
 name: blocked-page-recovery
 description: "Use when a fetch fails: 403/429, paywall, WAF, bot wall."
 version: 1.0.0
-author: Hasu agent
+author: Haneka Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:

@@ -608,7 +608,7 @@ class TestExtractMessagePayload:
         """Format 3: flat fields from a custom Cloud Run relay.
 
         Some self-hosted setups put a relay in front of Pub/Sub to keep
-        GCP credentials off the Hasu host. The relay flattens Chat
+        GCP credentials off the Haneka host. The relay flattens Chat
         events into top-level ``sender_email`` / ``text`` / ``space_name``
         / etc. The helper synthesizes a Chat-API-shaped ``message`` dict
         so downstream code (``_dispatch_message`` →
@@ -880,7 +880,7 @@ class TestTypingLifecycle:
         first call slow, the second arriving before the first stores
         its msg_id), only ONE create should hit the API. Without this
         guard the second call would create a duplicate card → orphan
-        'Hasu is thinking…' stuck in chat. Race fix via
+        'Haneka is thinking…' stuck in chat. Race fix via
         _typing_card_inflight Event.
         """
         call_count = 0
@@ -960,7 +960,7 @@ class TestTypingLifecycle:
         already populated the slot (race), the orphan id is tracked in
         _orphan_typing_messages. on_processing_complete must patch each
         orphan to a benign marker so users don't see stuck
-        'Hasu is thinking…' messages."""
+        'Haneka is thinking…' messages."""
         from plugins.platforms.google_chat.adapter import _TYPING_CONSUMED_SENTINEL
         adapter._orphan_typing_messages["spaces/S"] = [
             "spaces/S/messages/ORPHAN1",
@@ -1807,3 +1807,27 @@ class TestGoogleChatStandaloneSend:
         assert kwargs["headers"]["Authorization"] == "Bearer the-token"
         assert kwargs["json"] == {"text": "hello cron"}
 
+
+@pytest.mark.parametrize("move", ("delete", "rename"))
+def test_bot_id_cache_skips_a_deleted_or_renamed_profile_home(adapter, tmp_path, monkeypatch, move):
+    """The bot-id cache write is best-effort: a dead profile home is skipped, never recreated (#155595 U3)."""
+    import hermes_constants
+    from tests.fixtures.dead_profile_home import dead_named_home
+
+    home = dead_named_home(tmp_path, move)
+    monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
+    adapter._save_cached_bot_id("users/123")  # never raises
+    assert not home.exists()
+
+
+@pytest.mark.parametrize("move", ("delete", "rename"))
+def test_thread_count_store_skips_a_deleted_or_renamed_profile_home(tmp_path, move):
+    """Counts stay in memory; the write never recreates the home (#155595 U3)."""
+    from plugins.platforms.google_chat.adapter import _ThreadCountStore
+    from tests.fixtures.dead_profile_home import dead_named_home
+
+    home = dead_named_home(tmp_path, move)
+    store = _ThreadCountStore(home / "google_chat_thread_counts.json")
+    assert store.incr("spaces/a", "spaces/a/threads/t") == 0  # never raises
+    assert store.incr("spaces/a", "spaces/a/threads/t") == 1
+    assert not home.exists()

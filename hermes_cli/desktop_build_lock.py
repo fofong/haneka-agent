@@ -9,11 +9,11 @@ from typing import IO
 
 
 class DesktopBuildLock:
-    """Advisory lock held while pnpm installs and packages Hasu Desktop.
+    """Advisory lock held while pnpm installs and packages Haneka Desktop.
 
     ``node_modules`` and ``apps/desktop/release`` are checkout-scoped even
-    when two commands use different Hasu profiles.  The lock therefore
-    lives under the profile-common Hasu root and is keyed by the resolved
+    when two commands use different Haneka profiles.  The lock therefore
+    lives under the profile-common Haneka root and is keyed by the resolved
     checkout path.  Keeping it out of the checkout preserves ``--skip-build``
     launches from read-only/prebuilt source trees.  The open handle owns the
     lock, so the OS releases it automatically if a builder crashes.
@@ -82,7 +82,7 @@ class DesktopBuildLock:
             if not wait:
                 return False
             if not announced:
-                print("→ Waiting for a running Hasu update to release this checkout...")
+                print("→ Waiting for a running Haneka update to release this checkout...")
                 announced = True
             time.sleep(1.0)
         self._checkout = lock
@@ -108,7 +108,7 @@ class DesktopBuildLock:
         # Blocking mode queues behind the holder; say so instead of appearing
         # to hang with no output (the update path would rather wait for the
         # in-flight build it depends on than fail the update).
-        print("→ Waiting for another Hasu desktop dependency install or build to finish...")
+        print("→ Waiting for another Haneka desktop dependency install or build to finish...")
         print(f"  Lock: {self.path}")
         from gateway.status import _release_file_lock
 

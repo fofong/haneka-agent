@@ -1,6 +1,6 @@
 """Allowlisted public summary for ``hermes debug share`` (#46006).
 
-The public paste carries only values Hasu itself produces: versions, install kind, platform and
+The public paste carries only values Haneka itself produces: versions, install kind, platform and
 toolset names, the KEY shape of config.yaml, and counts of warnings/errors by logger, exception
 class and HTTP status. Log lines and message text never take this path: subtractive redaction
 cannot recognise IPs, room IDs, display names or message bodies, so the public report is built
@@ -39,10 +39,11 @@ _MAX_SHAPE_DEPTH = 2
 # loggers rooted in a known package are named, the rest are counted as "(other)". Below the root,
 # only segments that exist as modules on disk are kept (see _module_path).
 _KNOWN_LOGGER_ROOTS = frozenset({
-    "acp_adapter", "agent", "cli", "cron", "gateway", "hermes", "hermes_cli", "hermes_constants",
-    "hermes_logging", "hermes_platform", "hermes_state", "model_tools", "pm", "plugins",
-    "providers", "run_agent", "toolsets", "tools", "tui_gateway", "asyncio", "httpx", "httpcore",
-    "openai", "anthropic", "urllib3", "websockets", "aiohttp", "uvicorn", "fastapi", "mcp"})
+    "acp_adapter", "agent", "approval", "bots", "browser", "cli", "cron", "gateway", "hermes", "hermes_cli",
+    "hermes_constants", "hermes_logging", "hermes_platform", "hermes_state", "model_tools", "pm",
+    "plugins", "providers", "run_agent", "speech", "terminal_backends", "toolsets", "tools", "tui_gateway", "utils",
+    "asyncio", "httpx", "httpcore", "openai", "anthropic", "urllib3", "websockets", "aiohttp",
+    "uvicorn", "fastapi", "mcp"})
 
 PUBLIC_SUMMARY_BANNER = (
     "[hermes debug share: PUBLIC SUMMARY. Allowlisted fields only (versions, config key "
@@ -84,7 +85,7 @@ def _platform_names() -> str:
 def _toolset_names(raw_config: dict[str, Any]) -> str:
     """Configured toolsets, by name only when the name is a built-in toolset (user-named custom
     toolsets are counted, not named)."""
-    from toolsets import TOOLSETS
+    from tools.toolsets import TOOLSETS
     configured = raw_config.get("toolsets")
     if not isinstance(configured, list):
         return "(default)"

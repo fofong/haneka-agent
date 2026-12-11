@@ -166,7 +166,12 @@ def _modal_row(config, feats):
 
 
 def _skills_hub_row(config, feats):
-    ok = bool(_setup.get_env_value("GITHUB_TOKEN"))
+    # Late import: hermes_cli.setup is imported by many commands and this pulls in httpx + the
+    # skills guard. The .env read keeps a token saved earlier in this wizard run counted; the
+    # runtime chain adds GH_TOKEN, `gh auth login` and GitHub App credentials (#121131).
+    from tools.skills_hub_github import GitHubAuth
+
+    ok = bool(_setup.get_env_value("GITHUB_TOKEN")) or GitHubAuth().is_authenticated()
     return ("Skills Hub (GitHub)", ok, None if ok else "GITHUB_TOKEN")
 
 
@@ -203,7 +208,7 @@ def _print_setup_summary(config: dict, hermes_home):
         resolve_provider()
     except Exception:
         print()
-        _setup.print_warning("No inference provider is configured — Hasu cannot chat yet.")
+        _setup.print_warning("No inference provider is configured — Haneka cannot chat yet.")
         _setup._info("  Finish this one step with either of:",
               "    hermes model            (pick any provider/model)",
               "    hermes setup --portal   (Nous Portal OAuth, no API key)")

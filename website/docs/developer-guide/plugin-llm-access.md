@@ -84,7 +84,7 @@ model couldn't produce valid JSON, `result.parsed` is `None` and
   objects.
 * **Host-owned credentials.** OAuth tokens, refresh flows, the
   credential pool, per-task aux overrides — every credential
-  concept Hasu already has applies. The plugin never sees a
+  concept Haneka Agent already has applies. The plugin never sees a
   token; the host attributes the call back through `result.audit`.
 * **Bounded.** Single sync or async call. No streaming, no tool
   loops, no conversation state to manage. State the input, get the
@@ -215,7 +215,7 @@ timeout, vision routing — is the same across all four.
 ```python
 result = ctx.llm.complete(
     messages=[{"role": "user", "content": "Hi"}],
-    provider=None,         # optional, gated — Hasu provider id (e.g. "openrouter")
+    provider=None,         # optional, gated — Haneka Agent provider id (e.g. "openrouter")
     model=None,            # optional, gated — whatever string that provider expects
     temperature=None,
     max_tokens=None,
@@ -326,7 +326,7 @@ the plugin's `display_name`) and can pin, reset, or flag it as a stale
 provider pin like any built-in. A plugin can only use a task
 it registered itself; unknown or foreign task names fail before provider
 invocation. `allow_task_override: true` is an explicit operator grant for
-using Hasu built-in auxiliary tasks; it does not permit another plugin's
+using Haneka Agent built-in auxiliary tasks; it does not permit another plugin's
 tasks. Omit `task=` (or use `"auto"`) to keep the active main provider/model.
 
 #### From the plugin's frontend: a plugin RPC method
@@ -522,8 +522,8 @@ plugins:
   entries:
     my-plugin:
       llm:
-        # Allow this plugin to choose a different Hasu provider
-        # (must be one Hasu already knows about — same names as
+        # Allow this plugin to choose a different Haneka Agent provider
+        # (must be one Haneka Agent already knows about — same names as
         # `hermes model` and config.yaml model.provider).
         allow_provider_override: true
 
@@ -537,7 +537,7 @@ plugins:
 
         # Optionally restrict which models. Use ["*"] for any.
         # Models are matched literally against whatever string the
-        # plugin sends — Hasu does not look anything up.
+        # plugin sends — Haneka Agent does not look anything up.
         allowed_models:
           - openai/gpt-4o-mini
           - anthropic/claude-3-5-haiku
@@ -597,7 +597,7 @@ don't have to:
   active text model is text-only, the host falls back to the
   configured vision model automatically.
 * **Fallback chain.** If the user's primary provider 5xxs or 429s,
-  the request goes through Hasu' usual aggregator-aware fallback
+  the request goes through Haneka Agent' usual aggregator-aware fallback
   before it returns an error to the plugin.
 * **Timeout.** Honours your `timeout=` argument, falling back to
   `auxiliary.<task>.timeout` config or the global aux default.
@@ -724,7 +724,7 @@ past the turn. Treat `fork_session` as optional: it returns `None` when the requ
 (no `llm.session_fork` grant, a bad, expired or spent token, a tool outside the allowlist), and it
 is not available everywhere. Under `plugins.isolation: host` a third-party plugin's
 `ctx.fork_session` exists but raises `PluginHostUnsupported` (a `RuntimeError`), because the handle
-tracks a thread of the live session agent inside the Hasu process. A plugin that degrades to
+tracks a thread of the live session agent inside the Haneka Agent process. A plugin that degrades to
 "no fork" on `None` or an exception keeps working in both places.
 :::
 
@@ -732,7 +732,7 @@ tracks a thread of the live session agent inside the Hasu process. A plugin that
 bounded background copy of the session's agent instead: the same
 system prompt, `tools[]`, memory and conversation, on the warm prompt
 cache, working through a multi-step prompt that may call the plugin's
-own tools it names. It is the pattern Hasu uses for its own background
+own tools it names. It is the pattern Haneka Agent uses for its own background
 memory/skill review, opened to plugins. A typical use: after a turn
 that created or edited a skill, ask the fork whether the skill is worth
 sharing, and let it call the plugin's own tool that offers the share.
@@ -778,10 +778,11 @@ plugin's own tools, and spends your main model's tokens."
 ### Signature and rules
 
 `ctx.fork_session(token, prompt, *, tools=(), max_iterations=8,
-input_budget=None, task=None, timeout=None)` returns a handle, or `None`
+input_budget=None, task=None, timeout=None, on_tool=None)` returns a handle, or `None`
 when nothing was started.
 
-* `token` is `post_llm_call`'s `side_question_token`: the [lease
+* `token` is `post_llm_call`'s `side_question_token` (or a slash command's,
+  see [From a slash command](#from-a-slash-command)): the [lease
   rules](#lease-rules) above apply unchanged. One token backs one request
   per turn, a side question *or* a fork, shared by every plugin;
   unattended turns (cron, subagents) get none; another profile's plugin
@@ -795,12 +796,13 @@ when nothing was started.
 * `tools` lists the tool names the fork may call, drawn from the fork
   allowlist: the names whose call reaches the handler this plugin
   registered with `register_tool` (the name's current registration is
-  this plugin's, and Hasu dispatches it to the tool registry), plus
-  the core tools Hasu marks fork-safe in one central list (currently
-  none). Every other tool is outside it: another plugin's tools, every
+  this plugin's, and Haneka Agent dispatches it to the tool registry), plus
+  the core tools Haneka Agent marks fork-safe in one central list (currently
+  none), plus the core tools the user grants this plugin by name in
+  `plugins.entries.<plugin id>.fork_tools` (below). Every other tool is outside it: another plugin's tools, every
   MCP tool, and every core tool not marked fork-safe, including
   `delegate_task`, `message_agent`, `cronjob_manage` and the Kanban
-  tools. A name Hasu dispatches before the tool registry is outside
+  tools. A name Haneka Agent dispatches before the tool registry is outside
   it even when the plugin registered it, because the call would never
   reach the plugin's handler: an agent-level tool, a legacy alias, the
   Tool Search bridge, any `connectors__<connector>__<tool>` name, and
@@ -819,7 +821,7 @@ when nothing was started.
   (cache parity); calls outside the list are refused at dispatch with a
   message naming the allowed tools.
 * A deferred tool is called through `tool_call`, and the plugin does not
-  need to know which of its tools are deferred: Hasu appends one line
+  need to know which of its tools are deferred: Haneka Agent appends one line
   to the prompt telling the model to call the tool through `tool_call`
   with its name, followed by the tool's parameters. Inside the fork
   `tool_call` only carries a call to a named tool: a `tool_call` to any
@@ -835,7 +837,10 @@ when nothing was started.
   input tokens are bounded like the background review's
   (`auxiliary.background_review.max_input_tokens`, default 75% of the
   context window); `input_budget` can only lower that bound.
-* Dangerous-command approvals are auto-denied, and nothing the fork does
+* An approval the fork needs (a dangerous command, an `execute_code`
+  script, a plugin-flagged action) is denied before any prompt: no
+  approval card reaches the session's chat or terminal and the guardian
+  LLM is not asked, whatever `approvals.mode` says. Nothing the fork does
   is written to the transcript or the session database.
 * The fork is cancelled as soon as the session starts its next turn,
   whether it is running, starting or still deferred; a deferred fork
@@ -871,10 +876,128 @@ when nothing was started.
   lane with `inherit_from="background_review"` follows the user's review
   model only under `allow_task_override` ([Inheriting a built-in
   slot](#inheriting-a-built-in-slot)).
-* On a runtime Hasu manages locally (the bundled llama-server), the fork
+* On a runtime Haneka Agent manages locally (the bundled llama-server), the fork
   waits for the machine to go idle like the background review
   (`outcome == "deferred"`); a newer deferred fork of the same plugin for
   the same session replaces the queued one (`"superseded"`).
+
+* `on_tool(name, args)` is called on the fork's thread as each allowed tool
+  call starts, with a copy of the call's arguments, secrets redacted:
+  editing it never changes the call that runs. Use it for live progress (`ctx.post_message` and
+  `handle.edit`, or `ctx.emit_to_session` for a Desktop pane); an exception it
+  raises is logged and never reaches the fork. A denied call never reaches it.
+
+### Granting core tools to one plugin's forks (`fork_tools`)
+
+No core tool is fork-safe by default: a handler like `terminal` starts
+processes, and `read_file` reads whatever the workspace holds. The user can
+still let ONE plugin's forks call named core tools:
+
+```yaml
+plugins:
+  entries:
+    btw-explore:
+      granted_capabilities: [llm.session_fork]
+      fork_tools: [read_file, search_files, web_search, web_extract, terminal]
+```
+
+The grant is read from the plugin's own profile at request time and again
+when the fork starts, so removing a name takes effect on the next fork, and a
+fork queued while the plugin is disabled, uninstalled or reloaded starts with
+neither its tools nor the grant. Only
+tools Haneka Agent ships count: naming an MCP server's tool or another plugin's tool
+grants nothing. A
+granted name must still be in the session and still dispatch to the tool
+registry: an agent-level tool (`delegate_task`, `memory`, ...), a legacy
+alias, the Tool Search bridge, a connector name and the session's memory and
+context-engine tools stay refused whatever the grant says. Approvals are
+denied without a prompt and secret prompts are never shown. The fork has
+exactly the tools granted here; nothing makes them read-only. A granted
+`terminal` runs in the session's own terminal environment (the same machine,
+container or remote host the session's commands run in), and a granted
+`process_manage` can list, read, write to and kill the session's background
+processes: both resolve against the session the fork belongs to, not the
+fork's own task id. Grant only what the plugin's job needs: an MCP tool or a tool that
+starts background work can outlive the fork's dispatch guard.
+
+### From a slash command
+
+A slash-command handler that names a `side_question_token` keyword gets a
+lease on the calling session's live agent, taken when the command runs, on
+every surface (classic CLI, TUI, Desktop, messaging). It is redeemed exactly
+like the turn's token, by `ctx.side_question` or `ctx.fork_session`, with the
+same rules: one request, 60 seconds, void once the session's next turn starts,
+another profile's plugin cannot spend it. It is `None` before the session's
+first turn and when no plugin holding `llm.side_question` or
+`llm.session_fork` is granted. It does not spend or replace the turn's own
+`post_llm_call` token.
+
+The command may run while the main turn is still working (register it with
+`busy_policy="dispatch"`, or the classic CLI and messaging chats hold it until
+the turn ends): the fork replays the
+conversation up to the last finished assistant reply (a half-finished tool
+round is left out), on the warm prompt cache, and the main turn keeps going.
+The fork is cancelled when the session's *next* turn starts, and by an
+interrupt or the session ending, like every plugin fork.
+
+### Building a side-thread plugin (the `/btw --explore` pattern)
+
+These pieces are enough to run a tool-using side investigation beside the main
+conversation, report back, and bring the report in only when the user asks:
+
+```python
+import contextvars
+import threading
+
+THREADS = {}  # session key -> handle; keep plain data, never the fork
+
+
+def register(ctx):
+    def explore(raw_args, *, side_question_token=None, session_key=""):
+        task = raw_args.strip()
+        if task.startswith("--promote"):
+            report = THREADS.get(session_key)
+            if report is None or not report.done or not report.result:
+                return "No finished side thread to promote."
+            # A user turn is the cache-safe way in: history only grows by real turns. On a
+            # messaging chat the gateway needs the chat's session key to find the conversation.
+            delivered = ctx.inject_message(f"[side thread findings, verify before acting]\n{report.result}",
+                                           session_key=session_key or None)
+            if not delivered:
+                return "Promotion refused: set allow_gateway_injection, or the session is gone."
+            return "Promoted the side thread's report as your next message."
+        status = ctx.post_message(f"🔭 exploring: {task}")
+        handle = ctx.fork_session(
+            side_question_token,
+            "SIDE THREAD. Investigate only this, then report with evidence: " + task,
+            tools=["read_file", "search_files", "web_search"], max_iterations=12,
+            on_tool=lambda name, args: status.edit(f"🔭 {task}\n┊ {name}"))
+        if handle is None:
+            return "Side thread unavailable (no grant, no live session, or a tool is not granted)."
+        THREADS[session_key] = handle
+
+        def _report():
+            handle.wait(900)
+            status.edit(f"🔭 {task}\n\n{handle.result or handle.outcome}\n\n/explore --promote")
+
+        # The status handle is bound to this command's conversation: keep its context.
+        threading.Thread(target=contextvars.copy_context().run, args=(_report,), daemon=True).start()
+        return None
+
+    # busy_policy="dispatch": /explore runs while the main turn is still working, as /btw does.
+    ctx.register_command("explore", explore, description="Explore in a side thread", args_hint="<task>",
+                         busy_policy="dispatch")
+```
+
+With `capabilities: [llm.session_fork]` in `plugin.yaml`, the user's
+`granted_capabilities` and `fork_tools` grant above, and
+`allow_gateway_injection: true` for promotion on gateway-hosted sessions.
+On Desktop the same plugin can dock its side chat beside the conversation: a
+`panes` contribution with `placement: 'right'` (see the
+[Desktop Plugin SDK](./desktop-plugin-sdk.md#panes)) fed by
+`ctx.emit_to_session(session_id, "thread.progress", {...})` from `on_tool`,
+with its follow-up box sending the plugin's slash command for the session, so
+each follow-up gets a fresh `side_question_token`.
 
 ### The handle
 
@@ -909,7 +1032,7 @@ the turn-scoped `pre_api_request` / `post_api_request`.
 Experimental, like `fork_session` (see the note [above](#forking-the-sessions-own-agent-ctxfork_session)).
 `ctx.register_idle_task(name, fn, *, interval_hours, min_idle_hours=2, first_run="defer")` runs a
 session-less job of the plugin on the skill curator's idle schedule; the full rules are in
-[Run a job when Hasu is idle](./plugins/index.md#run-a-job-when-hermes-is-idle-ctxregister_idle_task).
+[Run a job when Haneka Agent is idle](./plugins/index.md#run-a-job-when-hermes-is-idle-ctxregister_idle_task).
 The contract a task's `fn` is written against:
 
 * `fn` runs on its own thread, in the profile that registered it. The host's poll (gateway
@@ -923,7 +1046,7 @@ The contract a task's `fn` is written against:
   process), no new run starts and the gateway waits a few seconds for a run in flight, then stops
   without it. Plugin code cannot be stopped and `fn` gets no stop signal, so a run still going goes
   on in the background; when it ends it records nothing (the task's state stays as it was before
-  the run, so the task runs again later) and releases its claim. Hasu guarantees only that no
+  the run, so the task runs again later) and releases its claim. Haneka Agent guarantees only that no
   run starts and no task state is written after the stop; keep a run short.
 * No second run of a task starts while one is in flight. A claim whose process has died (a crash
   or a kill) is taken over at the next poll; a claim whose owner cannot be checked (one written on
@@ -934,7 +1057,7 @@ The contract a task's `fn` is written against:
 
 ## Where this fits in the plugin surface
 
-Existing `ctx.*` methods extend an existing Hasu subsystem:
+Existing `ctx.*` methods extend an existing Haneka Agent subsystem:
 
 | `ctx.register_tool` | adds a tool the agent can call |
 | `ctx.register_platform` | wires a new gateway adapter |

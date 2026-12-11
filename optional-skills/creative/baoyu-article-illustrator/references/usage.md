@@ -1,6 +1,6 @@
 # Usage
 
-This skill is triggered by natural language in Hasu — no slash command or CLI flags.
+This skill is triggered by natural language in Haneka — no slash command or CLI flags.
 
 ## Trigger Phrases
 

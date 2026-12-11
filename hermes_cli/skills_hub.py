@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Skills Hub CLI — Unified interface for the Hasu Skills Hub."""
+"""Skills Hub CLI — Unified interface for the Haneka Skills Hub."""
 
 import json
 import logging
@@ -547,7 +547,7 @@ def _scan_block_message(result, identifier: str) -> str:
     n = len(result.findings)
     findings = f"{n} high-risk pattern(s)" if n else "high-risk patterns"
     hard_block = result.verdict == "dangerous" and result.trust_level in ("community", "trusted")
-    policy = ("Hasu never installs unverified skills with high-risk findings, even with --force."
+    policy = ("Haneka never installs unverified skills with high-risk findings, even with --force."
               if hard_block else "Re-run with --force to install anyway.")
     return (f"the security scan found {findings} in '{identifier}' (listed above). "
             f"{policy} Review the findings or ask the author to fix them; to read the skill without "
@@ -601,7 +601,7 @@ def _announce_blueprint(c: Console, skill_name: str) -> None:
     """Offer an installed skill's ``metadata.hermes.blueprint`` via /suggestions — never
     auto-scheduled (installing must not silently create a recurring job). Never raises."""
     try:
-        from tools.blueprints import BlueprintError, blueprint_spec_for_installed, register_blueprint_suggestion
+        from cron.skill_blueprints import BlueprintError, blueprint_spec_for_installed, register_blueprint_suggestion
         try:
             spec = blueprint_spec_for_installed(skill_name)
         except BlueprintError as _rec_err:
@@ -740,7 +740,7 @@ _INSTALL_PANELS = {
     "upstream": (
         "[bold yellow]This catalog entry installs third-party content from "
         "[cyan]https://github.com/{repo}[/] (live default branch).[/]\n\n"
-        "It is listed in the Hasu optional-skills catalog but is not maintained by Nous Research.\n"
+        "It is listed in the Haneka optional-skills catalog but is not maintained by Nous Research.\n"
         "Review the installed files before use.\n\n",
         "Third-Party Skill", "yellow"),
     "external": (
@@ -773,7 +773,7 @@ _SKILL_METRIC_SOURCES = {"official": "catalog", "url": "url", "bundled": "bundle
 
 
 def _install_bundled(c: Console, name: str, invalidate_cache: bool) -> tuple:
-    """``_install_skill`` for a name Hasu ships: point at the active copy, or restore it from the
+    """``_install_skill`` for a name Haneka ships: point at the active copy, or restore it from the
     bundled source. The hub copy of a built-in is either a stranger's same-named skill or this
     repo's files rescanned as community content and refused, so neither is fetched."""
     from types import SimpleNamespace
@@ -1516,8 +1516,8 @@ def _github_publish(skill_path: Path, skill_name: str, target_repo: str, auth) -
     try:
         resp = call("post", f"{target_repo}/pulls", json={
             "title": f"Add skill: {skill_name}",
-            "body": f"Submitting the `{skill_name}` skill via Hasu Skills Hub.\n\n"
-                    f"This skill was scanned by the Hasu Skills Guard before submission.",
+            "body": f"Submitting the `{skill_name}` skill via Haneka Skills Hub.\n\n"
+                    f"This skill was scanned by the Haneka Skills Guard before submission.",
             "head": f"{fork_repo.split('/')[0]}:{branch_name}", "base": default_branch})
         if resp.status_code == 201:
             return True, f"PR created: {resp.json().get('html_url', '')}"

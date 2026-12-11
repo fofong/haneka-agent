@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bridge between Hasu OAuth token and gws CLI.
+"""Bridge between Haneka OAuth token and gws CLI.
 
 Refreshes the token if expired, then executes gws with the valid access token.
 """

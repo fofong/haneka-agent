@@ -40,10 +40,10 @@ class TestHandoffThread:
         adapter._client = MagicMock()  # truthy: a client is connected
         adapter.send = AsyncMock(return_value=SendResult(success=True, message_id="$root_evt"))
 
-        thread_id = asyncio.run(adapter.create_handoff_thread("!room1:example.org", "Hasu — daily brief"))
+        thread_id = asyncio.run(adapter.create_handoff_thread("!room1:example.org", "Haneka — daily brief"))
 
         assert thread_id == "$root_evt"
-        adapter.send.assert_awaited_once_with("!room1:example.org", "Hasu — daily brief")
+        adapter.send.assert_awaited_once_with("!room1:example.org", "Haneka — daily brief")
         # Root registered so inbound replies in this thread are recognised.
         assert "$root_evt" in adapter._threads
 

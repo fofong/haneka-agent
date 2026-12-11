@@ -14,6 +14,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
@@ -159,28 +160,61 @@ pub async fn get_bootstrap_status(
     })
 }
 
-/// Spawn the locally-built Hasu desktop binary, then close the installer
+/// Spawn the locally-built Haneka Agent desktop binary, then close the installer
 /// window. Caller resolves the binary path from `install_root`.
 ///
 /// Returns Err with a human-readable message if the binary doesn't exist
 /// (e.g. when Stage-Desktop was skipped) so the frontend can present
 /// actionable failure UI rather than silently doing nothing.
+///
+/// A success is terminal for the process (`app.exit(0)`), so exactly one
+/// launch may ever run. `claim_launch_slot()` enforces that process-wide:
+/// a second invoke while the first is still in flight — e.g. the frontend's
+/// recovery timeout re-enabling Launch while the first command is stalled in
+/// its AV-held probe — reports an error instead of spawning a second
+/// Haneka Agent.exe moments before the first one appears.
 #[tauri::command]
 pub async fn launch_hermes_desktop(
     app: AppHandle,
     install_root: String,
 ) -> Result<(), String> {
+    claim_launch_slot()?;
+    // Shared with the exe probe's worker: a probe that outlives its deadline
+    // keeps running on the blocking pool (a started spawn_blocking task can't
+    // be aborted), so the slot frees only once this command AND that worker
+    // are both done. A retry while the stalled probe still runs is refused
+    // instead of stacking a second blocked probe behind it.
+    let slot = Arc::new(LaunchSlotReleaseOnExit);
     let install_root = PathBuf::from(install_root);
-    let exe_path = resolve_hermes_desktop_exe(&install_root).ok_or_else(|| {
-        format!(
-            "Couldn't find a built Hasu desktop at {}. The desktop build step \
-             may have been skipped or failed. Run `hermes desktop` from a \
-             terminal to build and launch it.",
-            install_root.join("apps").join("desktop").join("release").display()
-        )
-    })?;
+    // Logged BEFORE the lookup: everything below can stall or fail, and until
+    // now the first trace came AFTER it, so a failure here left a log that
+    // simply stopped -- indistinguishable from the command never running.
+    tracing::info!(?install_root, "launch requested: locating the desktop exe");
 
-    tracing::info!(?exe_path, "launching Hasu desktop");
+    // resolve_hermes_desktop_exe() does blocking std::fs metadata probes, and
+    // it was being awaited inline in this async command. Two problems, both
+    // observed in CI: it blocks the executor, and the Launch button is an
+    // unbounded spinner, so if a probe stalls the installer sits on
+    // "LAUNCHING" forever with no error and no log line. Seen repeatedly on
+    // Windows immediately after a desktop rebuild, where the probe targets a
+    // ~214 MB Electron binary written seconds earlier -- the shape of an
+    // on-access AV scan holding the metadata query. The bounded probe runs it
+    // off the executor and under a deadline, so this command ALWAYS settles
+    // into success or a message.
+    let exe_path = match resolve_desktop_exe_bounded(&install_root, Arc::clone(&slot)).await {
+        Ok(Some(path)) => path,
+        Ok(None) => {
+            return Err(format!(
+                "Couldn't find a built Haneka Agent desktop at {}. The desktop build step \
+                 may have been skipped or failed. Run `hermes desktop` from a \
+                 terminal to build and launch it.",
+                install_root.join("apps").join("desktop").join("release").display()
+            ));
+        }
+        Err(message) => return Err(message),
+    };
+
+    tracing::info!(?exe_path, "launching Haneka Agent desktop");
 
     // Detach from us — the installer is about to exit. On macOS launch the
     // bundle through LaunchServices instead of exec'ing Contents/MacOS/Hermes
@@ -194,6 +228,11 @@ pub async fn launch_hermes_desktop(
             exe_path.display()
         )
     })?;
+    // Spawned: the slot stays claimed for the rest of the process. `app.exit(0)`
+    // can return without exiting (update.rs::exit_after_success), and returning
+    // Ok would otherwise drop the guard and let a second click spawn another
+    // Haneka Agent.exe once the frontend backstop re-enables Launch.
+    std::mem::forget(slot);
 
     // Give Windows ~150ms to actually start the new process before we exit.
     tokio::time::sleep(std::time::Duration::from_millis(150)).await;
@@ -211,13 +250,13 @@ pub(crate) fn resolve_hermes_desktop_exe(install_root: &std::path::Path) -> Opti
     let release_dir = install_root.join("apps").join("desktop").join("release");
     let candidates: &[(&str, &str)] = if cfg!(target_os = "windows") {
         &[
-            ("win-unpacked", "Hermes.exe"),
-            ("win-arm64-unpacked", "Hermes.exe"),
+            ("win-unpacked", "Haneka Agent.exe"),
+            ("win-arm64-unpacked", "Haneka Agent.exe"),
         ]
     } else if cfg!(target_os = "macos") {
         &[
-            ("mac/Hermes.app/Contents/MacOS", "Hermes"),
-            ("mac-arm64/Hermes.app/Contents/MacOS", "Hermes"),
+            ("mac/Hermes.app/Contents/MacOS", "Haneka Agent"),
+            ("mac-arm64/Hermes.app/Contents/MacOS", "Haneka Agent"),
         ]
     } else {
         // electron-builder names the x64 dir `linux-unpacked` and every other
@@ -231,6 +270,133 @@ pub(crate) fn resolve_hermes_desktop_exe(install_root: &std::path::Path) -> Opti
         }
     }
     None
+}
+
+/// One launch may ever run per process: a success exits the installer, and a
+/// second `Haneka Agent.exe` moments after the first would double-launch the app.
+/// The frontend's recovery timeout can re-enable Launch while the first
+/// invoke is still stalled on its (AV-held) exe probe, so the guard lives on
+/// the backend where both invokes land. Compare-and-swap lets exactly one
+/// caller flip false→true; every concurrent or later caller is refused.
+static LAUNCH_CLAIMED: AtomicBool = AtomicBool::new(false);
+
+/// Error for a second `launch_hermes_desktop` while one is already in flight.
+/// Extracted so the guard's contract is unit-testable.
+pub(crate) fn launch_already_running_error() -> String {
+    "A desktop launch is already in progress — it should appear in a moment. \
+     If it doesn't, close the installer and run `hermes desktop` from a \
+     terminal."
+        .to_string()
+}
+
+/// Claim the process-wide launch slot. `Ok(())` exactly once per process;
+/// every later claim fails with [`launch_already_running_error`].
+pub(crate) fn claim_launch_slot() -> Result<(), String> {
+    if LAUNCH_CLAIMED
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_ok()
+    {
+        Ok(())
+    } else {
+        Err(launch_already_running_error())
+    }
+}
+
+/// Frees the launch slot when a launch fails, so the user can retry Launch
+/// after an error. The command shares it (`Arc`) with its exe probe's worker,
+/// so a probe still blocked past its deadline keeps the slot claimed until it
+/// returns. A successful spawn `mem::forget`s it, so the flag stays claimed
+/// for the life of the process: a second launch attempt racing the exit (or a
+/// wedged `app.exit`) must not spawn another Haneka Agent.exe.
+struct LaunchSlotReleaseOnExit;
+
+impl Drop for LaunchSlotReleaseOnExit {
+    fn drop(&mut self) {
+        LAUNCH_CLAIMED.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Bound for the blocking exe probe in `launch_hermes_desktop`. Long enough
+/// for a healthy filesystem probe (~µs); short enough that an on-access AV
+/// scan holding the freshly-written 214 MB binary can't pin the Launch
+/// button forever. The frontend's backstop timeout sits ABOVE this so the
+/// backend's specific error wins the race when its own deadline works.
+pub(crate) const EXE_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// User-facing message when the exe probe outlives its deadline (the
+/// on-access-AV shape on a freshly built binary). Extracted so the copy is
+/// unit-testable without forcing a filesystem stall.
+pub(crate) fn probe_deadline_error(install_root: &std::path::Path) -> String {
+    tracing::error!(
+        ?install_root,
+        "timed out locating the desktop exe after 30s"
+    );
+    format!(
+        "Timed out looking for the Haneka Agent desktop under {}. Antivirus \
+         software can hold a freshly built binary; retry, or start it \
+         with `hermes desktop` from a terminal.",
+        install_root
+            .join("apps")
+            .join("desktop")
+            .join("release")
+            .display()
+    )
+}
+
+/// The bounded exe probe `launch_hermes_desktop` runs: off the async executor
+/// (`spawn_blocking`) so a stalled metadata query can't block unrelated
+/// tasks, and under `EXE_PROBE_TIMEOUT` so the invoke ALWAYS settles —
+/// Ok(Some(exe)), Ok(None) (nothing built), or Err (deadline / join failure).
+/// Every arm is terminal: nothing here can hang the caller.
+pub(crate) async fn resolve_desktop_exe_bounded<H: Send + 'static>(
+    install_root: &std::path::Path,
+    held_by_probe: H,
+) -> Result<Option<PathBuf>, String> {
+    bounded_exe_probe(install_root, EXE_PROBE_TIMEOUT, resolve_hermes_desktop_exe, held_by_probe).await
+}
+
+/// [`resolve_desktop_exe_bounded`] with the probe and deadline as parameters,
+/// so a test can stall the probe past a short deadline and watch it settle.
+/// `held_by_probe` is dropped by the worker when the probe itself returns,
+/// which can be long after a deadline settled the caller.
+pub(crate) async fn bounded_exe_probe<P, H>(
+    install_root: &std::path::Path,
+    deadline: std::time::Duration,
+    probe: P,
+    held_by_probe: H,
+) -> Result<Option<PathBuf>, String>
+where
+    P: FnOnce(&std::path::Path) -> Option<PathBuf> + Send + 'static,
+    H: Send + 'static,
+{
+    let probe_root = install_root.to_path_buf();
+    match tokio::time::timeout(
+        deadline,
+        tokio::task::spawn_blocking(move || {
+            let resolved = probe(&probe_root);
+            drop(held_by_probe);
+            resolved
+        }),
+    )
+    .await
+    {
+        Ok(joined) => match joined {
+            Ok(resolved) => Ok(resolved),
+            Err(join_err) => {
+                tracing::error!(%join_err, "desktop exe lookup task failed");
+                Err(format!(
+                    "Couldn't start the search for the Haneka Agent desktop under {}. \
+                     Run `hermes desktop` from a terminal to launch it.",
+                    install_root
+                        .join("apps")
+                        .join("desktop")
+                        .join("release")
+                        .display()
+                ))
+            }
+        },
+        Err(_elapsed) => Err(probe_deadline_error(install_root)),
+    }
 }
 
 pub(crate) fn resolve_hermes_desktop_app(install_root: &std::path::Path) -> Option<PathBuf> {
@@ -253,9 +419,9 @@ pub(crate) fn resolve_hermes_desktop_app(install_root: &std::path::Path) -> Opti
 
 /// True when a prior install completed (bootstrap-complete marker present) AND a
 /// launchable desktop app exists on disk. Used by the installer's launcher fast
-/// path so a bare re-open just opens Hasu instead of re-running setup.
+/// path so a bare re-open just opens Haneka Agent instead of re-running setup.
 pub(crate) fn hermes_is_installed(install_root: &std::path::Path) -> bool {
-    install_root.join(".hasu-bootstrap-complete").exists()
+    install_root.join(".hermes-bootstrap-complete").exists()
         && resolve_hermes_desktop_exe(install_root).is_some()
 }
 
@@ -361,7 +527,7 @@ fn write_bootstrap_complete_marker(install_root: &Path, pin: &Pin) -> Result<ser
     // Atomic publish (temp sibling + flush + rename), matching Electron's
     // writeFileAtomic(). hermes_is_installed() only checks existence, so a
     // partial direct write would incorrectly enable the launcher fast path.
-    let tmp_path = install_root.join(".hasu-bootstrap-complete.tmp");
+    let tmp_path = install_root.join(".hermes-bootstrap-complete.tmp");
     {
         let mut file = std::fs::File::create(&tmp_path).with_context(|| {
             format!(
@@ -457,7 +623,7 @@ fn spawn_detached_desktop(cmd: &mut std::process::Command) -> std::io::Result<st
 /// installer UI.
 pub(crate) fn spawn_installed_desktop(install_root: &std::path::Path) -> std::io::Result<()> {
     let exe = resolve_hermes_desktop_exe(install_root).ok_or_else(|| {
-        std::io::Error::new(std::io::ErrorKind::NotFound, "no built Hasu desktop app")
+        std::io::Error::new(std::io::ErrorKind::NotFound, "no built Haneka Agent desktop app")
     })?;
     let mut cmd = desktop_launch_command_std(&exe, install_root);
     spawn_detached_desktop(&mut cmd).map(|_child| ())
@@ -1136,16 +1302,16 @@ mod tests {
         if cfg!(target_os = "macos") {
             let macos_dir = release
                 .join("mac-arm64")
-                .join("Hermes.app")
+                .join("Haneka Agent.app")
                 .join("Contents")
                 .join("MacOS");
             std::fs::create_dir_all(&macos_dir).unwrap();
-            std::fs::write(macos_dir.join("Hermes"), b"#!/bin/sh\n").unwrap();
+            std::fs::write(macos_dir.join("Haneka Agent"), b"#!/bin/sh\n").unwrap();
             macos_dir.parent().unwrap().parent().unwrap().to_path_buf() // .../Hermes.app
         } else if cfg!(target_os = "windows") {
             let dir = release.join("win-unpacked");
             std::fs::create_dir_all(&dir).unwrap();
-            let exe = dir.join("Hermes.exe");
+            let exe = dir.join("Haneka Agent.exe");
             std::fs::write(&exe, b"stub").unwrap();
             exe
         } else {
@@ -1221,7 +1387,7 @@ mod tests {
 
         let marker =
             write_bootstrap_complete_marker(&root, &pin).expect("marker write should succeed");
-        let marker_path = root.join(".hasu-bootstrap-complete");
+        let marker_path = root.join(".hermes-bootstrap-complete");
         let from_disk: serde_json::Value =
             serde_json::from_slice(&std::fs::read(&marker_path).unwrap()).unwrap();
 
@@ -1272,7 +1438,7 @@ mod tests {
         let receipt = format!(
             "\u{feff}{{\"schemaVersion\":1,\"pinnedCommit\":\"{head}\",\"pinnedBranch\":\"main\",\"completedAt\":\"2026-01-01T00:00:00.000Z\"}}"
         );
-        std::fs::write(root.join(".hasu-bootstrap-complete"), receipt).unwrap();
+        std::fs::write(root.join(".hermes-bootstrap-complete"), receipt).unwrap();
         let marker = write_bootstrap_complete_marker(&root, &pin).unwrap();
         assert_eq!(marker["pinnedCommit"], head);
         let _ = std::fs::remove_dir_all(&root);
@@ -1289,8 +1455,8 @@ mod tests {
 
         write_bootstrap_complete_marker(&root, &pin).expect("marker write should succeed");
 
-        let marker_path = root.join(".hasu-bootstrap-complete");
-        let tmp_path = root.join(".hasu-bootstrap-complete.tmp");
+        let marker_path = root.join(".hermes-bootstrap-complete");
+        let tmp_path = root.join(".hermes-bootstrap-complete.tmp");
         assert!(
             marker_path.is_file(),
             "final marker must exist after atomic publish"
@@ -1313,7 +1479,7 @@ mod tests {
         // final marker would still enable the fast path.
         let root = unique_tmp_dir("marker-existence-only");
         make_release_tree(&root);
-        std::fs::write(root.join(".hasu-bootstrap-complete"), b"").unwrap();
+        std::fs::write(root.join(".hermes-bootstrap-complete"), b"").unwrap();
 
         assert!(
             hermes_is_installed(&root),
@@ -1342,11 +1508,11 @@ mod tests {
             "error should mention the marker path: {msg}"
         );
         assert!(
-            !not_a_dir.join(".hasu-bootstrap-complete").exists(),
+            !not_a_dir.join(".hermes-bootstrap-complete").exists(),
             "failed write must not leave a final marker that enables the fast path"
         );
         assert!(
-            !not_a_dir.join(".hasu-bootstrap-complete.tmp").exists(),
+            !not_a_dir.join(".hermes-bootstrap-complete.tmp").exists(),
             "failed write must not leave a temp marker sibling either"
         );
         let _ = std::fs::remove_dir_all(&base);
@@ -1360,6 +1526,89 @@ mod tests {
             !should_retry_missing_stage_frame(Some(-1), false, MAX_STAGE_ATTEMPTS),
             "the retry policy must stay bounded"
         );
+    }
+
+    // ---- one-shot launch slot (double-launch guard, #128804) --------------
+    // The frontend's recovery timeout can re-enable Launch while the first
+    // invoke is still stalled on its exe probe. The slot guarantees a retry
+    // is idempotent: the second invoke is refused instead of spawning a
+    // second Haneka Agent.exe moments before the first one appears.
+
+    #[tokio::test]
+    async fn a_stalled_probe_settles_with_the_deadline_error() {
+        // The probe stands in for an AV-held metadata query: it blocks on a
+        // latch the test never releases before the deadline. The invoke must
+        // settle with the deadline's message while the probe is still held,
+        // which is the whole guarantee the Launch button relies on. The message
+        // must name the timeout and the terminal fallback, because the
+        // frontend renders it verbatim.
+        let (release, latch) = std::sync::mpsc::channel::<()>();
+        let root = unique_tmp_dir("probe-deadline");
+        let message = bounded_exe_probe(
+            &root,
+            std::time::Duration::from_millis(50),
+            move |_: &std::path::Path| {
+                let _ = latch.recv();
+                None
+            },
+            (),
+        )
+        .await
+        .expect_err("a probe stalled past its deadline must settle Err");
+        drop(release);
+        assert!(
+            message.contains("Timed out"),
+            "deadline error must say what happened: {message}"
+        );
+        assert!(
+            message.contains("hermes desktop"),
+            "deadline error must tell the user the terminal fallback: {message}"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn a_retry_waits_for_a_probe_still_blocked_past_its_deadline() {
+        // A started spawn_blocking worker can't be aborted, so a deadline that
+        // settles the command leaves the AV-held probe running. The slot must
+        // stay claimed until that worker returns, or every Launch retry would
+        // stack another blocked probe on the pool.
+        // The only test touching the process-wide LAUNCH_CLAIMED.
+        LAUNCH_CLAIMED.store(false, Ordering::SeqCst);
+        claim_launch_slot().expect("first launch claims the slot");
+        let slot = Arc::new(LaunchSlotReleaseOnExit);
+        let (release, latch) = std::sync::mpsc::channel::<()>();
+        let (worker_done_tx, worker_done) = std::sync::mpsc::channel::<()>();
+        let root = unique_tmp_dir("probe-held-slot");
+
+        // Fields drop in order: the slot first, then the done sender.
+        let held = (Arc::clone(&slot), worker_done_tx);
+        bounded_exe_probe(
+            &root,
+            std::time::Duration::from_millis(30),
+            move |_: &std::path::Path| {
+                let _ = latch.recv();
+                None
+            },
+            held,
+        )
+        .await
+        .expect_err("the deadline settles the command first");
+        drop(slot); // the failed command returns and drops its share
+
+        assert!(
+            claim_launch_slot().is_err(),
+            "a retry must be refused while the timed-out probe still runs"
+        );
+
+        drop(release);
+        let _ = worker_done.recv();
+        assert!(
+            claim_launch_slot().is_ok(),
+            "once the probe worker returns, a retry is admitted"
+        );
+        LAUNCH_CLAIMED.store(false, Ordering::SeqCst);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

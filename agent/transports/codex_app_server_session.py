@@ -1,6 +1,6 @@
 """Session adapter for codex app-server runtime.
 
-Owns one Codex thread per Hasu session: drives ``turn/start``, consumes
+Owns one Codex thread per Haneka session: drives ``turn/start``, consumes
 streaming notifications via CodexEventProjector, bridges server-initiated
 approval requests, translates cancellation, and returns a TurnResult that
 AIAgent.run_conversation() splices into ``messages``. Synchronous: the client's
@@ -24,6 +24,7 @@ from agent.transports.codex_app_server import (
 )
 from agent.transports.codex_event_projector import CodexEventProjector, ProjectionResult
 from agent.transports.hermes_tools_mcp_server import HERMES_TOOLS_MCP_SERVER_NAME
+from session_rules.turns import _IMAGE_PART_TYPES
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ logger = logging.getLogger(__name__)
 _STDERR_TAIL_LINES = 12  # stderr tail on generic errors: legible, yet enough for a config/auth diagnostic
 _TIER_UNKNOWN = object()  # thread resumed: the tier it carries is not known
 
-# Hasu' tools.terminal.security_mode -> Codex permissions profile id.
+# Haneka' tools.terminal.security_mode -> Codex permissions profile id.
 # Missing config -> workspace-write (Codex's own default).
 _HERMES_TO_CODEX_PERMISSION_PROFILE = {
     "auto": "workspace-write", "approval-required": "read-only-with-approval",
@@ -103,12 +104,11 @@ def _notification_belongs_to_turn(note: dict, *, thread_id: Optional[str], turn_
 
 
 _TEXT_PART_TYPES = frozenset({"text", "input_text"})
-_IMAGE_PART_TYPES = frozenset({"image", "image_url", "input_image"})
 _IMAGE_URL_SCHEMES = ("data:", "http://", "https://")
 
 
 def _image_part_to_turn_input(item: dict) -> Optional[dict]:
-    """Map one Hasu image part onto the app-server ``UserInput`` shape.
+    """Map one Haneka image part onto the app-server ``UserInput`` shape.
 
     ``turn/start`` accepts ``{type: image, url}`` (data:/http URLs) and ``{type: localImage, path}``
     natively (protocol schema ``v2/UserInput``), so nothing here is flattened into a text marker.
@@ -169,7 +169,7 @@ _PRIMARY_ONLY_OAUTH_HINTS = ("401 unauthorized", "unauthorized", "oauth", "auth 
 
 _OAUTH_REAUTH_HINT = (
     "Codex authentication failed — your ChatGPT/Codex login looks expired or invalid. Run `codex login` to refresh, "
-    "then retry. (Fall back to default runtime with `/codex-runtime auto` if the issue persists.)"
+    "then retry. (Fall back to default runtime with `/model --runtime auto` if the issue persists.)"
 )
 
 
@@ -206,7 +206,7 @@ def _extract_thread_id(result: dict) -> Optional[str]:
 
 
 class CodexAppServerSession:
-    """One Codex thread per Hasu session, lifetime owned by AIAgent. Not thread-safe: one caller at a time."""
+    """One Codex thread per Haneka session, lifetime owned by AIAgent. Not thread-safe: one caller at a time."""
 
     def __init__(
         self, *, cwd: Optional[str] = None, codex_bin: str = "codex",
@@ -222,7 +222,7 @@ class CodexAppServerSession:
         self._cwd = cwd or os.getcwd()
         self._codex_bin = codex_bin
         self._codex_home = codex_home
-        # A codex thread id persisted by an earlier process for this Hasu session: the first
+        # A codex thread id persisted by an earlier process for this Haneka session: the first
         # ``ensure_started`` issues ``thread/resume`` for it instead of ``thread/start``.
         self._resume_thread_id = resume_thread_id
         # ``thread/start.model``: the Hermes-selected slug, for every provider. ``.modelProvider``: a named
@@ -232,12 +232,12 @@ class CodexAppServerSession:
         self._model_provider = (model_provider or "").strip() or None
         # The tier this thread last received on turn/start; None = codex's own default, never overridden.
         self._service_tier_sent: Any = None
-        # Hasu' composed system prompt (SOUL.md, memory, channel overrides). Sent ONCE per thread as
+        # Haneka' composed system prompt (SOUL.md, memory, channel overrides). Sent ONCE per thread as
         # ``thread/start.developerInstructions``: codex keeps its own base instructions (tool guidance) and
         # inserts this as the first developer message of every model request. ``baseInstructions`` would
         # REPLACE codex's base and ``instructions`` is accepted but ignored (verified against codex 0.147).
         self._developer_instructions = developer_instructions
-        # Hasu' prior transcript, appended to developerInstructions ONLY when a thread is started from
+        # Haneka' prior transcript, appended to developerInstructions ONLY when a thread is started from
         # scratch: a resumed thread already holds the conversation (agent/codex_runtime_history_seed.py).
         self._history_seed = history_seed
         self._permission_profile = permission_profile or _HERMES_TO_CODEX_PERMISSION_PROFILE.get(
@@ -266,10 +266,10 @@ class CodexAppServerSession:
             return self._thread_id
         if self._client is None:
             self._client = self._client_factory(codex_bin=self._codex_bin, codex_home=self._codex_home)
-            self._client.initialize(client_name="hermes", client_title="Hasu agent", client_version=_get_hermes_version())
+            self._client.initialize(client_name="hermes", client_title="Haneka Agent", client_version=_get_hermes_version())
         # Permissions are NOT sent on thread/start: codex gates ``thread/start.permissions``
         # behind experimentalApi + a matching ``[permissions]`` table in ~/.codex/config.toml.
-        # Hasu supplies the agent identity through its own system prompt; ``personality: "none"`` strips
+        # Haneka supplies the agent identity through its own system prompt; ``personality: "none"`` strips
         # codex's built-in "# Personality" section from the base instructions so it cannot compete (#72104).
         params: dict[str, Any] = {"cwd": self._cwd, "personality": "none"}
         if self._developer_instructions and self._developer_instructions.strip():
@@ -282,7 +282,7 @@ class CodexAppServerSession:
             wanted, self._resume_thread_id = self._resume_thread_id, None  # one attempt per stored id
             thread_id = self._resume_thread(wanted, params)
             # A resumed thread may carry a tier an earlier process selected (CLI ``/fast`` rebuilds the agent),
-            # so its first turn sends Hasu' tier even when that is a clearing null.
+            # so its first turn sends Haneka' tier even when that is a clearing null.
             self._service_tier_sent = _TIER_UNKNOWN
             logger.info("codex app-server thread resumed: id=%s cwd=%s", thread_id[:8], self._cwd)
         else:
@@ -460,7 +460,7 @@ class CodexAppServerSession:
         model / reasoning_effort: sent on ``turn/start`` (codex applies them to this and later turns), so an
         in-place ``/model`` or effort change reaches a thread that was started with other settings.
         service_tier: sent only when it differs from what this thread last received, so codex's own configured
-        tier is left alone until Hasu selects one, and ``None`` after a selection clears it.
+        tier is left alone until Haneka selects one, and ``None`` after a selection clears it.
 
         post_tool_quiet_timeout: if codex emits a tool completion and then goes quiet for this many seconds
         without emitting another item or `turn/completed`, log a warning (once per tool result) and keep
@@ -696,7 +696,7 @@ class CodexAppServerSession:
             logger.warning("turn/interrupt timed out")
 
     def _handle_server_request(self, req: dict) -> None:
-        """Answer a codex server request (approval / elicitation) via Hasu' approval flow.
+        """Answer a codex server request (approval / elicitation) via Haneka' approval flow.
 
         Permission escalations are always declined (the user chose their profile in
         ~/.codex/config.toml); unknown methods get a JSON-RPC error so codex doesn't hang.
@@ -824,13 +824,13 @@ def _apply_accounting_notification(result: TurnResult, note: dict) -> None:
         result.turn_id = params.get("turnId") or result.turn_id
 
 
-# Hasu approval choice -> codex decision (app-server-protocol v2). "deny" and
+# Haneka approval choice -> codex decision (app-server-protocol v2). "deny" and
 # "timeout" both decline — codex has no "prompt expired" wire value.
 _APPROVAL_CHOICE_TO_DECISION = {"once": "accept", "session": "acceptForSession", "always": "acceptForSession"}
 
 
 def _approval_choice_to_codex_decision(choice: str) -> str:
-    """Map a Hasu approval choice onto codex's approval decision wire value."""
+    """Map a Haneka approval choice onto codex's approval decision wire value."""
     return _APPROVAL_CHOICE_TO_DECISION.get(choice, "decline")
 
 
@@ -840,7 +840,7 @@ def _has_turn_aborted_marker(text: str) -> bool:
 
 
 def _get_hermes_version() -> str:
-    """Best-effort Hasu version string for codex's userAgent line."""
+    """Best-effort Haneka version string for codex's userAgent line."""
     try:
         from importlib.metadata import version
 

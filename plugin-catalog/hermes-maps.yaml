@@ -2,7 +2,7 @@ name: hermes-maps
 repo: https://github.com/tuancookiez-hub/hermes-maps
 sha: 48a8ec745036d0c9e4c8343ef4e64130d43367ae
 version: "0.1.0"
-title: Hasu Maps
+title: Haneka Maps
 image: https://raw.githubusercontent.com/tuancookiez-hub/hermes-maps/48a8ec745036d0c9e4c8343ef4e64130d43367ae/docs/images/banner.png
 screenshots:
   - https://raw.githubusercontent.com/tuancookiez-hub/hermes-maps/48a8ec745036d0c9e4c8343ef4e64130d43367ae/docs/images/chat-and-map.png
@@ -11,7 +11,7 @@ screenshots:
   - https://raw.githubusercontent.com/tuancookiez-hub/hermes-maps/48a8ec745036d0c9e4c8343ef4e64130d43367ae/docs/images/route.png
   - https://raw.githubusercontent.com/tuancookiez-hub/hermes-maps/48a8ec745036d0c9e4c8343ef4e64130d43367ae/docs/images/globe.png
   - https://raw.githubusercontent.com/tuancookiez-hub/hermes-maps/48a8ec745036d0c9e4c8343ef4e64130d43367ae/docs/images/simple.png
-description: "A live map you and Hasu share, docked beside the chat. Hasu plots places it finds on the web with real coordinates, flies the camera, drops pins with a note and source link, and draws routes. You click a pin or circle an area and Hasu receives what you picked. Two looks: a clean flat map and a cinematic globe. No keys and no cost. Disclosure — viewing the map sends tile requests (your IP address and the area viewed) to tiles.openfreemap.org; a bundled world outline is the offline fallback. Plotting and place search send place names and search text (and the visible map bounds for a visible-area search) from this machine to photon.komoot.io, a free service with no uptime guarantee; results are kept in memory for an hour. Google Maps links and a pin's source link open in the browser only when clicked. Selections you send become chat messages and reach your model provider. Pins, routes, camera and selections are stored in Hasu plugin storage on this machine. No background processes, no telemetry, no credentials, no self-update."
+description: "A live map you and Haneka share, docked beside the chat. Haneka plots places it finds on the web with real coordinates, flies the camera, drops pins with a note and source link, and draws routes. You click a pin or circle an area and Haneka receives what you picked. Two looks: a clean flat map and a cinematic globe. No keys and no cost. Disclosure — viewing the map sends tile requests (your IP address and the area viewed) to tiles.openfreemap.org; a bundled world outline is the offline fallback. Plotting and place search send place names and search text (and the visible map bounds for a visible-area search) from this machine to photon.komoot.io, a free service with no uptime guarantee; results are kept in memory for an hour. Google Maps links and a pin's source link open in the browser only when clicked. Selections you send become chat messages and reach your model provider. Pins, routes, camera and selections are stored in Haneka plugin storage on this machine. No background processes, no telemetry, no credentials, no self-update."
 maintainer: tuancookiez-hub
 tier: community
 category: desktop
@@ -32,6 +32,6 @@ capabilities:
   provides_middleware: []
   requires_env: []
 known_issues:
-  - "Hasu Desktop is required: the map is a Desktop pane. The tools still save their changes without it and report delivery as queued."
+  - "Haneka Desktop is required: the map is a Desktop pane. The tools still save their changes without it and report delivery as queued."
   - "Place lookup uses OpenStreetMap data through Photon. Places it does not list come back as not placed instead of getting a guessed pin, and each lookup takes several seconds."
   - "Routes are straight lines between stops, not road routes."

@@ -1,6 +1,6 @@
-"""Per-profile registry of every repository Hasu has created a worktree in.
+"""Per-profile registry of every repository Haneka has created a worktree in.
 
-The 6-hourly cron sweep (``cron.scheduler._worktree_maintenance_repos``) only knew the Hasu
+The 6-hourly cron sweep (``cron.scheduler._worktree_maintenance_repos``) only knew the Haneka
 checkout and cron job workdirs, so trees made by ``hermes -w`` / ``/worktree new`` / subagent
 isolation / the Desktop git pane in any other repo were never swept. Each creation path records
 its repo here; the sweep unions this list with its other sources.

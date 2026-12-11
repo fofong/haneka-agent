@@ -19,7 +19,7 @@ import hermes_cli
 
 
 # The exact glyphs the setup wizard / banners print (setup.py ~line 2962+).
-_BANNER = "┌─────┐\n│ ☤ Hasu │\n└─────┘"
+_BANNER = "┌─────┐\n│ ☤ Haneka │\n└─────┘"
 
 
 class _FakeStream:

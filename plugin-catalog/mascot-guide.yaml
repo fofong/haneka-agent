@@ -2,7 +2,7 @@ name: mascot-guide
 repo: https://github.com/kangmochi/mascot-widget
 sha: 260806425aa0f6702cedfd26ae2a65c2f03150c6
 title: Mascot Widget
-description: 'A mascot that floats in the corner of Hasu Desktop: it says what the agent is doing, shows tokens, context and session cost, and opens a status panel with copy, compress and stop. Colours, aura glow, size and the position of the bubble, cards and panel are adjustable, with Simple and Advanced settings tabs and three layout presets. Desktop-only (desktop/plugin.js inside the plugin SDK surface); no agent tools, hooks, middleware or env vars.'
+description: 'A mascot that floats in the corner of Haneka Desktop: it says what the agent is doing, shows tokens, context and session cost, and opens a status panel with copy, compress and stop. Colours, aura glow, size and the position of the bubble, cards and panel are adjustable, with Simple and Advanced settings tabs and three layout presets. Desktop-only (desktop/plugin.js inside the plugin SDK surface); no agent tools, hooks, middleware or env vars.'
 maintainer: kangmochi
 tier: community
 category: desktop

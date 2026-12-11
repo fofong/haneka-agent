@@ -50,7 +50,7 @@ export const de: Translations = {
   },
 
   app: {
-    brand: "Hasu agent",
+    brand: "Haneka Agent",
     brandShort: "HA",
     closeNavigation: "Navigation schließen",
     closeModelTools: "Modell und Werkzeuge schließen",
@@ -97,7 +97,7 @@ export const de: Translations = {
     activeProvider: "Aktiver Speicheranbieter",
     noProvider: "keiner — nur integriert",
     builtinLayer: "Integrierte Ebene",
-    builtinNote: "MEMORY.md und USER.md sind Hasu’ eigener Speicher, unabhängig von externen Anbietern. Beide werden standardmäßig in Sitzungen geladen; die Konfigurationsschalter (memory.memory_enabled / memory.user_profile_enabled) schalten sie einzeln ab. Ein Anbieter ergänzt sie, er ersetzt sie nie.",
+    builtinNote: "MEMORY.md und USER.md sind Haneka’ eigener Speicher, unabhängig von externen Anbietern. Beide werden standardmäßig in Sitzungen geladen; die Konfigurationsschalter (memory.memory_enabled / memory.user_profile_enabled) schalten sie einzeln ab. Ein Anbieter ergänzt sie, er ersetzt sie nie.",
   },
 
   status: {
@@ -129,8 +129,8 @@ export const de: Translations = {
     starting: "Startet",
     startedInBackground: "Im Hintergrund gestartet — siehe Protokolle für den Fortschritt",
     stopped: "Gestoppt",
-    updateHermes: "Hasu aktualisieren",
-    updatingHermes: "Hasu wird aktualisiert…",
+    updateHermes: "Haneka aktualisieren",
+    updatingHermes: "Haneka wird aktualisiert…",
     waitingForOutput: "Warte auf Ausgabe…",
   },
 
@@ -463,7 +463,7 @@ export const de: Translations = {
     showValue: "Echten Wert anzeigen",
     hideValue: "Wert ausblenden",
     customTitle: "Benutzerdefinierte Schlüssel",
-    customHint: "Beliebige Umgebungsvariablen in deiner .env, die Hasu nicht erkennt. Verwende sie, um Umgebungsvariablen für Skills, MCP-Server oder eigene Tools einzuschleusen.",
+    customHint: "Beliebige Umgebungsvariablen in deiner .env, die Haneka nicht erkennt. Verwende sie, um Umgebungsvariablen für Skills, MCP-Server oder eigene Tools einzuschleusen.",
     customConfigured: "{count} benutzerdefinierte Schlüssel gesetzt",
     addCustomKey: "Benutzerdefinierten Schlüssel hinzufügen",
     customKeyName: "Variablenname",
@@ -527,7 +527,7 @@ export const de: Translations = {
   achievements: {
     hero: {
       kicker: "Agentic Gamerscore",
-      title: "Hasu Achievements",
+      title: "Haneka Achievements",
       subtitle:
         "Sammelbare Hermes-Abzeichen, verdient durch echten Sitzungsverlauf. Bekannte, noch nicht abgeschlossene Achievements werden als Entdeckt angezeigt; geheime Achievements bleiben verborgen, bis das erste passende Verhalten auftritt.",
       scan_subtitle:
@@ -546,7 +546,7 @@ export const de: Translations = {
       highest_tier: "Höchste Stufe",
       highest_tier_hint: "Copper → Silver → Gold → Diamond → Olympian",
       latest: "Neueste",
-      latest_hint_empty: "nutze Hasu mehr",
+      latest_hint_empty: "nutze Haneka mehr",
       none_yet: "Noch keine",
     },
     state: {
@@ -577,10 +577,10 @@ export const de: Translations = {
       tiers_header: "Stufen",
       secret_header: "Geheime Achievements",
       secret_body:
-        "Geheimnisse verbergen ihren genauen Auslöser. Sobald Hasu ein verwandtes Signal erkennt, wird die Karte zu Entdeckt und zeigt ihre Anforderung an.",
+        "Geheimnisse verbergen ihren genauen Auslöser. Sobald Haneka ein verwandtes Signal erkennt, wird die Karte zu Entdeckt und zeigt ihre Anforderung an.",
       scan_status_header: "Scan-Status",
       scan_status_body:
-        "Hasu scannt den lokalen Verlauf einmalig, danach erscheinen die Karten automatisch. Es ist nichts hängengeblieben, wenn dies ein paar Sekunden dauert.",
+        "Haneka scannt den lokalen Verlauf einmalig, danach erscheinen die Karten automatisch. Es ist nichts hängengeblieben, wenn dies ein paar Sekunden dauert.",
       what_scanned_header: "Was gescannt wird",
       what_scanned_body:
         "Sitzungen, Tool-Aufrufe, Modell-Metadaten, Fehler, Achievements und lokaler Freischaltstatus.",
@@ -627,7 +627,7 @@ export const de: Translations = {
         "Auf X teilen öffnet einen vorgefertigten Post in einem neuen Tab. Klicke zuerst auf Bild kopieren, wenn du das 1200×630-Abzeichen anhängen möchtest – X lässt dich es direkt in den Tweet-Editor einfügen. PNG herunterladen speichert die Datei zur Nutzung an beliebiger Stelle.",
       clipboard_unsupported:
         "Bildkopie über die Zwischenablage wird in diesem Browser nicht unterstützt – nutze stattdessen Herunterladen.",
-      tweet_text: "Just unlocked {tier_part}\"{name}\" in Hasu agent ☤",
+      tweet_text: "Just unlocked {tier_part}\"{name}\" in Haneka Agent ☤",
     },
   },
   kanban: {
@@ -797,5 +797,18 @@ export const de: Translations = {
       "Arbeitsbereichs-Pfad (optional, wird aus zuständiger Person abgeleitet, wenn leer)",
     logTruncated: "(zeige die letzten 100 KB — vollständiges Log unter ",
     logAt: ")",
+  },
+  channelsCatalog: {
+    title: "Zur Installation verfügbar",
+    hint: "Messaging-Plattformen aus dem Hermes-Plugin-Katalog. Bei der Installation wird das Plugin hinzugefügt und aktiviert, danach öffnet sich die Einrichtung.",
+    badgeOfficial: "Offiziell",
+    badgeVerified: "Verifiziert",
+    disclosure: "Offenlegung:",
+    lazyInstallsOff: "Automatische Plugin-Installationen sind aus (security.allow_lazy_installs).",
+    run: "Ausführen:",
+    install: "Installieren",
+    installing: "Wird installiert…",
+    installed: (title: string) => `${title} installiert. Gib die Zugangsdaten ein, um es zu verbinden.`,
+    installFailed: (title: string) => `${title} konnte nicht installiert werden`,
   },
 };

@@ -1,5 +1,5 @@
 name: keepvoice-hermes
-title: KeepVoice for Hasu
+title: KeepVoice for Haneka
 repo: https://github.com/yablokolabs/keepvoice-hermes
 sha: f75d546aeb42d84c3a2c5cfc95e2e013bf724c47
 version: "0.1.0"
@@ -13,7 +13,7 @@ readme: true
 platforms: []
 known_issues:
   - "The signed artifact link is withheld on public surfaces (CLI, TUI, Desktop, ACP); open the review page in KeepVoice instead."
-  - "Live use needs a KeepVoice agent token for the active Hasu profile and an upload the creator is authorized to process."
+  - "Live use needs a KeepVoice agent token for the active Haneka profile and an upload the creator is authorized to process."
 capabilities:
   provides_tools:
     - keepvoice_submit

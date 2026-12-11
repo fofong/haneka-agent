@@ -1,11 +1,11 @@
 """Agent-as-provider transcript projection + skill-nudge tick.
 
 A provider that IS an agent executes its own tools inside its own session. Those
-calls never come back as pending ``tool_calls`` (Hasu would re-run finished
+calls never come back as pending ``tool_calls`` (Haneka would re-run finished
 work), so two subsystems would otherwise be blind to them:
 
   * the self-improvement loop, which distils skills/memories from ``messages``;
-  * the skill-review nudge, whose counter only moves on Hasu tool iterations.
+  * the skill-review nudge, whose counter only moves on Haneka tool iterations.
 
 ``splice_provider_projection`` closes both gaps. The helper is unit tested here,
 and the wiring is exercised for real: the last tests drive a whole
@@ -160,7 +160,7 @@ def _run_turn(monkeypatch, *, projected, iterations):
         "agent.process_bootstrap.OpenAI",
         lambda **_kw: _FakeAgentProviderClient(projected, iterations),
     )
-    monkeypatch.setattr("model_tools.get_tool_definitions", lambda *a, **k: [])
+    monkeypatch.setattr("tools.schemas.get_tool_definitions", lambda *a, **k: [])
 
     agent = AIAgent(
         model="test-model",

@@ -31,7 +31,7 @@ def _is_root() -> bool:
 def _running_as_root() -> Optional[str]:
     return None if not _is_root() else (
         "Running as ROOT. The agent's terminal/file tools execute with full root privileges — a single "
-        "prompt-injection or exposed endpoint is a full host compromise. Run Hasu as an unprivileged user "
+        "prompt-injection or exposed endpoint is a full host compromise. Run Haneka as an unprivileged user "
         "(or in a sandboxed terminal backend / container with a non-root user).")
 
 
@@ -57,7 +57,8 @@ def _sshd_running() -> bool:
     exposes nothing whatever sshd_config says. Unknown (no pgrep / error) → assume running
     so the warning is kept — fail toward visibility, never toward silence."""
     try:
-        return subprocess.run(["pgrep", "-x", "sshd"], capture_output=True, timeout=2).returncode == 0
+        return subprocess.run(["pgrep", "-x", "sshd"], capture_output=True, timeout=2,
+                               check=False).returncode == 0
     except Exception:
         return True
 

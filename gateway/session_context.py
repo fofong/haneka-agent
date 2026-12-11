@@ -1,4 +1,4 @@
-"""Session-scoped context variables for the Hasu gateway.
+"""Session-scoped context variables for the Haneka gateway.
 
 Replaces the old ``os.environ``-based ``HERMES_SESSION_*`` state with task-local ``ContextVar``s
 (inherited by ``run_in_executor`` threads), so concurrently handled messages no longer clobber each
@@ -225,6 +225,20 @@ def _bound_session_value(name: str) -> Any:
         return ""  # another sender's input joined the running turn: it has no single actor any more
     var = _VAR_MAP.get(name)
     return _UNSET if var is None else var.get()
+
+
+def bound_turn_origin() -> str | None:
+    """``MessageEvent.turn_origin`` of the turn this context runs, ``None`` with no turn bound (a
+    managed worker, cron, the CLI or a plugin's slash command bind no event)."""
+    event = _SESSION_TURN_EVENT.get()
+    return event.turn_origin() if event is not None else None
+
+
+def bound_session_env(name: str) -> str:
+    """``get_session_env`` without the ``os.environ`` fallback: ``""`` when THIS context never bound
+    *name*, so a caller outside a turn never reads the process's (or another session's) values."""
+    value = _bound_session_value(name)
+    return "" if value is _UNSET else value
 
 
 def get_session_env(name: str, default: str = "") -> str:

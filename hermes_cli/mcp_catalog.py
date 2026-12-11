@@ -323,7 +323,7 @@ def _parse_manifest(path: Path) -> CatalogEntry:
     if mv != _MANIFEST_VERSION:
         raise CatalogError(
             f"{path}: manifest_version {mv!r} unsupported "
-            f"(this Hasu understands version {_MANIFEST_VERSION})"
+            f"(this Haneka understands version {_MANIFEST_VERSION})"
         )
     name = data.get("name") or ""
     if not name or not re.match(r"^[A-Za-z0-9_-]+$", name):
@@ -355,7 +355,7 @@ def list_catalog() -> list[CatalogEntry]:
     """Return all valid catalog entries, sorted by name.
 
     Invalid manifests are skipped silently (CI catches them); future ``manifest_version`` ones are
-    skipped too but surfaced via :func:`catalog_diagnostics` so UIs can say "update Hasu".
+    skipped too but surfaced via :func:`catalog_diagnostics` so UIs can say "update Haneka".
     """
     root = _catalog_root()
     if not root.exists():
@@ -377,7 +377,7 @@ def list_catalog() -> list[CatalogEntry]:
 
 def catalog_diagnostics() -> list[tuple]:
     """``(entry_name, kind, message)`` tuples from the most recent :func:`list_catalog` call;
-    ``kind`` is ``future_manifest`` (newer than this Hasu) or ``invalid`` (malformed)."""
+    ``kind`` is ``future_manifest`` (newer than this Haneka) or ``invalid`` (malformed)."""
     return list(_CATALOG_DIAGNOSTICS)
 
 
@@ -400,7 +400,7 @@ def is_installed(name: str) -> bool:
 
 def server_enabled(cfg: dict) -> bool:
     """Whether the server block is on: the same reader the MCP client uses."""
-    from tools.mcp_tool_common import mcp_server_enabled
+    from tools.mcp.common import mcp_server_enabled
 
     return mcp_server_enabled(cfg)
 
@@ -839,7 +839,7 @@ def _install_entry(entry: CatalogEntry, *, enable: bool, preloaded_env: Optional
     _say(
         f"  ✓ Installed '{entry.name}' "
         f"({'enabled' if enable else 'disabled'}). "
-        f"Start a new Hasu session to load its tools."
+        f"Start a new Haneka session to load its tools."
     )
     if entry.post_install:
         print()

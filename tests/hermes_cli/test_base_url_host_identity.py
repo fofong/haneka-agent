@@ -2,7 +2,7 @@
 not raw substrings.
 
 Port of earendil-works/pi#7933's bug class (DeepSeek base-URL detection used a
-substring check, missing case variants and matching lookalike URLs). Hasu
+substring check, missing case variants and matching lookalike URLs). Haneka
 had the same class at several sites: keyless-endpoint detection, /model
 catalog routing, local-endpoint detection, and Nous Portal cache-layout
 detection all used ``"host" in base_url``. A proxy URL that merely *contains*
@@ -131,7 +131,7 @@ def test_dotted_model_name_provider_allowlist_host_anchored():
 
 
 def test_figma_remote_mcp_host_anchored():
-    from tools.mcp_oauth import _is_figma_remote_mcp
+    from tools.mcp.oauth import _is_figma_remote_mcp
 
     assert _is_figma_remote_mcp(server_url="https://mcp.figma.com/mcp") is True
     assert _is_figma_remote_mcp(server_url="https://www.figma.com/mcp") is True

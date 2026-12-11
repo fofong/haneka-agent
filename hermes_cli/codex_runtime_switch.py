@@ -1,4 +1,4 @@
-"""Shared logic for the /codex-runtime slash command (CLI and gateway call into this module)."""
+"""Shared logic for the /model --runtime slash command (CLI and gateway call into this module)."""
 
 from __future__ import annotations
 
@@ -18,24 +18,36 @@ _ARG_SYNONYMS = {
     "off": "auto", "default": "auto", "disable": "auto", "hermes": "auto"}
 
 _HERMES_TOOLS_CALLBACK_NOTE = (
-    "Hasu tool callback registered: codex can now use "
+    "Haneka tool callback registered: codex can now use "
     "web_search, web_extract, vision_analyze, "
     "image_generate, skill_view, skills_list, text_to_speech, "
     "kanban_* (worker + orchestrator) via MCP.",
     "  (delegate_task, memory, session_search, todo run "
-    "only on the default Hasu runtime — they need the "
+    "only on the default Haneka runtime — they need the "
     "agent loop context.)")
 
 
 @dataclass
 class CodexRuntimeStatus:
-    """Result of a /codex-runtime invocation; callers render it per surface (Rich panel / text)."""
+    """Result of a /model --runtime invocation; callers render it per surface (Rich panel / text)."""
 
     success: bool
     new_value: Optional[str] = None
     old_value: Optional[str] = None
     message: str = ""
     requires_new_session: bool = False
+
+
+RUNTIME_FLAG = "--runtime"
+
+
+def runtime_flag_args(model_args: str) -> Optional[str]:
+    """``/model --runtime [value]`` -> the runtime argument string (``""`` = show state); ``None`` when
+    the /model arguments are not the runtime form. Every /model surface routes on this."""
+    tokens = (model_args or "").strip().split(None, 1)
+    if not tokens or tokens[0].lower() != RUNTIME_FLAG:
+        return None
+    return tokens[1].strip() if len(tokens) > 1 else ""
 
 
 def parse_args(arg_string: str) -> tuple[Optional[str], list[str]]:
@@ -185,18 +197,18 @@ def apply(
         ok, ver = _check_binary_cached(codex_bin)
         if ok:
             msg_lines.append(f"codex CLI: {ver}")
-        # Migrate Hasu' MCP servers + Codex's curated plugins into ~/.codex/config.toml so the
-        # spawned codex subprocess sees the same tool surface AND can call back into Hermes.
+        # Migrate Haneka' MCP servers + Codex's curated plugins into ~/.codex/config.toml so the
+        # spawned codex subprocess sees the same tool surface AND can call back into Haneka Agent.
         msg_lines.extend(_migration_lines(config))
         msg_lines.append(
             "OpenAI/Codex turns now run through `codex app-server` "
             "(terminal/file ops/patching inside Codex; "
-            "Hasu tools available via MCP callback).")
+            "Haneka tools available via MCP callback).")
         msg_lines.append(
             "Effective on next session — current cached agent keeps "
             "the prior runtime to preserve prompt cache.")
     else:
-        msg_lines.append("OpenAI/Codex turns will use the default Hasu runtime.")
+        msg_lines.append("OpenAI/Codex turns will use the default Haneka runtime.")
         msg_lines.append("Effective on next session.")
     return CodexRuntimeStatus(
         success=True, new_value=new_value, old_value=current,

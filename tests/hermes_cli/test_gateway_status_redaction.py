@@ -17,7 +17,7 @@ pytestmark = pytest.mark.platforms("linux")
 _FAKE_SYSTEMCTL = """\
 import os, sys
 if "status" in sys.argv[1:]:
-    print("● hermes-gateway.service - Hasu agent Gateway")
+    print("● hermes-gateway.service - Haneka Agent Gateway")
     print("     CGroup: /user.slice/user-1000.slice/user@1000.service/app.slice/hermes-gateway.service")
     print(os.environ["FAKE_TREE_LINE"])
     print(os.environ["FAKE_TREE_LINE"], file=sys.stderr)

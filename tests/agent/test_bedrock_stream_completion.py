@@ -1,4 +1,4 @@
-"""Audit: actual boto3 HTTP/EventStream parsing before Hasu normalization."""
+"""Audit: actual boto3 HTTP/EventStream parsing before Haneka normalization."""
 
 import json
 import struct

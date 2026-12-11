@@ -1,7 +1,7 @@
 name: turn-bell
 repo: https://github.com/BrokeSkill/turn-bell
 sha: b39808efe7eef1528679661ebda902c9b632a438
-description: "A bell in the Hasu desktop composer that pings the ntfy topic Hasu already uses when a turn finishes. Click to cycle off, current turn, or all turns. Disclosure — when enabled, posts the first line of each finished reply plus model, duration, token and cost figures to the ntfy server/topic Hasu is configured with (default ntfy.sh); reads NTFY_* from the profile .env and falls back to the ntfy CLI's ~/.config/ntfy/client.yml login (read-only)."
+description: "A bell in the Haneka desktop composer that pings the ntfy topic Haneka already uses when a turn finishes. Click to cycle off, current turn, or all turns. Disclosure — when enabled, posts the first line of each finished reply plus model, duration, token and cost figures to the ntfy server/topic Haneka is configured with (default ntfy.sh); reads NTFY_* from the profile .env and falls back to the ntfy CLI's ~/.config/ntfy/client.yml login (read-only)."
 maintainer: BrokeSkill
 tier: community
 category: desktop

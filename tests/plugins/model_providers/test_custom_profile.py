@@ -1,7 +1,7 @@
 """Unit tests for the custom provider profile's reasoning wiring.
 
 ``provider=custom`` covers any OpenAI-compatible endpoint the user points
-Hasu at — local Ollama, vLLM, llama.cpp, and hosted reasoning APIs like
+Haneka at — local Ollama, vLLM, llama.cpp, and hosted reasoning APIs like
 GLM-5.2 on Volcengine ARK. Before #57601's salvage, ``CustomProfile`` emitted
 nothing when reasoning was *enabled*, so a configured ``reasoning_effort``
 was silently dropped for every custom endpoint.
@@ -30,7 +30,7 @@ def custom_profile():
     honest — if the registered class is ever downgraded to a plain
     ``ProviderProfile``, the assertions below collapse.
     """
-    import model_tools
+    import tools.schemas
     import providers
 
     profile = providers.get_provider_profile("custom")

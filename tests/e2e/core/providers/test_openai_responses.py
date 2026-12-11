@@ -1,8 +1,8 @@
-"""OpenAI Responses (Codex) wire conformance through REAL Hasu processes.
+"""OpenAI Responses (Codex) wire conformance through REAL Haneka processes.
 
 The fake (``tests/fakes/providers/openai_responses.py``) speaks the streamed Responses
 dialect built from the installed ``openai`` SDK's own models and validates every
-request Hasu sends against the SDK's request schema. The provider is a config-defined
+request Haneka sends against the SDK's request schema. The provider is a config-defined
 Responses relay (``providers.<name>.transport: codex_responses``) — the same transport
 the ChatGPT Codex and api.openai.com routes use.
 

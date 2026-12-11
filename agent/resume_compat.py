@@ -19,7 +19,7 @@ An element is only asserted when BOTH sides know it:
 - ``plan_hash`` is only compared when the caller passes the plan hash it is resuming
   against (the plain CLI /resume has no plan, the recovery loop does).
 
-Refusals are appended to ``resume_compat_refusals.jsonl`` under the Hasu home so every
+Refusals are appended to ``resume_compat_refusals.jsonl`` under the Haneka home so every
 "drift → refuse → escalate" decision leaves an evidence-chain record.
 
 Everything here is flag-gated by ``sessions.resume_compat_check`` (default ``false``): with

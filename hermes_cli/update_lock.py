@@ -1,4 +1,4 @@
-"""Cross-process mutual exclusion for in-flight Hasu updates.
+"""Cross-process mutual exclusion for in-flight Haneka updates.
 
 Two artifacts, one authority each:
 
@@ -73,7 +73,7 @@ _MAX_ANCESTRY_DEPTH = 128
 
 # Exit code meaning "another updater/instance owns this install right now" — the same
 # contract as the Windows shim / venv-holder guards in _cmd_update_impl, matched by the
-# Tauri updater (UPDATE_EXIT_CONCURRENT in update.rs) to show "Hasu is still running".
+# Tauri updater (UPDATE_EXIT_CONCURRENT in update.rs) to show "Haneka is still running".
 UPDATE_EXIT_CONCURRENT = 2
 
 # msvcrt locks a byte range; lock one byte far past the holder record so other processes can
@@ -535,7 +535,7 @@ def _is_ancestor_pid(pid: int) -> bool:
 
 
 def _is_runtime_host(cmdline: list[str]) -> bool:
-    """A long-lived Hasu host (``gateway run`` / ``serve`` / ``dashboard``), by the canonical
+    """A long-lived Haneka host (``gateway run`` / ``serve`` / ``dashboard``), by the canonical
     command-line matchers (profile flags, ``hermes_cli/main.py`` paths, inline bootstraps)."""
     from gateway.status import looks_like_gateway_command_line
     from hermes_cli.update_cmd_windows import _hermes_holder_subcommand
@@ -544,7 +544,7 @@ def _is_runtime_host(cmdline: list[str]) -> bool:
 
 
 def _runtime_host_below(holder_pid: int) -> bool:
-    """True when a Hasu gateway/serve/dashboard sits between us and *holder_pid* (or anywhere
+    """True when a Haneka gateway/serve/dashboard sits between us and *holder_pid* (or anywhere
     above us when the holder is not reached).
 
     Such a host is relaunched BY an update and outlives its stages; a ``hermes update`` its agent
@@ -1008,7 +1008,7 @@ def describe_holder(holder: UpdateHolder | None) -> str:
     if holder is not None and holder.held:
         who = "; its owner exited but a process it started still holds the checkout"
     return (
-        f"✗ Another Hasu update is already running (started {elapsed} ago{who}).\n"
+        f"✗ Another Haneka update is already running (started {elapsed} ago{who}).\n"
         "\n"
         "  Running two at once would corrupt the install. Wait for it to finish\n"
         "  (watch `hermes logs`), or close the Desktop/dashboard window that\n"
@@ -1346,13 +1346,18 @@ def resume_suspended_child(proc: subprocess.Popen) -> None:
 
 
 def _bind_to_kill_on_close_job(proc: subprocess.Popen) -> None:
+    assign_to_job(update_tree_job(), proc)
+
+
+def assign_to_job(job: int, proc: subprocess.Popen) -> None:
+    """Windows: put ``proc`` (created :data:`CREATE_SUSPENDED`) in ``job``; raises ``OSError``."""
     import ctypes
     from ctypes import wintypes
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
     kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
-    if not kernel32.AssignProcessToJobObject(update_tree_job(), int(proc._handle)):
+    if not kernel32.AssignProcessToJobObject(job, int(proc._handle)):
         raise ctypes.WinError(ctypes.get_last_error())
 
 
@@ -1361,6 +1366,14 @@ def update_tree_job() -> int:
     closed: the handle closes when this process dies, killing every process still in it)."""
     if _JOBS:
         return _JOBS[0]
+    job = new_kill_on_close_job(0x0800)  # JOB_OBJECT_LIMIT_BREAKAWAY_OK
+    _JOBS.append(job)  # never closed: the handle closes when this process dies, killing the tree
+    return job
+
+
+def new_kill_on_close_job(limit_flags: int) -> int:
+    """Windows: a new unnamed KILL_ON_JOB_CLOSE job with ``limit_flags`` added; raises ``OSError``.
+    The caller owns the handle; closing it kills every process still in the job."""
     import ctypes
     from ctypes import wintypes
 
@@ -1386,14 +1399,44 @@ def update_tree_job() -> int:
     if not job:
         raise ctypes.WinError(ctypes.get_last_error())
     limits = _Extended()
-    # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK
-    limits.BasicLimitInformation.LimitFlags = 0x2000 | 0x0800
+    limits.BasicLimitInformation.LimitFlags = 0x2000 | limit_flags  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
     if not kernel32.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
         error = ctypes.get_last_error()
         kernel32.CloseHandle(job)
         raise ctypes.WinError(error)
-    _JOBS.append(job)  # never closed: the handle closes when this process dies, killing the tree
     return job
+
+
+def call_relaunched(command: list[str]) -> int:
+    """Windows: ``subprocess.call(command)`` for a relaunch, in a job like the one hermes.exe gave us.
+
+    The launcher runs this interpreter in a KILL_ON_JOB_CLOSE | SILENT_BREAKAWAY_OK job, so a plain
+    child silently breaks away into the nearest enclosing job that forbids silent breakaway (an IDE or
+    agent host, the Multica daemon, the logon session). A process whose own job lacks breakaway cannot
+    spawn with CREATE_BREAKAWAY_FROM_JOB, so a relaunched client's detached gateway start failed with
+    WinError 5 (``windows_breakaway_unavailable``) where an un-relaunched one succeeds. An identical job
+    restores what the launcher gives an un-relaunched interpreter (detached spawns work, plain children
+    still escape) and its lifetime: the handle is never closed, so the child ends with this process. If
+    the job cannot be made, the child runs unbound, exactly as ``subprocess.call`` runs it.
+
+    Here, not in ``venv_sync``: the post-restore relaunch (``_early_recovery.relaunch_after_restore``)
+    runs from the recovery closure, which carries this module and not ``venv_sync``.
+    """
+    try:
+        job = new_kill_on_close_job(0x1000)  # JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK, as the launcher sets
+    except OSError:
+        job = None
+    with subprocess.Popen(command, creationflags=CREATE_SUSPENDED if job else 0) as proc:
+        try:
+            if job:
+                with suppress(OSError):  # a refusal leaves it unbound, as subprocess.call runs it
+                    assign_to_job(job, proc)
+                resume_suspended_child(proc)
+            # health: allow HX006 -- unbounded by design: the child is this launch's client, as under subprocess.call
+            return proc.wait()
+        except BaseException:
+            proc.kill()
+            raise
 
 
 def holds_checkout_lock(install_root: Path | str | None = None) -> bool:
@@ -1459,7 +1502,7 @@ def _publish_exclusive(path: Path, body: bytes) -> bool:
             return True
         except FileExistsError:
             return False
-        except OSError as exc:
+        except (OSError, AttributeError) as exc:
             logger.debug("No hard link for the update marker (%s); exclusive create instead", exc)
     finally:
         with suppress(OSError):

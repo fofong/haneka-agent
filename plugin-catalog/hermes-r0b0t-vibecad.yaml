@@ -14,7 +14,7 @@ description: >
   the final script path and bytes; direct runtime calls bypass the agent gate.
   The subprocess environment is minimized, not a sandbox: approved code can
   access files, credentials and the network. Approval binds only the top-level
-  script. Internal Hasu approval and interrupt APIs may change and produce
+  script. Internal Haneka approval and interrupt APIs may change and produce
   catalog rule 9 warnings. The plugin itself makes no runtime network calls
   or telemetry.
 maintainer: am423

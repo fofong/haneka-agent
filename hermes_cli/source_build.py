@@ -53,11 +53,11 @@ def source_build_env(base_env: dict | None = None, *, explicit: bool = False, ve
     if npmrc == hermes_npmrc() or twins:
         # npm reads the last non-empty twin in environ order; pnpm reads the lowercase name when
         # set, even empty (as unset: ~/.npmrc), else the uppercase one, and never a mixed-case one.
-        # So twins split the installers and an empty one hides the Hasu file. One variable naming
+        # So twins split the installers and an empty one hides the Haneka file. One variable naming
         # the file user_npmrc picked (a non-empty lowercase one first) replaces them.
         env = {name: value for name, value in env.items() if name.upper() != "NPM_CONFIG_USERCONFIG"}
         env["NPM_CONFIG_USERCONFIG"] = str(npmrc)
-    # pnpm reads the npmrc that user_npmrc selects (an explicit userconfig, else Hasu's, else
+    # pnpm reads the npmrc that user_npmrc selects (an explicit userconfig, else Haneka's, else
     # ~/.npmrc) only for its registry and auth. npm also handed every other key to the processes it
     # spawned as npm_config_<key>; keep doing that, since it is how node-pre-gyp (run by
     # stage-native-deps.mjs) finds a binary mirror (node_get_windows_binary_host_mirror).
@@ -303,7 +303,7 @@ def build_update_products(project_root: Path, *, desktop: bool, after_dependenci
     except Exception as exc:  # health: allow BLE001 -- post-commit boundary: printed as ⚠, never fails the committed update; every later update/tail re-runs it
         print(f"  ⚠ Memory provider migration skipped: {exc}")
     # Same for a gateway platform / toolset that left core (Home Assistant): every home that used
-    # it gets its catalog plugin (hermes_cli/left_core_migration.py).
+    # it gets its catalog plugin (hermes_cli/left_core_migration/).
     try:
         from hermes_cli.left_core_migration import migrate_all_homes as migrate_left_core
 

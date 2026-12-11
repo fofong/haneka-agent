@@ -1,14 +1,14 @@
 ---
 title: "Teams Meeting Pipeline"
 sidebar_label: "Teams Meeting Pipeline"
-description: "通过 Hasu CLI 操作 Teams 会议摘要流水线 — 总结会议、检查流水线状态、重放任务、管理 Microsoft Graph 订阅"
+description: "通过 Haneka CLI 操作 Teams 会议摘要流水线 — 总结会议、检查流水线状态、重放任务、管理 Microsoft Graph 订阅"
 ---
 
 {/* This page is auto-generated from the skill's SKILL.md by website/scripts/generate-skill-docs.py. Edit the source SKILL.md, not this page. */}
 
 # Teams Meeting Pipeline
 
-通过 Hasu CLI 操作 Teams 会议摘要流水线 — 总结会议、检查流水线状态、重放任务、管理 Microsoft Graph 订阅。
+通过 Haneka CLI 操作 Teams 会议摘要流水线 — 总结会议、检查流水线状态、重放任务、管理 Microsoft Graph 订阅。
 
 ## Skill 元数据
 
@@ -17,14 +17,14 @@ description: "通过 Hasu CLI 操作 Teams 会议摘要流水线 — 总结会�
 | 来源 | 内置（默认安装） |
 | 路径 | `skills/productivity/teams-meeting-pipeline` |
 | 版本 | `1.1.0` |
-| 作者 | Hasu agent + Teknium |
+| 作者 | Haneka Agent + Teknium |
 | 许可证 | MIT |
 | 标签 | `Teams`, `Microsoft Graph`, `Meetings`, `Productivity`, `Operations` |
 
 ## 参考：完整 SKILL.md
 
 :::info
-以下是 Hasu 在触发该 skill 时加载的完整 skill 定义。这是 agent 在 skill 激活时所看到的指令内容。
+以下是 Haneka 在触发该 skill 时加载的完整 skill 定义。这是 agent 在 skill 激活时所看到的指令内容。
 :::
 
 # Teams Meeting Pipeline
@@ -50,7 +50,13 @@ description: "通过 Hasu CLI 操作 Teams 会议摘要流水线 — 总结会�
 
 ## 前置条件
 
-使用流水线前，请确认以下变量已在 `~/.hermes/.env` 中设置：
+`hermes teams-pipeline` CLI 由官方目录插件 `teams-pipeline` 提供，该插件需手动选择安装，默认不安装。如果 `hermes teams-pipeline --help` 报告未知命令，请先安装它（已启用旧版内置 `teams_pipeline` 插件的配置文件会在 `hermes update` 时自动获得该插件）：
+
+```bash
+hermes plugins install teams-pipeline --enable
+```
+
+然后确认以下变量已在 `~/.hermes/.env` 中设置：
 
 ```bash
 MSGRAPH_TENANT_ID=...

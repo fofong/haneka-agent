@@ -1,4 +1,4 @@
-"""Resolve logical working directories for Hasu-owned Relay scopes."""
+"""Resolve logical working directories for Haneka-owned Relay scopes."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def resolve_relay_scope_cwds(
     """Return logical ``(session_cwd, turn_cwd)`` for Relay scope input.
 
     A task may use a worktree distinct from its owning session. Preserve remote paths as
-    declared and omit unknown paths instead of substituting the Hasu host's cwd.
+    declared and omit unknown paths instead of substituting the Haneka host's cwd.
     """
     try:
         task_cwd = _recorded_cwd(task_id)
@@ -65,7 +65,7 @@ def resolve_relay_scope_cwds(
     backend = ""
     if not session_cwd:
         try:
-            from tools.terminal_scope import terminal_env
+            from terminal_backends.terminal_scope import terminal_env
 
             backend = terminal_env("TERMINAL_ENV", "local").strip().lower()
             session_cwd = _clean_cwd(terminal_env("TERMINAL_CWD", ""))

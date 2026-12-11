@@ -1,4 +1,4 @@
-"""``hermes codex-runtime`` — noninteractive counterpart of the ``/codex-runtime`` slash command.
+"""``hermes codex-runtime`` — noninteractive counterpart of the ``/model --runtime`` slash command.
 
 ``hermes codex-runtime migrate [--dry-run] [--json]`` runs the same ``~/.codex/config.toml``
 migration the slash command triggers when the codex app-server runtime is enabled, on the
@@ -14,7 +14,7 @@ import json
 
 
 def cmd_codex_runtime_migrate(args: argparse.Namespace) -> int:
-    """Project Hasu MCP servers (+ codex plugins) into ~/.codex/config.toml; 1 on any error."""
+    """Project Haneka Agent MCP servers (+ codex plugins) into ~/.codex/config.toml; 1 on any error."""
     from hermes_cli.codex_runtime_plugin_migration import migrate
     from hermes_cli.config import load_config
 
@@ -32,14 +32,14 @@ def build_codex_runtime_parser(subparsers) -> None:
     """Attach the ``codex-runtime`` subcommand (``migrate`` action) to ``subparsers``."""
     parser = subparsers.add_parser(
         "codex-runtime", help="Manage the optional codex app-server runtime (migrate MCP config)",
-        description="Noninteractive counterpart of the /codex-runtime slash command. Toggling the "
-            "runtime itself stays in the chat command (`/codex-runtime on|off`); `migrate` "
-            "re-projects Hasu' mcp_servers + installed codex plugins into the managed block of "
+        description="Noninteractive counterpart of the /model --runtime slash command. Toggling the "
+            "runtime itself stays in the chat command (`/model --runtime on|off`); `migrate` "
+            "re-projects Haneka Agent' mcp_servers + installed codex plugins into the managed block of "
             "~/.codex/config.toml for the selected profile.")
     actions = parser.add_subparsers(dest="codex_runtime_action")
     migrate_parser = actions.add_parser(
         "migrate", help="Regenerate the hermes-managed block in codex's config.toml",
-        description="Idempotent: replaces the managed block, keeps user text verbatim, skips Hasu "
+        description="Idempotent: replaces the managed block, keeps user text verbatim, skips Haneka Agent "
             "servers whose name the user already declares outside the block, validates the result "
             "as TOML before writing atomically.")
     migrate_parser.add_argument(

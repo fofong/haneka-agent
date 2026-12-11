@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 from tests.tools.file_ops_fakes import READ_SENTINEL_RE, compound_read_output
-from tools.environments.local import _find_bash, LocalEnvironment
+from terminal_backends.local import _find_bash, LocalEnvironment
 from agent.file_safety import is_write_denied as _is_write_denied
 from tools.file_operations_common import SearchMatch
 from tools.file_operations import (
@@ -855,7 +855,7 @@ class TestEscapeNativeToolArg:
     """Regression tests for _escape_native_tool_arg (Windows native-binary paths).
 
     Live failure (Windows, Aug 2026): search_files passed rg the MSYS form
-    (/c/Users/...) that _escape_shell_arg produces, but Hasu sets
+    (/c/Users/...) that _escape_shell_arg produces, but Haneka sets
     MSYS_NO_PATHCONV=1 / MSYS2_ARG_CONV_EXCL=* for its bash subprocesses,
     so nothing converted the path back for the native (winget) ripgrep
     binary — every search on a drive-letter path failed with

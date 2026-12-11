@@ -378,7 +378,7 @@ class PluginIdleTaskCtxMixin:
         self, name: str, fn: Callable[[IdleTaskRun], Optional[str]], *, interval_hours: float,
         min_idle_hours: float = 2.0, first_run: str = "defer",
     ):
-        """Run ``fn`` in the background when Hasu is idle, at most once per ``interval_hours``
+        """Run ``fn`` in the background when Haneka is idle, at most once per ``interval_hours``
         (floored to 1) and only after ``min_idle_hours`` without activity. ``fn`` runs on its own
         thread and the host does not wait for it, so keep a run short and safe to repeat; it
         receives an :class:`IdleTaskRun` (``name``, ``idle_for_seconds``, ``last_run_at``,

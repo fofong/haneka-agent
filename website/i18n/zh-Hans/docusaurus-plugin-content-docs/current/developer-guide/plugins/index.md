@@ -1,15 +1,15 @@
 ---
 sidebar_label: "Build a Plugin"
-title: "构建 Hasu 插件"
-description: "逐步指南：构建包含工具、钩子、数据文件和技能的完整 Hasu 插件"
+title: "构建 Haneka 插件"
+description: "逐步指南：构建包含工具、钩子、数据文件和技能的完整 Haneka 插件"
 ---
 
-# 构建 Hasu 插件
+# 构建 Haneka 插件
 
-本指南从零开始构建一个完整的 Hasu 插件。完成后，你将拥有一个包含多个工具、生命周期钩子（hook）、随附数据文件和捆绑技能的可用插件——涵盖插件系统支持的所有功能。
+本指南从零开始构建一个完整的 Haneka 插件。完成后，你将拥有一个包含多个工具、生命周期钩子（hook）、随附数据文件和捆绑技能的可用插件——涵盖插件系统支持的所有功能。
 
 :::info 不确定需要哪份指南？
-Hasu 有多种不同的可插拔接口——有些使用 Python `register_*` API，另一些是配置驱动或放入指定目录即可生效。请先查阅下表：
+Haneka 有多种不同的可插拔接口——有些使用 Python `register_*` API，另一些是配置驱动或放入指定目录即可生效。请先查阅下表：
 
 | 如果你想添加… | 请阅读 |
 |---|---|
@@ -34,6 +34,61 @@ Hasu 有多种不同的可插拔接口——有些使用 Python `register_*` API
 
 查看完整的[可插拔接口表](../../user-guide/features/plugins.md#可插拔接口--各场景对应文档)，获取每种扩展接口的汇总视图，包括配置驱动（TTS、STT、MCP、shell 钩子）和放入目录（网关钩子）两种方式。
 :::
+
+## `hermes_state` 已弃用：改用存储接口
+
+会话存储位于存储接口之后：`persistence/` 中的类型化契约，以及唯一入口 `persistence_assembly`。`SessionDB` 类和 `hermes_state_*` 模块已移除。为外部插件保留的 `hermes_state` 是一个临时兼容模块，遵循英文版插件指南中的弃用政策（Deprecation policy）。它把下表中的名称转发到存储接口，自身不含 SQL，也不持有数据库连接。
+
+- 每个进程第一次使用 `hermes_state` 中的名称时发出一次警告，说明替代方案和移除版本。
+- 该模块在 v0.24、v0.25 和 v0.26 中继续受支持，最早在 v0.27.0 移除。
+- 表中未列出的名称不再提供；它们是旧存储的内部辅助函数。
+
+| `hermes_state` 名称 | 替代方案 |
+|---|---|
+| `SessionDB()`、`SessionDB(db_path=path)` | `persistence_assembly.open_persistence(profile_scope())`、`open_persistence(profile_scope(home=path.parent))`；用 `close()` 或 `with` 块释放句柄 |
+| `SessionDB(read_only=True)` | `with open_persistence_reader(profile_scope().profile_dir) as store:`（不会创建、迁移或修复存储） |
+| `AsyncSessionDB(db)` | `store.aio`：同样的仓库，可等待，每次调用都在事件循环之外执行 |
+| `DEFAULT_DB_PATH` | `persistence_assembly.store_location(profile_scope())` |
+| `create_session`、`end_session`、`reopen_session` | `store.sessions.create(NewSession(...))`、`store.sessions.end`、`store.sessions.reopen` |
+| `append_message` | `store.messages.append(session_id, NewMessage(...))` |
+| `get_messages` | `store.messages.read_transcript(session_id)`；`as_wire_row()` 返回旧的字典 |
+| `get_messages_as_conversation` | `store.messages.read_conversation(session_id)`；`as_openai_message()` 返回每条旧字典 |
+| `get_session` | `store.sessions.get(session_id)`；`as_session_row()` 返回旧的字典 |
+| `list_sessions_rich`、`session_count` | `store.sessions.list_sessions(SessionQuery(...), SessionWindow(...))`、`store.sessions.count_sessions()` |
+| `set_session_title`、`resolve_session_by_title`、`get_next_title_in_lineage` | `store.sessions.set_title`、`store.sessions.resolve_by_title`、`store.sessions.next_title_in_lineage` |
+| `search_messages` | `store.search.search_messages`，返回 `SearchHit` 记录 |
+| `export_session`、`export_all`、`prune_sessions` | `store.maintenance.export_session`、`store.maintenance.export_all`、`store.maintenance.prune_sessions` |
+| `delete_session`、`clear_messages` | `store.sessions.delete`、`store.messages.replace_transcript(session_id, [], ReplaceMode.DESTRUCTIVE)` |
+| `get_meta`、`set_meta`、`list_meta_prefix` | `store.state_meta.get`、`store.state_meta.set`、`store.state_meta.list_prefix` |
+| `StateDbCorruptError`、`StateDbReplacedError` | `persistence.StoreQuarantined`、`persistence.StoreReplaced` |
+| `SessionCompressionInProgressError`、`DeletedWalGenerationError` | `persistence.CompressionInProgress`、`persistence.DeletedWalGeneration` |
+| `SessionResumeTooLargeError`、`SessionExportTooLargeError` | `persistence.conversation.messages.ResumeTooLarge`、`persistence.ExportTooLarge` |
+| `classify_persistence_error`、`is_sqlite_lock_error`、`is_malformed_db_error` | `storage_errors` 中的同名函数 |
+| `apply_wal_with_fallback`、`apply_database_pragmas` | `sqlite_support` 中的同名函数，用于插件自己的 SQLite 文件 |
+| `storage_state`、`storage_corrupt_reason` | `persistence_assembly.storage_health(profile_scope()).storage_state()` |
+| `get_hermes_home`、`mkdir_under_hermes_home` | `hermes_constants` 中的同名函数 |
+
+`NewSession`、`SessionQuery`、`SessionWindow` 来自 `persistence.conversation.sessions`；`NewMessage` 和 `ReplaceMode` 来自 `persistence.conversation.messages`。列出会话的仪表盘路由可以这样迁移：
+
+```python
+# 迁移前
+from hermes_state import SessionDB
+
+db = SessionDB(read_only=True)
+try:
+    rows = db.list_sessions_rich(limit=50)
+finally:
+    db.close()
+
+# 迁移后
+from persistence.conversation.sessions import SessionQuery, SessionWindow
+from persistence_assembly import open_persistence_reader, profile_scope
+
+with open_persistence_reader(profile_scope().profile_dir) as store:
+    rows = [entry.as_list_row() for entry in store.sessions.list_sessions(SessionQuery(), SessionWindow(limit=50))]
+```
+
+[会话存储](../session-storage.md#常用操作)展示了各仓库的用法。
 
 ## 你将构建什么
 
@@ -65,7 +120,7 @@ provides_hooks:
   - post_tool_call
 ```
 
-这告诉 Hasu："我是一个名为 calculator 的插件，我提供工具和钩子。" `provides_tools` 和 `provides_hooks` 字段是插件注册内容的列表。
+这告诉 Haneka："我是一个名为 calculator 的插件，我提供工具和钩子。" `provides_tools` 和 `provides_hooks` 字段是插件注册内容的列表。
 
 请在 `provides_tools` 中列出 `register()` 注册的每一个工具。该字段**不**决定用户安装的插件的工具是否加载：插件启用后，`register()` 注册的所有工具都可用，无论是否声明。它实际影响的是：
 
@@ -233,7 +288,7 @@ def unit_convert(args: dict, **kwargs) -> str:
 1. **签名：** `def my_handler(args: dict, **kwargs) -> str`
 2. **返回值：** 始终返回 JSON 字符串。成功和错误均如此。
 3. **不要抛出异常：** 捕获所有异常，改为返回错误 JSON。
-4. **接受 `**kwargs`：** Hasu 未来可能传入额外上下文。
+4. **接受 `**kwargs`：** Haneka 未来可能传入额外上下文。
 
 ## 第五步：编写注册代码
 
@@ -277,7 +332,7 @@ def register(ctx):
 - `ctx.register_cli_command()` 注册 CLI 子命令（例如 `hermes my-plugin <subcommand>`）
 - `ctx.register_command()` 注册会话内斜杠命令（例如在 CLI / 网关聊天中输入 `/myplugin <args>`）——详见下方[注册斜杠命令](#注册斜杠命令)
 - `ctx.dispatch_tool(name, arguments)` ——以父代理的上下文（审批、凭证、task_id 自动连接）调用任意其他工具（内置或来自其他插件）。适用于需要直接调用 `terminal`、`read_file` 或其他工具的斜杠命令处理器，效果等同于模型直接调用。
-- 如果此函数崩溃，插件将被禁用，但 Hasu 继续正常运行
+- 如果此函数崩溃，插件将被禁用，但 Haneka 继续正常运行
 
 **`dispatch_tool` 示例——执行工具的斜杠命令：**
 
@@ -295,7 +350,7 @@ def register(ctx):
 
 ## 第六步：测试
 
-启动 Hasu：
+启动 Haneka：
 
 ```bash
 hermes
@@ -465,7 +520,7 @@ requires_env:
 
 ### 懒加载可选 Python 依赖 {#lazy-install-optional-python-dependencies}
 
-对于 Hasu 已声明的项目 extra，在实际需要 SDK 的操作中使用 `pm.ensure_import`。
+对于 Haneka 已声明的项目 extra，在实际需要 SDK 的操作中使用 `pm.ensure_import`。
 可用性检查使用只读的 `pm.available`。不要从频繁调用的 `check_fn` 安装依赖。
 
 以下示例请求现有的 `bedrock` extra：
@@ -560,7 +615,7 @@ def register(ctx):
 
 ### `pre_llm_call` 上下文注入
 
-这是唯一一个返回值有意义的钩子。当 `pre_llm_call` 回调返回包含 `"context"` 键的字典（或纯字符串）时，Hasu 会将该文本注入**当前轮次的用户消息**中。这是记忆插件、RAG 集成、护栏以及任何需要向模型提供额外上下文的插件所使用的机制。
+这是唯一一个返回值有意义的钩子。当 `pre_llm_call` 回调返回包含 `"context"` 键的字典（或纯字符串）时，Haneka 会将该文本注入**当前轮次的用户消息**中。这是记忆插件、RAG 集成、护栏以及任何需要向模型提供额外上下文的插件所使用的机制。
 
 #### 返回格式
 
@@ -583,7 +638,7 @@ return None
 
 - **保留提示词缓存**——系统提示词在各轮次之间保持不变。Anthropic 和 OpenRouter 会缓存系统提示词前缀，保持其稳定可在多轮对话中节省 75% 以上的输入 token。如果插件修改系统提示词，每轮都会缓存未命中。
 - **临时性**——注入仅在 API 调用时发生。会话历史中的原始用户消息不会被修改，也不会持久化到会话数据库。
-- **系统提示词是 Hasu 的领地**——它包含模型特定的指导、工具执行规则、个性指令和缓存的技能内容。插件在用户输入旁边贡献上下文，而非修改代理的核心指令。
+- **系统提示词是 Haneka 的领地**——它包含模型特定的指导、工具执行规则、个性指令和缓存的技能内容。插件在用户输入旁边贡献上下文，而非修改代理的核心指令。
 
 #### 示例：记忆召回插件
 
@@ -789,7 +844,7 @@ def register(ctx):
 
 ## 专用插件类型
 
-Hasu 在通用接口之外还有五种专用插件类型。每种都以目录形式存放在 `plugins/<category>/<name>/`（内置）或 `~/.hermes/plugins/<category>/<name>/`（用户）下。各类别的约定不同——选择你需要的类型，然后阅读其完整指南。
+Haneka 在通用接口之外还有五种专用插件类型。每种都以目录形式存放在 `plugins/<category>/<name>/`（内置）或 `~/.hermes/plugins/<category>/<name>/`（用户）下。各类别的约定不同——选择你需要的类型，然后阅读其完整指南。
 
 ### 模型提供商插件——添加 LLM 后端
 
@@ -974,11 +1029,11 @@ description: Custom image generation backend
 
 ## 非 Python 扩展接口
 
-Hasu 也接受完全不是 Python 插件的扩展。这些在[可插拔接口表](../../user-guide/features/plugins.md#可插拔接口--各场景对应文档)中有所展示；以下各节简要介绍每种编写方式。
+Haneka 也接受完全不是 Python 插件的扩展。这些在[可插拔接口表](../../user-guide/features/plugins.md#可插拔接口--各场景对应文档)中有所展示；以下各节简要介绍每种编写方式。
 
 ### MCP 服务器——注册外部工具
 
-Model Context Protocol（MCP）服务器无需任何 Python 插件即可将自己的工具注册到 Hasu。在 `~/.hermes/config.yaml` 中声明：
+Model Context Protocol（MCP）服务器无需任何 Python 插件即可将自己的工具注册到 Haneka。在 `~/.hermes/config.yaml` 中声明：
 
 ```yaml
 mcp_servers:
@@ -993,7 +1048,7 @@ mcp_servers:
       type: "oauth"
 ```
 
-Hasu 在启动时连接到每个服务器，列出其工具，并与内置工具一起注册。LLM 看到它们的方式与其他工具完全相同。**完整指南：** [MCP](../../user-guide/features/mcp.md)。
+Haneka 在启动时连接到每个服务器，列出其工具，并与内置工具一起注册。LLM 看到它们的方式与其他工具完全相同。**完整指南：** [MCP](../../user-guide/features/mcp.md)。
 
 ### 网关事件钩子——在生命周期事件时触发
 
@@ -1081,7 +1136,7 @@ my-plugin = "my_plugin_package"
 当安装所有者提供的环境中包含该发行包时（例如 Nix 派生），entry-point 发现仍受支持。
 发现机制不代表可以向 PM 选中的环境直接注入 pip 包。对于 PM 管理的安装，
 请分发带有 `pyproject.toml` 或清单 Python 依赖声明的目录插件，并使用
-`hermes plugins install` / `enable` 进行事务式准入。新环境选定后重启 Hasu。
+`hermes plugins install` / `enable` 进行事务式准入。新环境选定后重启 Haneka。
 `hermes pm install` 接受托管工具名称，不接受任意 PyPI 包名。
 
 ## 为 NixOS 分发
@@ -1136,7 +1191,7 @@ def handler(args, **kwargs):
 
 **处理器签名缺少 `**kwargs`：**
 ```python
-# 错误——Hasu 传入额外上下文时会报错
+# 错误——Haneka 传入额外上下文时会报错
 def handler(args):
     ...
 

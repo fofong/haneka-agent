@@ -2,7 +2,7 @@
 
 One record per ``compress_context`` attempt (built from the attempt telemetry seam), per
 micro-compaction pass, per committed proactive tool-result prune, and per Codex-native thread
-compaction Hasu observes. A persistence-detached fork (background review) shares the live session id
+compaction Haneka observes. A persistence-detached fork (background review) shares the live session id
 but rewrites only its own throwaway transcript, so it publishes nothing. The payload is flat because OpenTelemetry exporters flatten only top-level
 keys; every categorical field except the free-form ``summarizer_provider`` / ``summarizer_model`` identifiers
 comes from a closed set with an ``other`` fallback; no field carries message, summary, focus-topic, error or
@@ -18,6 +18,7 @@ import threading
 import uuid
 from typing import Any
 
+from agent.error_classifier import CONTEXT_PRESSURE_REASON_VALUES
 from agent.model_metadata import estimate_messages_tokens_rough
 
 logger = logging.getLogger(__name__)
@@ -37,7 +38,7 @@ _METHODS = frozenset({
 })
 _TRIGGERS = frozenset({
     "manual", "turn_start_threshold", "pre_api", "post_tool", "idle", "engine_preflight", "overflow",
-    "gateway_hygiene", "between_turns", "proactive_prune", "provider", "unknown",
+    "gateway_hygiene", "cache_expiry", "between_turns", "proactive_prune", "provider", "unknown",
 })
 # Every other known trigger is automatic; an unknown or unlisted one asserts nothing.
 _TRIGGER_CLASSES = {
@@ -45,7 +46,7 @@ _TRIGGER_CLASSES = {
 }
 _TRIGGER_CLASS_VALUES = frozenset({"auto", "manual", "overflow", "provider", "unknown"})
 # The error-classifier reasons whose recovery compresses with ``trigger="overflow"``.
-_OVERFLOW_REASONS = frozenset({"context_overflow", "payload_too_large", "long_context_tier"})
+_OVERFLOW_REASONS = CONTEXT_PRESSURE_REASON_VALUES
 _OUTCOMES = frozenset({"committed", "aborted", "failed", "skipped", "blocked"})
 _SPLIT_STATUSES = frozenset({
     "not_applicable", "in_place_committed", "rotated_committed", "failed_not_indexed", "aborted",
@@ -195,7 +196,7 @@ def attempt_payload(record: dict[str, Any], *, compression_count: Any = None) ->
         has_focus_topic=record.get("has_focus_topic") if isinstance(record.get("has_focus_topic"), bool) else None,
     )
     if codex:
-        values["cache_break"] = None  # the Codex thread's provider cache is not Hasu's prompt cache
+        values["cache_break"] = None  # the Codex thread's provider cache is not Haneka's prompt cache
     return _payload(**values)
 
 
@@ -229,7 +230,7 @@ def prune_payload(
 
 
 def provider_native_payload(*, session_id: str, compression_count: Any = None) -> dict[str, Any]:
-    """A compaction the provider ran on its own thread and Hasu only observed."""
+    """A compaction the provider ran on its own thread and Haneka only observed."""
     return _payload(
         kind="provider_native", scope="provider", official=False, trigger="provider", outcome="committed",
         method="provider", failure_class="none", session_id=session_id, compression_count=_int(compression_count),
@@ -335,7 +336,7 @@ def publish_prune(agent: Any, messages: list, pruned: list, tool_results_pruned:
 
 
 def publish_provider_native(agent: Any) -> None:
-    """Publish one provider-native compaction Hasu observed but did not run."""
+    """Publish one provider-native compaction Haneka observed but did not run."""
     if _publishes_for(agent):
         _publish(
             provider_native_payload, session_id=getattr(agent, "session_id", None) or "",

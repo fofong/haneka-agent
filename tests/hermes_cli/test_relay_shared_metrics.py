@@ -1,4 +1,4 @@
-"""Focused tests for the Hasu shared-metrics durable store."""
+"""Focused tests for the Haneka shared-metrics durable store."""
 
 from __future__ import annotations
 
@@ -52,6 +52,7 @@ from hermes_cli.observability.shared_metrics_contract import (
     client_architecture,
     client_install_method,
     client_os_family,
+    client_resource_is_valid,
     client_resource,
     model_call_dimensions,
     model_call_fields,
@@ -548,6 +549,22 @@ def test_microsoft_store_stamp_reports_its_own_install_method(tmp_path, monkeypa
     assert detect_client_install_method() == "unknown"
 
 
+def test_termux_reports_android_not_linux(monkeypatch):
+    """Termux's Python says ``Linux``; without this the fleet cannot tell phones from Linux servers."""
+    import platform
+
+    from hermes_cli.observability.shared_metrics_install import client_os_name
+
+    monkeypatch.delenv("TERMUX_VERSION", raising=False)
+    monkeypatch.setenv("PREFIX", "/usr")
+    assert client_os_name() == platform.system()
+
+    monkeypatch.setenv("PREFIX", "/data/data/com.termux/files/usr")
+    resource = client_resource("1.0.0", os_name=client_os_name(), architecture="aarch64", install_method="apt")
+    assert resource["os_family"] == "android"
+    assert client_resource_is_valid(resource)
+
+
 def test_package_schema_matches_the_client_resource_contract():
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     resource = schema["properties"]["resource"]
@@ -752,7 +769,7 @@ def test_model_call_fields_report_terminal_model_and_shipped_provider():
         "model": "nvidia/nemotron-3-ultra",
         "provider": "openrouter",
     }
-    # A provider Hasu does not ship is user-named (a custom endpoint key): neither it nor
+    # A provider Haneka does not ship is user-named (a custom endpoint key): neither it nor
     # the model id it serves leaves the machine.
     assert model_call_fields({
         "model": "ZAI/GLM-5.2",

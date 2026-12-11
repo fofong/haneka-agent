@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { orderHaSuSettingsNav } from './nav-order'
 
-describe('HaSu settings navigation order', () => {
+describe('Haneka settings navigation order', () => {
   it('puts model setup first and keeps unknown contributed pages in their relative order', () => {
     const groups = [
       { id: 'plugins' },

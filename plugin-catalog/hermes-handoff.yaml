@@ -1,5 +1,5 @@
 name: hermes-handoff
-title: Hasu Handoff
+title: Haneka Handoff
 repo: https://github.com/yuzushi-dev/hermes-handoff
 sha: 2bab6cf77a436544f58f5b528cd0d838e6d60309
 version: "0.3.0"
@@ -7,7 +7,7 @@ description: >-
   Profile-bound semantic session handoffs for CLI and Desktop with independent
   destination and optional summary-writer models. Derived from yuzushi-dev/session-handoff.
   Disclosure — reads bounded persisted session evidence from the originating profile's
-  state.db and project/Git metadata; runs local Git and foreground Hasu subprocesses
+  state.db and project/Git metadata; runs local Git and foreground Haneka subprocesses
   without a shell; stores private handoff/journal sidecars under that profile; optional
   writer and new chat turns use configured model providers and may incur inference costs.
   No telemetry or plugin-owned credential store. Four internal tool-policy imports
@@ -26,7 +26,7 @@ platforms: [linux]
 screenshots:
   - https://raw.githubusercontent.com/yuzushi-dev/hermes-handoff/2bab6cf77a436544f58f5b528cd0d838e6d60309/assets/hermes-handoff-ui-controls.png
 known_issues:
-  - Four private core imports for tool-policy preflight may break on a Hasu release.
+  - Four private core imports for tool-policy preflight may break on a Haneka release.
   - Named-profile and bot workflows through another profile socket are not certified.
   - Plugin-host isolation skips the handoff-open CLI registration; CLI-host operation is not certified here.
 capabilities:

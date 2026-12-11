@@ -1,7 +1,7 @@
 name: whoami
 repo: https://github.com/atostivint/hermes-whoami
 sha: 0b70c85489bc00b88f893cab9a4acc74b545d5ec
-description: "Coloured pill in the composer showing which Hasu profile a new session will use."
+description: "Coloured pill in the composer showing which Haneka profile a new session will use."
 maintainer: atostivint
 tier: community
 category: desktop

@@ -6,6 +6,8 @@ api_server-internal helpers are imported lazily inside each method: the origin i
 module (top-level import = cycle), and lazy lookup keeps ``patch("...api_server.X")`` effective.
 """
 
+from __future__ import annotations
+
 import asyncio
 import copy
 import json
@@ -680,7 +682,7 @@ class _ResponsesStream:
             # INSERT OR IGNORE would leave every later replay without them. Built here, on the
             # loop, so the worker never reads headers or events the loop may still append to.
             headers = {k: v for k, v in self.response.headers.items()
-                     if k.startswith(('X-Hasu-', 'X-Hermes-'))}
+                     if k.startswith(('X-Haneka-', 'X-Hermes-'))}
             terminal_event = {'type': 'response.' + status, 'response': env, 'sequence_number': self.sequence_number}
             record = {'fingerprint': self.durable_key[1], 'response': env, 'headers': headers,
                       'events': [*self.recorded_events, ('response.' + status, terminal_event)]}
@@ -894,18 +896,18 @@ class OpenAICompatRoutesMixin:
         if not _content_has_visible_payload(user_message):
             return _invalid_request("No user message found in messages")
 
-        # X-Hasu-Session-Key scopes long-term memory per channel; independent of
-        # X-Hasu-Session-Id (the key persists across transcripts, the id rotates on /new).
+        # X-Haneka-Session-Key scopes long-term memory per channel; independent of
+        # X-Haneka-Session-Id (the key persists across transcripts, the id rotates on /new).
         gateway_session_key, key_err = self._parse_session_key_header(request)
         if key_err is not None:
             return key_err
-        # X-Hasu-Session-Id continues an existing session (history from state.db, not the body);
+        # X-Haneka-Session-Id continues an existing session (history from state.db, not the body);
         # requires a configured API key or any client could read history by guessing ids.
         provided_session_id = header_get(request.headers, "Session-Id").strip()
         if provided_session_id:
             if not self._api_key:
                 logger.warning(
-                    "Session continuation via X-Hasu-Session-Id rejected: "
+                    "Session continuation via X-Haneka-Session-Id rejected: "
                     "no API key configured.  Set API_SERVER_KEY to enable "
                     "session continuity.")
                 return _error_response("Session continuation requires API key authentication. "
@@ -918,8 +920,8 @@ class OpenAICompatRoutesMixin:
                 return _invalid_request("Session ID too long")
             session_id = provided_session_id
             try:
-                db = await self._ensure_session_db_async()
-                if db is not None:
+                store = self._store_beside(await self._ensure_store_async())
+                if store is not None:
                     # #98619/#13437: a client-addressed id from before a compression rotation
                     # must adopt the live continuation tip — history loads from it, the turn and
                     # the wake target bind it, and a detached delegation delivery row persisted
@@ -927,13 +929,13 @@ class OpenAICompatRoutesMixin:
                     # the delivery writer (gateway/wake.py) and /v1/runs use; fails open.
                     from gateway.platforms.api_server_runs import _resolve_live_session_id
                     session_id = await _resolve_live_session_id(self, provided_session_id)
-                    history = await asyncio.to_thread(db.get_messages_as_conversation, session_id)
+                    history = [m.as_openai_message() for m in await store.aio.messages.read_conversation(session_id)]
             except Exception as e:
                 logger.warning("Failed to load session history for %s: %s", session_id, e)
                 history = []
         else:
             # Stable id from the conversation fingerprint so Open WebUI-style clients map onto
-            # one Hasu session; namespaced by the routed profile (#123989).
+            # one Haneka session; namespaced by the routed profile (#123989).
             first_user = next(
                 (cm.get("content", "") for cm in conversation_messages if cm.get("role") == "user"), "")
             session_id = _derive_chat_session_id(system_prompt, first_user, _api_request_profile.get())
@@ -953,7 +955,7 @@ class OpenAICompatRoutesMixin:
             ephemeral_system_prompt=system_prompt, session_id=session_id,
             gateway_session_key=gateway_session_key, **agent_overrides, route=route,
             relay_metadata=relay_metadata,
-            # #98619: only an explicitly provided X-Hasu-Session-Id is wake-capable (the
+            # #98619: only an explicitly provided X-Haneka-Session-Id is wake-capable (the
             # header is 403-gated on API_SERVER_KEY, so the wake self-post can authenticate
             # and the client can resume the session by sending it again). A fingerprint-derived
             # id from a header-less client is NOT: delegate_task keeps its forced-sync fallback
@@ -1029,9 +1031,9 @@ class OpenAICompatRoutesMixin:
         # Same #13437 identity contract as the SSE path: an explicit-header client is echoed
         # the stable id it sent; a fingerprint-derived (header-less) turn keeps reporting the
         # id the agent actually resolved, so headerless clients still learn where the turn went.
-        response_headers = {"X-Hasu-Session-Id": (provided_session_id or result.get("session_id", session_id))}
+        response_headers = {"X-Haneka-Session-Id": (provided_session_id or result.get("session_id", session_id))}
         if gateway_session_key:
-            response_headers["X-Hasu-Session-Key"] = gateway_session_key
+            response_headers["X-Haneka-Session-Key"] = gateway_session_key
         # Hard fail (no usable text AND a real failure) -> 502 OpenAI error envelope so SDK
         # clients raise instead of rendering the failure string as message.content.
         if not final_response and (is_failed or is_partial):
@@ -1040,10 +1042,10 @@ class OpenAICompatRoutesMixin:
                 code="agent_incomplete")
             err_body["error"]["hermes"] = {
                 "completed": completed, "partial": is_partial, "failed": is_failed}
-            response_headers["X-Hasu-Completed"] = "false"
-            response_headers["X-Hasu-Partial"] = "true" if is_partial else "false"
+            response_headers["X-Haneka-Completed"] = "false"
+            response_headers["X-Haneka-Partial"] = "true" if is_partial else "false"
             return web.json_response(err_body, status=502, headers=pair_legacy_headers(response_headers))
-        # Soft partial (some text, run incomplete): 200 + finish_reason="length"/Hasu extras.
+        # Soft partial (some text, run incomplete): 200 + finish_reason="length"/Haneka extras.
         response_data = {
             "id": completion_id, "object": "chat.completion", "created": created,
             "model": model_name,
@@ -1058,10 +1060,10 @@ class OpenAICompatRoutesMixin:
             response_data["hermes"] = _hermes_extras(
                 completed, is_partial, is_failed, "" if presentation_muted else err_msg, finish_reason,
                 budget_exhausted=budget_exhausted)
-            response_headers["X-Hasu-Completed"] = "false"
-            response_headers["X-Hasu-Partial"] = "true" if is_partial else "false"
+            response_headers["X-Haneka-Completed"] = "false"
+            response_headers["X-Haneka-Partial"] = "true" if is_partial else "false"
             if err_msg and not presentation_muted:
-                response_headers["X-Hasu-Error"] = _redact_api_error_text(err_msg, limit=200)
+                response_headers["X-Haneka-Error"] = _redact_api_error_text(err_msg, limit=200)
         return web.json_response(response_data, headers=pair_legacy_headers(response_headers))
 
     def _chat_request_id(self, request: web.Request) -> Optional[str]:
@@ -1092,11 +1094,11 @@ class OpenAICompatRoutesMixin:
         if authority is None:
             return session_id, None  # admission refuses the unserved profile with its own verdict
         import sqlite3
-        from hermes_state_runtime import RuntimeStoreError
+        from persistence import STORE_FAILURES, AuthorityRefusal
         try:
-            return await asyncio.to_thread(implicit_api_session, authority.db, session_id,
+            return await asyncio.to_thread(implicit_api_session, authority.persistence, session_id,
                                            self._chat_request_id(request)), None
-        except (RuntimeStoreError, sqlite3.Error, OSError) as exc:
+        except (AuthorityRefusal, sqlite3.Error, OSError, *STORE_FAILURES) as exc:
             from gateway.platforms.api_server import _openai_error
             from gateway.platforms.api_server_authority_runs import store_error_response
             return session_id, store_error_response(_openai_error, exc)
@@ -1119,7 +1121,7 @@ class OpenAICompatRoutesMixin:
         route), folded into the key because the store keeps the fingerprint only as the slot's value.
         """
         from gateway.platforms.api_server import _error_response, _idem_cache, _make_request_fingerprint
-        from hermes_state_runtime import RuntimeStoreError
+        from persistence import AuthorityRefusal
         idempotency_key = request.headers.get("Idempotency-Key")
         try:
             # Durable /v1/runs admissions own idempotency under session authority; the in-memory
@@ -1132,7 +1134,7 @@ class OpenAICompatRoutesMixin:
             else:
                 result, usage = await compute()
             return (result, usage), None
-        except RuntimeStoreError as exc:
+        except AuthorityRefusal as exc:
             from gateway.platforms.api_server import _openai_error
             from gateway.platforms.api_server_authority_runs import store_error_response
             return None, store_error_response(_openai_error, exc)
@@ -1148,9 +1150,9 @@ class OpenAICompatRoutesMixin:
         can't inject headers after ``prepare()`` flushes them, so they are resolved here)."""
         sse_headers = self._sse_headers(request)
         if session_id:
-            sse_headers["X-Hasu-Session-Id"] = session_id
+            sse_headers["X-Haneka-Session-Id"] = session_id
         if gateway_session_key:
-            sse_headers["X-Hasu-Session-Key"] = gateway_session_key
+            sse_headers["X-Haneka-Session-Key"] = gateway_session_key
         response = web.StreamResponse(status=200, headers=pair_legacy_headers(sse_headers))
         await response.prepare(request)
         return response
@@ -1402,11 +1404,11 @@ class OpenAICompatRoutesMixin:
         if replayed is not None:
             return replayed
         from gateway.platforms.api_server_response_admissions import prepare_context
-        from hermes_state_runtime import RuntimeStoreError
+        from persistence import AuthorityRefusal
         try:
             context, error = await prepare_context(
                 self, request, body, gateway_session_key, durable_key, idempotency_scope, idempotency_key)
-        except RuntimeStoreError as exc:
+        except AuthorityRefusal as exc:
             from gateway.platforms.api_server import _openai_error
             from gateway.platforms.api_server_authority_runs import store_error_response
             return store_error_response(_openai_error, exc)
@@ -1498,9 +1500,9 @@ class OpenAICompatRoutesMixin:
                 result.get('error') or 'The admitted turn failed.')}
         snapshot = (response_id, {"response": response_data, "conversation_history": full_history,
                     "instructions": instructions, "session_id": _effective_session_id}) if store else None
-        response_headers = {"X-Hasu-Session-Id": _effective_session_id}
+        response_headers = {"X-Haneka-Session-Id": _effective_session_id}
         if gateway_session_key:
-            response_headers["X-Hasu-Session-Key"] = gateway_session_key
+            response_headers["X-Haneka-Session-Key"] = gateway_session_key
         replay_record = (durable_key[0], {'fingerprint': durable_key[1], 'response': response_data,
                          'headers': response_headers}) if durable_key is not None else None
         if snapshot is not None or replay_record is not None:

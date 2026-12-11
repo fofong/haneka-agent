@@ -16,6 +16,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Set, Tuple, Uni
 
 from utils import fast_safe_load
 from hermes_cli.plugin_capabilities import parse_declared_capabilities as _parse_declared_capabilities
+from hermes_cli.plugin_identity import tree_key
 
 try:
     import hermes_yaml as yaml
@@ -38,7 +39,7 @@ _KNOWN_MANIFEST_FIELDS: set[str] = {
     "requires_hermes", "python_runtime", "provides_locales", "requires_auth", "oauth", "config_keys",
 }
 
-# Highest manifest schema version this Hasu understands.
+# Highest manifest schema version this Haneka Agent understands.
 SUPPORTED_MANIFEST_VERSION = 2
 
 _CONFIG_SCHEMA_TYPES: dict[str, tuple] = {
@@ -108,7 +109,7 @@ def _manifest_list(data: Mapping, key: str, field_name: str, what: str, coerce: 
 
 
 def _config_key_path(item: object) -> Optional[str]:
-    """A ``config_keys`` entry: a dotted path at least two segments deep (``memory.retaindb``), else None.
+    """A ``config_keys`` entry: a dotted path at least two segments deep (``memory.mem0``), else None.
     A bare section (``agent``) would silence typo notices for the whole section."""
     parts = item.strip().split(".") if isinstance(item, str) else []
     return ".".join(parts) if len(parts) >= 2 and all(parts) else None
@@ -169,7 +170,7 @@ def _parse_manifest_v2_fields(data: Mapping, key: str) -> dict[str, Any]:
                        "Plugin %s: manifest_version %r is not an integer; treating as 1", 1)
     if mv > SUPPORTED_MANIFEST_VERSION:
         logger.warning(
-            "Plugin %s: manifest_version %d is newer than this Hasu "
+            "Plugin %s: manifest_version %d is newer than this Haneka Agent "
             "supports (%d); loading anyway and ignoring unknown fields", key, mv, SUPPORTED_MANIFEST_VERSION,
         )
     raw_api = data.get("api_version")
@@ -366,6 +367,7 @@ class PluginManifest:
     description: str = ""
     author: str = ""
     requires_env: list[str | dict[str, Any]] = field(default_factory=list)
+    optional_env: list[str | dict[str, Any]] = field(default_factory=list)
     provides_tools: list[str] = field(default_factory=list)
     provides_hooks: list[str] = field(default_factory=list)
     source: str = ""        # "bundled", "user", "project", or "entrypoint"
@@ -378,7 +380,7 @@ class PluginManifest:
     # Path-derived registry key used by plugins.enabled/disabled and `hermes plugins list`: ``disk-cleanup``
     # for a flat plugin, ``image_gen/openai`` for a category plugin. Empty -> name.
     key: str = ""
-    # Hasu version requirement (``">=0.19"``, comma-separated clauses allowed). Unsatisfied plugins are
+    # Haneka Agent version requirement (``">=0.19"``, comma-separated clauses allowed). Unsatisfied plugins are
     # recorded with an error and skipped before import — see ``requires_hermes_error``.
     requires_hermes: str = ""
     portable: bool = False
@@ -397,7 +399,7 @@ class PluginManifest:
     # Advisory deps [{"id", "version_range"}]: missing ones warn but load; they order the load.
     requires_plugins: list[dict[str, Any]] = field(default_factory=list)
     # Declared pip deps — VALIDATED AND SURFACED ONLY, never auto-installed.
-    # VALIDATED AND SURFACED ONLY — Hasu never auto-installs these (isolation design for the install seam
+    # VALIDATED AND SURFACED ONLY — Haneka Agent never auto-installs these (isolation design for the install seam
     # is a deferred follow-up; see #64165 round-2 review and #15220).
     python_dependencies: list[str] = field(default_factory=list)
     # Schema for plugins.entries.<id>.settings; mismatches warn, never fail.
@@ -414,7 +416,7 @@ class PluginManifest:
     # ``{endonym, rtl}`` from the mapping form of a ``provides_locales`` entry.
     provides_locales: list[str] = field(default_factory=list)
     locale_metadata: dict[str, dict[str, Any]] = field(default_factory=dict)
-    # Dotted paths in Hasu' own config sections the plugin reads (``memory.retaindb``), so
+    # Dotted paths in Haneka Agent' own config sections the plugin reads (``memory.mem0``), so
     # ``hermes config get/set`` recognizes them while the plugin is active (hermes_cli/config_runtime_keys.py).
     config_keys: list[str] = field(default_factory=list)
 
@@ -459,7 +461,7 @@ _VERSION_COMPARATOR_RE = re.compile(r"^\s*(>=|<=|==|!=|>|<)\s*(.+?)\s*$")
 
 
 def running_hermes_version() -> str:
-    """Base release version of the Hasu code that is running."""
+    """Base release version of the Haneka Agent code that is running."""
     from hermes_cli.version_info import get_version_info
 
     return get_version_info().base_version
@@ -516,7 +518,7 @@ def portable_plugin_manifest(child: Path, source: str, prefix: str) -> PluginMan
     data, diagnostics = read_agent_plugin_manifest(child)
     for diagnostic in diagnostics:
         logger.warning("Agent Plugin '%s': %s", child, diagnostic.message)
-    key = f"{prefix}/{child.name}" if prefix else data["name"]
+    key = tree_key(prefix, child.name, data["name"])
     return PluginManifest(
         name=data["name"], version=data.get("version", ""), description=data.get("description", ""),
         author=_display_author(data.get("author", "")), source=source, path=str(child), key=key,
@@ -548,6 +550,12 @@ def _manifest_kind(data: Mapping, key: str, plugin_dir: Path) -> str:
     return kind
 
 
+def _env_name_list(value: Any) -> list:
+    """A manifest's ``requires_env`` / ``optional_env`` as a list: an empty key, a number or a boolean
+    declares no env names, so no reader has to unpack a non-list."""
+    return value if isinstance(value, list) else []
+
+
 def parse_manifest_file(
     manifest_file: Path, plugin_dir: Path, source: str, prefix: str
 ) -> Optional[PluginManifest]:
@@ -562,7 +570,7 @@ def parse_manifest_file(
                            manifest_file, type(data).__name__)
             return None
         name = data.get("name", plugin_dir.name)
-        key = f"{prefix}/{plugin_dir.name}" if prefix else name
+        key = tree_key(prefix, plugin_dir.name, name)
         kind = _manifest_kind(data, key, plugin_dir)
         logger.debug(
             "Parsed manifest: key=%s name=%s kind=%s source=%s path=%s", key, name, kind, source, plugin_dir)
@@ -570,7 +578,8 @@ def parse_manifest_file(
         return PluginManifest(
             name=name, version=str(data.get("version", "")),
             description=data.get("description", ""), author=_display_author(data.get("author", "")),
-            requires_env=data.get("requires_env", []),
+            requires_env=_env_name_list(data.get("requires_env")),
+            optional_env=_env_name_list(data.get("optional_env")),
             provides_tools=data.get("provides_tools", []),
             # ``hooks:`` is the spelling the bundled manifests carried for months; external copies of it
             # must keep declaring the same thing (#108371).

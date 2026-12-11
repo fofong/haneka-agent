@@ -10,7 +10,7 @@ Every file here drives the REAL user entry points on a real Windows runner:
 
 Only external edges are replaced (tests/install/README.md, "The isolation trick"):
 
-* git: a bare clone of this checkout (``serve.git``) answers every canonical Hasu URL via
+* git: a bare clone of this checkout (``serve.git``) answers every canonical Haneka URL via
   ``url.<file>.insteadOf`` in a machine-owned ``GIT_CONFIG_GLOBAL``. ``serve.git`` allows
   filtered fetches, so the installer's ``--filter=blob:none`` clone is a real partial clone,
   as it is against GitHub. Every ``git.exe`` directory is removed from PATH, so the
@@ -31,7 +31,9 @@ the machine restores that value on teardown.
 Machines run in parallel. Updates and gateway lifetimes take a job-wide lock
 (``gateway_phase``) so each journey's gateway hand-off is deterministic; installs, turns and
 everything else stay parallel. One install's update sparing another's gateway (#124659) is
-its own journey (test_update_spares_other_installs.py).
+its own journey (test_update_spares_other_installs.py). CI runs each file in its own job
+(windows-install-update-e2e.yml): with every file on one runner, journeys spent most of the
+job waiting for this lock.
 
 The suite mutates HKCU and downloads a toolchain per machine, so it only runs where
 ``HERMES_E2E_WINDOWS_INSTALL=1`` (the CI job sets it).
@@ -255,8 +257,8 @@ class Machine:
         blob = harness_git("-C", str(self.serve), "hash-object", "-w", "--no-filters", str(blob_src))
         index = self.root / "next.index"
         env = {"GIT_INDEX_FILE": str(index),
-               "GIT_AUTHOR_NAME": "Hasu E2E", "GIT_AUTHOR_EMAIL": "e2e@hermes.invalid",
-               "GIT_COMMITTER_NAME": "Hasu E2E", "GIT_COMMITTER_EMAIL": "e2e@hermes.invalid"}
+               "GIT_AUTHOR_NAME": "Haneka E2E", "GIT_AUTHOR_EMAIL": "e2e@hermes.invalid",
+               "GIT_COMMITTER_NAME": "Haneka E2E", "GIT_COMMITTER_EMAIL": "e2e@hermes.invalid"}
         harness_git("-C", str(self.serve), "read-tree", self.head, env=env)
         for path in (NEXT_MARKER, f"tests/e2e/{NEXT_MARKER}"):
             harness_git("-C", str(self.serve), "update-index", "--add", "--cacheinfo",
@@ -281,8 +283,8 @@ class Machine:
         blob = harness_git("-C", str(self.serve), "hash-object", "-w", "--no-filters", str(blob_src))
         index = self.root / f"{tag}.index"
         env = {"GIT_INDEX_FILE": str(index),
-               "GIT_AUTHOR_NAME": "Hasu E2E", "GIT_AUTHOR_EMAIL": "e2e@hermes.invalid",
-               "GIT_COMMITTER_NAME": "Hasu E2E", "GIT_COMMITTER_EMAIL": "e2e@hermes.invalid"}
+               "GIT_AUTHOR_NAME": "Haneka E2E", "GIT_AUTHOR_EMAIL": "e2e@hermes.invalid",
+               "GIT_COMMITTER_NAME": "Haneka E2E", "GIT_COMMITTER_EMAIL": "e2e@hermes.invalid"}
         harness_git("-C", str(self.serve), "read-tree", parent, env=env)
         harness_git("-C", str(self.serve), "update-index", "--add", "--cacheinfo",
                     f"100644,{blob},.hermes-e2e-{tag}", env=env)

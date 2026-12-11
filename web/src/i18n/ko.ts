@@ -50,7 +50,7 @@ export const ko: Translations = {
   },
 
   app: {
-    brand: "Hasu agent",
+    brand: "Haneka Agent",
     brandShort: "HA",
     closeNavigation: "내비게이션 닫기",
     closeModelTools: "모델 및 도구 닫기",
@@ -97,7 +97,7 @@ export const ko: Translations = {
     activeProvider: "활성 메모리 제공자",
     noProvider: "없음 — 내장 메모리만",
     builtinLayer: "내장 레이어",
-    builtinNote: "MEMORY.md와 USER.md는 외부 제공자와 별개인 Hasu 자체 메모리입니다. 기본적으로 둘 다 세션에 로드되며, 설정 토글 (memory.memory_enabled / memory.user_profile_enabled)로 각각 끌 수 있습니다. 외부 제공자는 여기에 더해질 뿐, 이를 대체하지 않습니다.",
+    builtinNote: "MEMORY.md와 USER.md는 외부 제공자와 별개인 Haneka 자체 메모리입니다. 기본적으로 둘 다 세션에 로드되며, 설정 토글 (memory.memory_enabled / memory.user_profile_enabled)로 각각 끌 수 있습니다. 외부 제공자는 여기에 더해질 뿐, 이를 대체하지 않습니다.",
   },
 
   status: {
@@ -129,8 +129,8 @@ export const ko: Translations = {
     starting: "시작 중",
     startedInBackground: "백그라운드에서 시작됨 — 진행 상황은 로그를 확인하세요",
     stopped: "중지됨",
-    updateHermes: "Hasu 업데이트",
-    updatingHermes: "Hasu 업데이트 중…",
+    updateHermes: "Haneka 업데이트",
+    updatingHermes: "Haneka 업데이트 중…",
     waitingForOutput: "출력 대기 중…",
   },
 
@@ -341,7 +341,7 @@ export const ko: Translations = {
       "저장됨 — 변경 사항을 적용하려면 게이트웨이를 다시 시작하세요.",
     forceReinstall: "강제 재설치 (기존 폴더를 먼저 삭제)",
     headline:
-      "Hasu 플러그인을 검색, 설치, 활성화 및 업데이트합니다 (`hermes plugins` 동등).",
+      "Haneka 플러그인을 검색, 설치, 활성화 및 업데이트합니다 (`hermes plugins` 동등).",
     identifierLabel: "Git URL 또는 owner/repo",
     inactive: "비활성",
     installBtn: "설치",
@@ -527,11 +527,11 @@ export const ko: Translations = {
   achievements: {
     hero: {
       kicker: "Agentic Gamerscore",
-      title: "Hasu Achievements",
+      title: "Haneka Achievements",
       subtitle:
-        "실제 세션 기록에서 획득하는 Hasu 컬렉터블 배지입니다. 알려져 있지만 아직 달성되지 않은 업적은 Discovered로 표시되며, Secret 업적은 일치하는 동작이 처음 나타날 때까지 숨겨집니다.",
+        "실제 세션 기록에서 획득하는 Haneka 컬렉터블 배지입니다. 알려져 있지만 아직 달성되지 않은 업적은 Discovered로 표시되며, Secret 업적은 일치하는 동작이 처음 나타날 때까지 숨겨집니다.",
       scan_subtitle:
-        "Hasu 세션 기록을 스캔하고 있습니다. 기록이 많으면 첫 스캔에 5~10초가 걸릴 수 있습니다.",
+        "Haneka 세션 기록을 스캔하고 있습니다. 기록이 많으면 첫 스캔에 5~10초가 걸릴 수 있습니다.",
     },
     actions: {
       rescan: "다시 스캔",
@@ -627,7 +627,7 @@ export const ko: Translations = {
         "X에 공유를 누르면 새 탭에서 미리 작성된 게시물이 열립니다. 1200×630 배지를 첨부하려면 먼저 이미지 복사를 누르세요 — X 작성기에서 바로 붙여넣을 수 있습니다. PNG 다운로드는 파일을 저장하여 어디서나 사용할 수 있게 합니다.",
       clipboard_unsupported:
         "이 브라우저에서는 클립보드 이미지 복사를 지원하지 않습니다 — 대신 다운로드를 이용하세요.",
-      tweet_text: "Just unlocked {tier_part}\"{name}\" in Hasu agent ☤",
+      tweet_text: "Just unlocked {tier_part}\"{name}\" in Haneka Agent ☤",
     },
   },
   kanban: {
@@ -797,5 +797,18 @@ export const ko: Translations = {
       "작업 공간 경로 (선택, 비어 있으면 담당자에서 파생됨)",
     logTruncated: "(마지막 100 KB 표시 중 — 전체 로그 위치: ",
     logAt: ")",
+  },
+  channelsCatalog: {
+    title: "설치 가능",
+    hint: "Haneka Agent 플러그인 카탈로그의 메시징 플랫폼입니다. 설치하면 플러그인이 추가되고 활성화된 뒤 설정이 열립니다.",
+    badgeOfficial: "공식",
+    badgeVerified: "검증됨",
+    disclosure: "고지:",
+    lazyInstallsOff: "자동 플러그인 설치가 꺼져 있습니다(security.allow_lazy_installs).",
+    run: "실행:",
+    install: "설치",
+    installing: "설치 중…",
+    installed: (title: string) => `${title} 설치됨. 연결하려면 자격 증명을 입력하세요.`,
+    installFailed: (title: string) => `${title}을(를) 설치할 수 없습니다`,
   },
 };

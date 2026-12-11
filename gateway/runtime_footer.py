@@ -4,7 +4,7 @@ minimal. Config: ``display.runtime_footer: {enabled: bool, fields: [model, conte
 toggled by ``/footer on|off``. Fields: ``model`` (vendor prefix dropped), ``context_pct`` (last-call
 occupancy), ``latency`` (turn wall-clock, opt-in — NOT in the default set so an unset ``fields``
 renders exactly as before), ``served_model`` (opt-in, ``alias → served``: the deployment a routing
-proxy reported via ``x-litellm-model-id`` / ``x-litellm-model-api-base``, or Hasu' own fallback
+proxy reported via ``x-litellm-model-id`` / ``x-litellm-model-api-base``, or Haneka' own fallback
 route; skipped when the served model is the requested one), ``cwd`` (home-relative). ``gateway/run.py`` appends the footer to the
 final response only (never to tool-progress or streaming partials); when streaming already
 delivered the text, it goes out as a trailing message via ``send_trailing_footer()``.
@@ -48,7 +48,7 @@ def _model_short(model: Optional[str]) -> str:
 
 def _env_cwd() -> str:
     try:
-        from tools.terminal_scope import terminal_env
+        from terminal_backends.terminal_scope import terminal_env
     except ImportError:
         return os.environ.get("TERMINAL_CWD", "")
     return terminal_env("TERMINAL_CWD", "")
@@ -130,14 +130,21 @@ def build_footer_line(*, user_config: dict[str, Any] | None, platform_key: str |
 
 
 class FooteredReply(str):
-    """A final reply whose text ends with ``\n\n<runtime_footer>``. Plain text everywhere; any
+    """A final reply built as ``text + "\n\n" + runtime_footer``. Plain text everywhere; any
     rewrite yields a plain ``str`` again, so the footer then simply stays in the text."""
     runtime_footer: str
+    _text_len: int
 
     def __new__(cls, text: str, footer: str):
         instance = super().__new__(cls, f"{text}\n\n{footer}")
         instance.runtime_footer = footer
+        instance._text_len = len(text)
         return instance
+
+    def __getnewargs_ex__(self) -> tuple[tuple[str, str], dict[str, Any]]:
+        # copy/pickle rebuild via __new__ (``SessionEvents.publish`` deep-copies the reply). Split at
+        # the stored length: ``runtime_footer`` is a plain attribute that may no longer match the text.
+        return (self[:self._text_len], self[self._text_len + 2:]), {}
 
 
 class _FooterCaption(str):
@@ -164,13 +171,14 @@ def caption_with_footer(adapter: Any, images: list, footer: str) -> tuple[list, 
 
 def caption_landed(result: Any, images: list) -> bool:
     """The photo whose caption carries the footer was delivered, or is queued for a re-upload that
-    carries it (``raw_response["deferred"]``: flood control; a separate footer would repeat it).
+    carries it (``raw_response["deferred"]``: flood control; a separate footer would repeat it), or
+    went out as its URL with the caption in text (``raw_response["linked"]``).
     ``success`` means at least one photo landed, so that photo listed in ``raw_response["failed"]``
     (``(path_or_url, error)``) took the footer with it. False when no caption carries it."""
     url = next((u for u, alt in images if getattr(alt, "runtime_footer", "")), None)
     raw = getattr(result, "raw_response", None)
     raw = raw if isinstance(raw, dict) else {}
-    if url is None or url in (raw.get("deferred") or ()):
+    if url is None or url in (raw.get("deferred") or ()) or url in (raw.get("linked") or ()):
         return url is not None
     if not getattr(result, "success", False):
         return False

@@ -2,7 +2,7 @@
 
 Import-safe, stdlib-only, like ``hermes_constants``. Binding and deriving profile state from a
 scope lives in ``agent/runtime_scope.py``; this module holds only the values and the context-local
-slot, so ``hermes_constants``, ``agent.secret_scope`` and ``tools.terminal_scope`` can ask "is a
+slot, so ``hermes_constants``, ``agent.secret_scope`` and ``terminal_backends.terminal_scope`` can ask "is a
 scope bound, and for which agent?" without importing anything heavier.
 
 Every activity a gateway runs for a profile binds a :class:`Scope`: a turn, cache eviction, a
@@ -104,7 +104,7 @@ class Scope:
     ``owner`` and ``can_administer`` are keyword-only. A local scope may omit them: the owner is
     the local person (the actor when it is a person, else :data:`LOCAL_OWNER`) and it may
     administer. A hosted scope must name both, as its identity verifier read them from a signed
-    claim; who administers is decided there (in Hasu Cloud: a personal agent's owner, and the
+    claim; who administers is decided there (in Haneka Cloud: a personal agent's owner, and the
     org's owners and admins for an agent owned by the org or a group), never here."""
 
     tenant: str

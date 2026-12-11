@@ -72,7 +72,7 @@ def _pin_matched_entries(store: MemoryStore, payload: dict[str, Any]) -> Optiona
         if result.get("success"):
             payload["operations"] = [op if entry is None else {**op, "matched_entry": entry}
                                      for op, entry in zip(payload["operations"], result["matched_entries"])]
-    elif payload.get("action") in _BG_DELETE_ACTIONS:
+    elif payload.get("action") in _PINNED_ACTIONS:
         result = store.resolve_entry(target, payload.get("old_text") or "", payload["action"])
         if result.get("success"):
             payload["matched_entry"] = result["matched_entry"]
@@ -85,7 +85,7 @@ def _gate_or_stage(store: MemoryStore, summary: str, detail: str, payload: dict[
     """JSON tool-result string when the write must NOT proceed (blocked or staged
     for approval), None to proceed. Fails open if the gate module can't load."""
     try:
-        from tools import write_approval as wa
+        from approval import write_approval as wa
     except Exception:
         return None
     decision = wa.evaluate_gate(wa.MEMORY, inline_summary=summary, inline_detail=detail)
@@ -115,7 +115,10 @@ _STORE_ACTIONS = {
     "patch": (lambda store, target, content, old_text, entry=None: store.patch(target, old_text, content, entry),
               lambda label, content, old_text: (f"patch in {label}",
                                                 f"entry matching: {old_text}\nspan '{old_text}' becomes: {content} "
-                                                "(rest of the entry is kept)"))}
+                                                "(rest of the entry is kept)")),
+    "mark": (lambda store, target, content, old_text, entry=None: store.mark(target, old_text, content, entry),
+             lambda label, content, old_text: (f"mark entry state in {label}",
+                                               f"entry matching: {old_text}\nstate set to: {content}"))}
 
 
 def _batch_op_line(op: dict[str, Any]) -> str:
@@ -125,6 +128,8 @@ def _batch_op_line(op: dict[str, Any]) -> str:
         return f"- remove: {old}"
     if act == "patch":
         return f"- patch span '{old}' -> '{content}' (rest of the entry is kept)"
+    if act == "mark":
+        return f"- mark state '{content}' on entry matching: {old}"
     return f"- {act}: {content}"
 
 
@@ -147,7 +152,7 @@ def _validate_single_op(store, action, target, content, old_text) -> Optional[st
     if action == "add" and not content:
         FAILURE_CLASS.set("missing_content")
         return tool_error("Content is required for 'add' action.", success=False)
-    if action in ("remove", "patch") and not old_text:
+    if action in ("remove", "patch", "mark") and not old_text:
         FAILURE_CLASS.set("missing_old_text")
         return json.dumps({
             "success": False,
@@ -159,12 +164,19 @@ def _validate_single_op(store, action, target, content, old_text) -> Optional[st
         FAILURE_CLASS.set("missing_content")
         return tool_error(f"content (the new text for the old_text span) is required for 'patch' action. "
                           f"{PATCH_DROP_HINT}", success=False)
+    if action == "mark" and not (content or "").strip():
+        FAILURE_CLASS.set("missing_content")
+        return tool_error("content (the state to set: STALE, CONFLICTED, FALSIFIED, SUPERSEDED or VERIFIED) "
+                          "is required for 'mark' action.", success=False)
     return None
 
 
 # 'replace' is no longer offered to the model; it stays here so writes staged before its
 # removal still pin, display and replay.
 _BG_DELETE_ACTIONS = ("replace", "remove", "patch")
+# Staged single ops whose target entry is pinned for approval replay. 'mark' edits in place
+# (not destructive) but the approver still reviewed a specific entry, so replay pins it.
+_PINNED_ACTIONS = (*_BG_DELETE_ACTIONS, "mark")
 _REPLACE_REMOVED = ("'replace' is not available; use 'patch'. old_text is the exact span to change and "
                     "content is its new text; the rest of the entry is kept. To rewrite a whole entry, "
                     "set old_text to the whole entry. Nothing was written.")
@@ -198,7 +210,7 @@ def _background_delete_gate(store, action, operations, target="memory", content=
     try:
         if (unmatched := _pin_matched_entries(store, payload)) is not None:
             return unmatched
-        from tools import write_approval as wa
+        from approval import write_approval as wa
         FAILURE_CLASS.set("staged")
         record = wa.stage_write(
             wa.MEMORY, payload,
@@ -280,7 +292,7 @@ def _memory_tool(action, target, content, old_text, new_text, operations, store)
     if action == "replace":
         return _invalid(_REPLACE_REMOVED)
     if action not in _STORE_ACTIONS:
-        return _invalid(f"Unknown action '{action}'. Use: add, patch, remove")
+        return _invalid(f"Unknown action '{action}'. Use: add, patch, mark, remove")
     invalid = (_validate_single_op(store, action, target, content, old_text)
                or _background_delete_gate(store, action, None, target, content, old_text)
                or _apply_write_gate(store, action, target, content, old_text))
@@ -389,6 +401,9 @@ MEMORY_SCHEMA = {
         "stay small.\n\n"
         "IF FULL: an add is rejected with the current entries shown. Reissue as ONE batch that "
         "removes or shortens enough stale entries and adds the new one together.\n\n"
+        "STATE: when an entry may be outdated, contradicted, wrong, or replaced, mark it instead of "
+        "silently deleting: action='mark' with content = STALE | CONFLICTED | FALSIFIED | SUPERSEDED "
+        "(VERIFIED clears a mark). Marked entries stay visible but are flagged for re-verification.\n\n"
         "TARGETS: 'user' = who the user is (name, role, preferences, style). 'memory' = your "
         "notes (environment, conventions, tool quirks, lessons).\n\n"
         "SKIP: trivial/obvious info, easily re-discovered facts, raw data dumps, task progress, "
@@ -415,16 +430,19 @@ MEMORY_SCHEMA = {
                 "items": {
                     "type": "object",
                     "properties": {
-                        "action": {"type": "string", "enum": ["add", "patch", "remove"]},
+                        "action": {"type": "string", "enum": ["add", "patch", "mark", "remove"]},
                         "content": {
                             "type": "string",
-                            "description": ("Required for 'add' and 'patch'. For 'add', the new entry. For 'patch', "
-                                            "the text that replaces old_text; the rest of the entry is kept."),
+                            "description": ("Required for 'add', 'patch' and 'mark'. For 'add', the new entry. For "
+                                            "'patch', the text that replaces old_text; the rest of the entry is "
+                                            "kept. For 'mark', the state to set: STALE | CONFLICTED | FALSIFIED | "
+                                            "SUPERSEDED | VERIFIED (clears a mark)."),
                         },
                         "old_text": {
                             "type": "string",
-                            "description": ("REQUIRED for 'patch' and 'remove': text from one entry. 'patch' replaces "
-                                            "exactly this span (it must occur once in the entry); 'remove' deletes the "
+                            "description": ("REQUIRED for 'patch', 'mark' and 'remove': text from one entry. "
+                                            "'patch' replaces exactly this span (it must occur once in the entry); "
+                                            "'mark' prefixes the whole entry with its state; 'remove' deletes the "
                                             "whole entry. Omit for 'add'."),
                         },
                     },

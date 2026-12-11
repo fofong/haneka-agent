@@ -66,7 +66,7 @@ def _book_missed(
     """``capped``: counting hit ``_MAX_COUNTED_SLOTS``, so ``count`` is a floor, not exact. Passed
     separately because the collapse branch books one fewer than it counted.
 
-    Every booked row carries a ``resume_hint`` (HASU B3b / D2b): the miss text is classified
+    Every booked row carries a ``resume_hint`` (HANEKA B3b / D2b): the miss text is classified
     via ``cron.resume_policy`` and the verdict (kind / resumable / backoff ladder) is appended
     to the ledger detail. Hint only — nothing here dispatches a retry (see cron/README.md).
     """

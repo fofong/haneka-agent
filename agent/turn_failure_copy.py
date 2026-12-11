@@ -15,6 +15,9 @@ from typing import Any, Dict, NamedTuple, Optional, Tuple
 from agent.error_classifier import FailoverReason
 from agent.stream_max_lifetime import StreamLifetimeExceeded
 from hermes_constants import display_hermes_home
+from persistence.conversation.messages import (
+    CONTENT_REFUSED_DISPLAY_KIND, CONTENT_REFUSED_METADATA_KEY, CONTENT_REFUSED_NOTICE,
+)
 
 # Failure codes minted by loop sites that are not provider verdicts (see module docstring).
 SITE_FAILURE_CODES = frozenset({
@@ -24,7 +27,7 @@ SITE_FAILURE_CODES = frozenset({
 
 
 def launch_credentials_copy(error: Any) -> str:
-    """The refusal for a session whose own launch/route API key changed or is gone (``RuntimeStoreError``
+    """The refusal for a session whose own launch/route API key changed or is gone (``AuthorityRefusal``
     or an RPC refusal carrying ``field``/``detail``). A session never sends a different key than it
     started with, so /retry repeats the refusal: the copy names /new on every surface."""
     from agent.i18n import t
@@ -47,7 +50,7 @@ def stamp_failure(result: dict[str, Any], reason: str, retryable: bool) -> dict[
 
 
 # ---- failed-turn transcript boundary ----------------------------------------------------------
-# The Hasu-authored assistant row that closes a durable turn which ended without one. A
+# The Haneka-authored assistant row that closes a durable turn which ended without one. A
 # transcript boundary, NOT the model's answer: no provider/model error or refusal detail is
 # ever interpolated (that rides ``final_response``). Owned here so the core closer
 # (``agent/conversation_loop.py::run_conversation``) and the gateway's own writer
@@ -71,7 +74,7 @@ AUTOMATION_INTERRUPTED_NOTICE = (
 # call that ran before the failure. An ``assistant`` tail is already closed (a reply or a boundary).
 OPEN_TURN_TAIL_ROLES = frozenset({"user", "tool"})
 # ``messages.display_kind`` of that row: display-only (stripped before every provider request),
-# so renderers show a Hasu notice and room pollers never read it as the model's reply.
+# so renderers show a Haneka notice and room pollers never read it as the model's reply.
 FAILED_TURN_DISPLAY_KIND = "failed_turn"
 
 
@@ -82,12 +85,8 @@ FAILED_TURN_DISPLAY_KIND = "failed_turn"
 # SEEING their message: the user row is retained in the DISPLAY projection (never the model read)
 # and tagged with this display_kind, while the raw tool rounds + refusal detail collapse into
 # CONTENT_REFUSED_NOTICE. Rendered cross-surface (Desktop, CLI/TUI, ACP) as a greyed block.
-CONTENT_REFUSED_DISPLAY_KIND = "content_refused"
-CONTENT_REFUSED_NOTICE = (
-    "This message was refused by the model's safety filter — try a different query."
-)
-# messages.display_metadata key carrying the stored notice, so every surface renders one copy.
-CONTENT_REFUSED_METADATA_KEY = "content_refused"
+# The kind, the notice and the display_metadata key are the stored row shape the store's retention
+# and open-time repair write, so they are defined once, in the transcript contract (imported above).
 
 
 def untyped_failed_turn_display_kind(role: Any, content: Any) -> Optional[str]:
@@ -227,6 +226,10 @@ _EXHAUSTED_FIRST_ATTEMPT_LEADS: dict[str, str] = {
 
 # Terminal copy for a non-retryable provider rejection, keyed by classifier reason.
 _NONRETRYABLE_COPY: dict[str, str] = {
+    FailoverReason.reasoning_configuration.value: (
+        "{label} rejected the configured reasoning level for {model}. Choose an available reasoning effort "
+        "in the session/model settings or the relevant auxiliary task's reasoning_effort setting."
+    ),
     FailoverReason.model_not_found.value: (
         "Model '{model}' isn't available on {label}. Pick a different model with /model "
         "(or `hermes model` in a terminal).{prefix_hint}"
@@ -240,7 +243,7 @@ _NONRETRYABLE_COPY: dict[str, str] = {
         "conversation's shape. Start a clean session with /new or switch models with /model."
     ),
     FailoverReason.ssl_cert_verification.value: (
-        "Hasu couldn't verify {label}'s security certificate, so the connection was refused. "
+        "Haneka couldn't verify {label}'s security certificate, so the connection was refused. "
         "This is usually a corporate proxy or an outdated certificate store on this computer — "
         "see the terminal or `{home}/logs/agent.log` for the exact fix, or try another provider "
         "with /model."
@@ -261,6 +264,11 @@ _NONRETRYABLE_COPY: dict[str, str] = {
         "A firewall/CDN in front of {label} blocked the request before it reached the model, so "
         "your key is probably fine. Set a custom User-Agent via the provider's extra_headers, check "
         "the proxy/WAF rules, or switch providers with /model."
+    ),
+    FailoverReason.region_blocked.value: (
+        "{label} doesn't serve requests from the region this one came from, so '{model}' can't "
+        "be reached from here; your key is fine. Switch to a provider that serves your region "
+        "with /model (or route through one that does)."
     ),
     FailoverReason.guardrail_blocked.value: (
         "{label}'s prompt-injection guardrail rejected this request before it reached any model, so "
@@ -306,6 +314,10 @@ FAILURE_CAUSE_GLOSS: dict[str, str] = {
     FailoverReason.auth.value: "the AI model service rejected the sign-in",
     FailoverReason.auth_permanent.value: "the AI model service rejected the sign-in",
     FailoverReason.upstream_blocked.value: "a firewall/CDN in front of the AI model service blocked the request",
+    FailoverReason.region_blocked.value: "the AI model service does not serve requests from this region",
+    FailoverReason.reasoning_configuration.value: (
+        "the AI model service does not allow the configured reasoning level for this model"
+    ),
     FailoverReason.guardrail_blocked.value: "the AI model service's prompt-injection guardrail rejected the request",
     FailoverReason.model_not_found.value: "the model {subject} uses was not found at the AI model service",
     FailoverReason.content_policy_blocked.value: "the AI model service's safety filter rejected the request",
@@ -332,13 +344,13 @@ def failure_cause_gloss(reason: Any, *, subject: str = "it", possessive: str = "
 # (``empty_response`` is worded by agent/turn_explainers.py, ``session_busy`` by the lease).
 _FAILURE_CODE_COPY: dict[str, str] = {
     "context_overflow": (
-        "This conversation has grown too long for {model} to read, and Hasu couldn't shrink "
+        "This conversation has grown too long for {model} to read, and Haneka couldn't shrink "
         "it enough automatically. Start a new session with /new (your history is kept), or try "
         "/compress once more. Switching to a model with a bigger context window also works."
     ),
     "truncated": (
         "The model's reply was cut off before it finished (it hit its output length limit), so "
-        "Hasu didn't run the incomplete action. Nothing was changed. Send `continue`, ask for "
+        "Haneka didn't run the incomplete action. Nothing was changed. Send `continue`, ask for "
         "the work in smaller steps, or raise max_tokens for this model."
     ),
     "invalid_response": (
@@ -346,11 +358,11 @@ _FAILURE_CODE_COPY: dict[str, str] = {
         "or rate-limiting you. " + _NEXT_STEPS_RETRY + "\n\nDetails: {detail}"
     ),
     "loop_error": (
-        "Hasu hit repeated errors and stopped this turn so it wouldn't keep retrying. "
+        "Haneka hit repeated errors and stopped this turn so it wouldn't keep retrying. "
         + _NEXT_STEPS_LOOP + "\n\nDetails: {detail}"
     ),
     "interpreter_shutdown": (
-        "Hasu was shutting down and stopped this turn. Your conversation is saved — reopen "
+        "Haneka was shutting down and stopped this turn. Your conversation is saved — reopen "
         "it{resume} and send your message again."
     ),
 }
@@ -360,7 +372,7 @@ _FAILURE_CODE_COPY: dict[str, str] = {
 _ONE_OFF_COPY: dict[str, str] = {
     "payload_too_large": (
         "This conversation (including attachments) has grown too large to send to {model}, and "
-        "Hasu couldn't shrink it enough automatically. Start a new session with /new (your "
+        "Haneka couldn't shrink it enough automatically. Start a new session with /new (your "
         "history is kept), or try /compress once more."
     ),
     "compression_disabled": (
@@ -368,21 +380,20 @@ _ONE_OFF_COPY: dict[str, str] = {
         "your settings (compression.enabled). Run /compress to shrink it now, /new to start "
         "fresh, or pick a model with a bigger context window."
     ),
-    # Wording deliberately avoids the overflow phrases gateway/run_turn.py matches on
-    # (``_CONTEXT_OVERFLOW_ERROR_PHRASES``): this failure is transient, so the user's
-    # message must stay in the transcript and the session must not be auto-reset.
+    # Transient: stamped ``server_error`` (agent/turn_overflow.py), so the gateway keeps the user's
+    # message in the transcript and does not auto-reset the session.
     "server_context_rejection": (
         "The model server rejected this request as too large, but this conversation is only "
-        "about {tokens:,} tokens — well under the {window:,}-token window Hasu knows for "
+        "about {tokens:,} tokens — well under the {window:,}-token window Haneka knows for "
         "{model} — so shrinking it would not help. Another request on the same server (for "
         "example a background memory review from an earlier session) was probably holding its "
-        "capacity, or the server runs {model} with a smaller window than Hasu assumes. Wait a "
+        "capacity, or the server runs {model} with a smaller window than Haneka assumes. Wait a "
         "moment and send /retry; if it keeps happening, check the server's context setting."
     ),
     # Rides failure_reason="truncated": args were cut mid-JSON but the model never reported
     # an output-length stop, so don't claim it hit one (#91717).
     "truncated_unreported": (
-        "The model's action arrived cut off partway through, so Hasu didn't run it. Nothing was changed. The model didn't report hitting its output "
+        "The model's action arrived cut off partway through, so Haneka didn't run it. Nothing was changed. The model didn't report hitting its output "
         "limit, so this was most likely a dropped connection or a provider/router cutting the "
         "reply short. Send /retry; if it keeps happening, ask for the work in smaller steps."
     ),
@@ -400,7 +411,7 @@ _ONE_OFF_COPY: dict[str, str] = {
     ),
     # Rides failure_reason="loop_error" (advisory; the turn is incomplete, not failed).
     "local_processing_error": (
-        "Hasu hit an internal error while handling the model's reply and stopped this turn. "
+        "Haneka hit an internal error while handling the model's reply and stopped this turn. "
         + _NEXT_STEPS_LOOP + "\n\nDetails: {detail}"
     ),
     "max_iterations_no_summary": (
@@ -470,6 +481,9 @@ def oauth_relogin_command(provider: Any) -> str:
     slug = str(provider or "").strip().lower()
     if slug == "nous":
         return f"hermes {profile_cli_selector()}portal"
+    if slug == QWEN_OAUTH_PROVIDER:
+        # `auth add` only re-reads the discontinued login's token file; `hermes model` picks a replacement.
+        return f"hermes {profile_cli_selector()}model"
     if _login_owned_by_external_cli(slug):
         # `auth add` refuses a plugin with no auth_handler. The plugin's own CLI login comes first:
         # `hermes model` runs it too, but then saves the provider as the default.
@@ -477,6 +491,27 @@ def oauth_relogin_command(provider: Any) -> str:
 
         return declared_login_command(plugin_profile(slug)) or f"hermes {profile_cli_selector()}model"
     return f"hermes {profile_cli_selector()}auth add {slug} --type oauth"
+
+
+# Qwen OAuth was discontinued upstream (2026-04-15): no sign-in renews its token, so every
+# surface names one remedy, an API-key Qwen provider picked in `hermes model` (#161244).
+QWEN_OAUTH_PROVIDER = "qwen-oauth"
+_QWEN_API_KEY_PROVIDERS = ("alibaba-token-plan", "alibaba-coding-plan", "alibaba")
+_DISCONTINUED_LOGIN_COPY = "{label} rejected your saved sign-in, so the model can't be reached. {remedy}"
+
+
+def discontinued_login_remedy(provider: Any, *, command: str = "") -> str:
+    """The switch-provider sentence for a provider whose sign-in can no longer be renewed, else "".
+    ``command`` names the setting the failing run actually reads when it is not ``model.provider``
+    (``hermes model`` writes only that), e.g. ``cron.model_provider`` for an unpinned cron job."""
+    if str(provider or "").strip().lower() != QWEN_OAUTH_PROVIDER:
+        return ""
+    # A config key takes the slug, not the label: name both when the remedy is a `config set`.
+    *rest, last = (provider_label_for(slug) + (f" (`{slug}`)" if command else "") for slug in _QWEN_API_KEY_PROVIDERS)
+    return (
+        "Qwen OAuth sign-in was discontinued, so Haneka Agent can't sign you in again: switch to an "
+        f"API-key Qwen provider with `{command or oauth_relogin_command(provider)}`: {', '.join(rest)} or {last}."
+    )
 
 
 def declared_login_command(profile: Any) -> str:
@@ -515,32 +550,42 @@ def _login_owned_by_external_cli(slug: str) -> bool:
     return getattr(plugin_profile(slug), "auth_type", "") == "external_process" and plugin_auth_handler(slug) is None
 
 
-def relogin_command_hint(provider: Any) -> str:
-    """Re-sign-in command for a rejected credential on surfaces that may not know the provider:
-    the exact OAuth command for a known OAuth slug, ``hermes auth add <slug>`` for a known API-key
-    slug, and the ``<provider>`` placeholder when the slug is unknown — always carrying the
-    ``-p <profile>`` selector so a profile user never re-signs the ROOT store (#114012)."""
+def auth_add_command(slug: str, *, auth_type: Optional[str] = None) -> str:
+    """``hermes [-p <profile> ]auth add <slug>[ --type <auth_type>]`` for the active profile's store."""
     from hermes_constants import profile_cli_selector
 
+    return f"hermes {profile_cli_selector()}auth add {slug}" + (f" --type {auth_type}" if auth_type else "")
+
+
+def relogin_command_hint(provider: Any, agent: Any = None) -> str:
+    """Re-sign-in command for a rejected credential on surfaces that may not know the provider:
+    the exact OAuth command for a known OAuth slug (or when ``agent``'s live credential is a sign-in),
+    ``hermes auth add <slug>`` for a known API-key slug, and the ``<provider>`` placeholder when the
+    slug is unknown — always carrying the ``-p <profile>`` selector so a profile user never re-signs
+    the ROOT store (#114012)."""
     slug = str(provider or "").strip().lower()
     if not slug:
-        return f"hermes {profile_cli_selector()}auth add <provider>"
+        return auth_add_command("<provider>")
     from agent.error_surface import auth_kind
 
-    if _login_owned_by_external_cli(slug) or auth_kind(slug) == "oauth":
+    if _login_owned_by_external_cli(slug) or auth_kind(slug, agent) == "oauth":
         return oauth_relogin_command(slug)
-    return f"hermes {profile_cli_selector()}auth add {slug}"
+    return auth_add_command(slug)
 
 
 def nonretryable_copy(
     classified: Any, *, provider: Any, model: Any, summary: str, prefix_suggestion: Optional[str] = None,
+    agent: Any = None,
 ) -> str:
-    """Chat copy for a terminal non-retryable rejection (auth, model missing, TLS, generic 4xx)."""
+    """Chat copy for a terminal non-retryable rejection (auth, model missing, TLS, generic 4xx).
+
+    ``agent`` is the turn's agent: a sign-in it sent (a Claude Code login on Anthropic) gets the
+    re-login copy even when the provider sits on the API-keys tab (#158828)."""
     label = provider_label_for(provider)
     if getattr(classified, "is_auth", False):
         from agent.error_surface import auth_kind
 
-        template = _AUTH_COPY[auth_kind(str(provider or ""))]
+        template = _AUTH_COPY[auth_kind(str(provider or ""), agent)]
     else:
         template = _NONRETRYABLE_COPY.get(classified.reason.value, _NONRETRYABLE_DEFAULT_COPY)
     prefix_hint = (
@@ -548,9 +593,12 @@ def nonretryable_copy(
         f"'{prefix_suggestion}'?"
         if prefix_suggestion else ""
     )
+    remedy = discontinued_login_remedy(provider) if getattr(classified, "is_auth", False) else ""
+    if remedy:
+        template = _DISCONTINUED_LOGIN_COPY
     relogin = oauth_relogin_command(provider) if "{relogin}" in template else ""
     body = template.format(label=label, model=model, home=display_hermes_home(), prefix_hint=prefix_hint,
-                           relogin=relogin)
+                           relogin=relogin, remedy=remedy)
     return f"{body}\n\nProvider said: {summary}"
 
 
@@ -571,3 +619,19 @@ def short_detail(exc: Any, limit: int = 200) -> str:
 class _Defaults(dict):
     def __missing__(self, key: str) -> str:
         return ""
+
+
+# Terminal status label per non-retryable reason (default names the HTTP status).
+_NONRETRYABLE_LABELS = {
+    FailoverReason.reasoning_configuration: "Reasoning configuration rejected; configure an available reasoning effort",
+    FailoverReason.content_policy_blocked: "The provider's safety filter refused this request",
+    FailoverReason.upstream_blocked: "A firewall/CDN in front of the provider blocked this request",
+    FailoverReason.region_blocked: "The provider does not serve requests from your region",
+    FailoverReason.guardrail_blocked: "The provider's prompt-injection guardrail rejected this request",
+    FailoverReason.ssl_cert_verification: "The provider's security certificate could not be verified",
+    # Only reached after the one-shot image shrink ran (recover_after_classification sets the flag first).
+    FailoverReason.image_too_large: "Request still exceeded the provider's size limit after shrinking images",
+}
+_REASON_EXTRA_LINES = {FailoverReason.region_blocked: (  # Extra guidance without branching the ladder below.
+    "   💡 The provider doesn't serve this region for this model — the key itself was accepted.",
+    "      Switch providers (or egress from a supported region) with /model.")}

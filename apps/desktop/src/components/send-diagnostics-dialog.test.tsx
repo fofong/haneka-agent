@@ -5,7 +5,7 @@ import { $sendDiagnostics } from '@/store/send-diagnostics'
 
 import { SendDiagnosticsHost } from './send-diagnostics-dialog'
 
-describe('SendDiagnosticsHost for HaSu', () => {
+describe('SendDiagnosticsHost for Haneka', () => {
   afterEach(() => {
     cleanup()
     $sendDiagnostics.set(null)
@@ -13,14 +13,14 @@ describe('SendDiagnosticsHost for HaSu', () => {
   })
 
   it('previews the exact report fields and submits only after explicit confirmation', async () => {
-    const submitHasuReport = vi.fn().mockResolvedValue({ reportId: 'report-123' })
+    const submitHanekaReport = vi.fn().mockResolvedValue({ reportId: 'report-123' })
     const original = window.hermesDesktop
     Object.defineProperty(window, 'hermesDesktop', {
       configurable: true,
       value: {
         productVariant: 'hasu',
         getVersion: vi.fn(() => new Promise<never>(() => {})),
-        submitHasuReport
+        submitHanekaReport
       }
     })
     $sendDiagnostics.set({
@@ -36,10 +36,10 @@ describe('SendDiagnosticsHost for HaSu', () => {
       expect(screen.getByText(/conversations, logs, keys, and configuration are not collected automatically/)).toBeTruthy()
       expect(screen.getByText(/https:\/\/hongyun\.dev\/hasu\/api\/v1\/reports/)).toBeTruthy()
       expect((screen.getByLabelText('What happened? (required)') as HTMLTextAreaElement).value).toBe('The settings page failed.')
-      expect(submitHasuReport).not.toHaveBeenCalled()
+      expect(submitHanekaReport).not.toHaveBeenCalled()
 
       fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
-      await waitFor(() => expect(submitHasuReport).toHaveBeenCalledOnce())
+      await waitFor(() => expect(submitHanekaReport).toHaveBeenCalledOnce())
       expect(screen.getByText('Report ID: report-123')).toBeTruthy()
     } finally {
       Object.defineProperty(window, 'hermesDesktop', { configurable: true, value: original })

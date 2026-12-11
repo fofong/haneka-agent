@@ -32,7 +32,7 @@ _last_worker_proc: Optional[subprocess.Popen] = None  # last worker Popen (test 
 
 
 class _SearchInterrupted(Exception):
-    """Raised when tools.interrupt.is_interrupted() trips during a search wait."""
+    """Raised when tools.context.is_interrupted() trips during a search wait."""
 
 
 def _run_ddgs_search(query: str, safe_limit: int) -> list[dict[str, Any]]:
@@ -96,7 +96,7 @@ def _spawn_worker(env: dict[str, str]) -> subprocess.Popen:
 
     # pm store PATH: the worker runs under the STORE python, whose third-party
     # imports (ddgs/primp) arrive via the launcher-composed PYTHONPATH. The
-    # sanitizer strips Hasu-owned entries (cross-version protection); this
+    # sanitizer strips Haneka-owned entries (cross-version protection); this
     # worker is the SAME interpreter, so merge the ambient PYTHONPATH back in.
     _ambient_pp = os.environ.get("PYTHONPATH")
     if _ambient_pp:
@@ -144,8 +144,8 @@ def _run_ddgs_search_bounded(query: str, safe_limit: int) -> list[dict[str, Any]
     never joins a child that may be in native code holding *its* GIL — it polls a
     communicator thread and, on timeout/interrupt, kills the OS process.
     Raises ``TimeoutError``, ``_SearchInterrupted``, or ``RuntimeError``."""
-    from tools.interrupt import is_interrupted  # lazy: keep plugin import light
-    from tools.environments.local import _sanitize_subprocess_env
+    from tools.context import is_interrupted  # lazy: keep plugin import light
+    from terminal_backends.local import _sanitize_subprocess_env
     global _last_worker_proc
     request: dict[str, Any] = {"query": query, "safe_limit": safe_limit}
     env = _sanitize_subprocess_env(dict(os.environ))
@@ -199,7 +199,7 @@ class DDGSWebSearchProvider(BaseWebSearchProvider):
 
     def search(self, query: str, limit: int = 5) -> dict[str, Any]:
         """Run the search in a disposable child with a hard wall-clock timeout so a
-        hung native ``primp`` call cannot freeze the Hasu process.
+        hung native ``primp`` call cannot freeze the Haneka process.
 
         See #36776, #68096.
         """

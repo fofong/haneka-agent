@@ -18,22 +18,21 @@ logger = logging.getLogger(__name__)
 # Shell linters by extension (external toolchain). ``.tsx`` is deliberately absent:
 # it hits the "No linter" skip and LSP covers it when enabled.
 LINTERS = {
-    '.py': 'python -m py_compile {file} 2>&1',
     '.js': 'node --check {file} 2>&1',
     '.ts': 'npx tsc --noEmit {file} 2>&1',
     '.go': 'go vet {file} 2>&1',
     '.rs': 'rustfmt --check {file} 2>&1',
 }
 
-# Node linters Hasu runs on the host (local backend) under its PM-managed Node,
+# Node linters Haneka runs on the host (local backend) under its PM-managed Node,
 # never the user's: the terminal PATH puts the user's dirs first, and ``npx tsc``
 # re-execs ``env node`` through that PATH.
 _MANAGED_NODE_LINTERS = {'.js': ('node', '--check'), '.ts': ('npx', 'tsc', '--noEmit')}
 
 # Per-file shell linters that flood phantom errors on real projects (single-file
 # ``tsc`` ignores tsconfig, ``go vet`` fails outside a module, ``rustfmt --check``
-# is style-only): skipped when an LSP server claims the file. py_compile /
-# node --check are file-local and correct so always run.
+# is style-only): skipped when an LSP server claims the file. node --check is
+# file-local and correct so always runs.
 _SHELL_LINTER_LSP_REDUNDANT = frozenset({'.ts', '.go', '.rs'})
 
 # Shell linters that resolve the toolchain from the checkout they run in: ``npx tsc`` runs the
@@ -178,7 +177,7 @@ class LintMixin:
             base_cmd = _MANAGED_NODE_LINTERS[ext][0]
             result = self._run_managed_node_linter(ext, path)
             if result is None:
-                return LintResult(skipped=True, message=f"{base_cmd} not available (Hasu-managed Node not installed)")
+                return LintResult(skipped=True, message=f"{base_cmd} not available (Haneka-managed Node not installed)")
         else:
             linter_cmd = LINTERS[ext]
             base_cmd = linter_cmd.split()[0]
@@ -187,7 +186,7 @@ class LintMixin:
             # Native Windows binaries need C:/... not MSYS /c/... (→ phantom ENOENT).
             result = self._exec(linter_cmd.replace("{file}", self._escape_native_tool_arg(path)), timeout=30)
         if result.exit_code != 0 and _looks_like_linter_unusable(base_cmd, result.stdout):
-            from tools.ansi_strip import strip_ansi
+            from utils.text import strip_ansi
             cleaned = strip_ansi(result.stdout).strip()
             # Collapse to one line — the npx banner is multi-line ASCII art.
             first_line = next((ln.strip() for ln in cleaned.splitlines() if ln.strip()), cleaned[:120])
@@ -201,7 +200,7 @@ class LintMixin:
 
         from hermes_cli._subprocess_compat import windows_hide_flags
         from hermes_constants import with_hermes_node_path
-        from tools.environments.local import _IS_WINDOWS, _msys_to_windows_path, hermes_subprocess_env
+        from terminal_backends.local import _IS_WINDOWS, _msys_to_windows_path, hermes_subprocess_env
 
         tool, *args = _MANAGED_NODE_LINTERS[ext]
         executable = shutil.which(tool, path=with_hermes_node_path({"PATH": ""})["PATH"])
@@ -245,7 +244,7 @@ class LintMixin:
     def _lsp_local_only(self) -> bool:
         """True iff the backend's files are the host's (``uses_host_filesystem``). LSP servers run on
         the host and can't see files inside Docker/Modal/SSH/Daytona or a confining local sandbox."""
-        from tools.environments.base import env_uses_host_filesystem
+        from terminal_backends.environment import env_uses_host_filesystem
 
         return env_uses_host_filesystem(getattr(self, "env", None))  # tests may build via __new__
 

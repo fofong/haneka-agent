@@ -15,6 +15,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
 from tests.gateway.test_normal_runtime_boot import control
+from tests.fixtures.child_env import hermes_child_env
 
 
 @contextmanager
@@ -34,7 +35,7 @@ def daemon(tmp_path):
         'auxiliary': {'title_generation': {'enabled': False}},
     }))
     root = Path(__file__).resolve().parents[2]
-    env = {k: os.environ[k] for k in ('PATH', 'LANG', 'TZ', 'TIRITH_ENABLED') if k in os.environ}
+    env = hermes_child_env(('PATH', 'LANG', 'TZ', 'TIRITH_ENABLED'))
     env.update(HOME=str(user), USERPROFILE=str(user), HERMES_HOME=str(home),
                PYTHONPATH=str(root), PYTHONUNBUFFERED='1',
                HERMES_DASHBOARD_SESSION_TOKEN='normal-http-owner')
@@ -42,7 +43,10 @@ def daemon(tmp_path):
         process = subprocess.Popen([sys.executable, '-m', 'gateway.run'], cwd=root, env=env,
                                    stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
         try:
-            deadline = time.monotonic() + 40
+            # A hang detector, not a speed bound: READY waits on CPU-bound boot work (the plugin catalog,
+            # ~2,700 YAML files, is parsed by more than one start thread), which a saturated runner
+            # stretches past a minute. A boot that dies ends the wait at once (process.poll()).
+            deadline = time.monotonic() + 180
             descriptor = {}
             while process.poll() is None and time.monotonic() < deadline:
                 try:
@@ -54,6 +58,11 @@ def daemon(tmp_path):
                 time.sleep(.1)
             log.seek(0)
             assert descriptor.get('state') == 'ready', (descriptor, log.read())
+            # READY precedes the dashboard mount (warm_gateway_dashboard starts it then), and every
+            # dashboard request waits for that mount. Answer one under the same hang detector, so the
+            # tests' 5-10 s client timeouts measure auth, not a loaded runner importing the dashboard.
+            mounted = httpx.get(descriptor['api_origin'] + '/api/config', trust_env=False, timeout=180)
+            assert mounted.status_code == 401, mounted.text  # the mounted dashboard's auth gate, not a load failure
             yield home, descriptor
         finally:
             if process.poll() is None:
@@ -73,7 +82,7 @@ def ticket(home, descriptor, purpose='native-http', **overrides):
 
 
 def headers(token):
-    return {'X-Hasu-Gateway-Ticket': token}
+    return {'X-Haneka-Gateway-Ticket': token}
 
 
 async def reject_ws(origin, token):
@@ -103,8 +112,8 @@ def test_native_http_grants_are_single_use_and_bound_to_daemon(tmp_path):
             assert client.get('/api/config', headers={**headers(ticket(home, descriptor)),
                                                      'Origin': origin}).status_code == 401
         assert client.get('/api/config', headers=[
-            ('X-Hasu-Gateway-Ticket', ticket(home, descriptor)),
-            ('X-Hasu-Gateway-Ticket', ticket(home, descriptor)),
+            ('X-Haneka-Gateway-Ticket', ticket(home, descriptor)),
+            ('X-Haneka-Gateway-Ticket', ticket(home, descriptor)),
         ]).status_code == 401
         for purpose in ('interactive', 'exposure', 'worker-adoption'):
             assert client.get('/api/config', headers=headers(ticket(home, descriptor, purpose))).status_code == 401
@@ -150,7 +159,7 @@ def test_native_http_grants_are_single_use_and_bound_to_daemon(tmp_path):
         assert yaml.safe_load((home / 'config.yaml').read_text())['display']['skin'] == 'ares'
         query_ticket = ticket(home, descriptor)
         assert client.get('/api/config', params={'ticket': query_ticket}).status_code == 401
-        assert client.get('/api/config', headers={'Cookie': 'X-Hasu-Gateway-Ticket=' + query_ticket}).status_code == 401
+        assert client.get('/api/config', headers={'Cookie': 'X-Haneka-Gateway-Ticket=' + query_ticket}).status_code == 401
         # Expiry is TicketStore.redeem's ``expires <= monotonic()`` rule, which the native-HTTP gate
         # maps to 401 like every other redeem refusal: covered at the exact 30 s boundary with a
         # patched clock in test_runtime_bootstrap, not by a 31 s wall-clock wait in the default lane.
@@ -228,7 +237,7 @@ async def test_native_http_preserves_gated_auth_and_actual_socket_boundary(tmp_p
                          for info in entries if info.family == socket.AF_INET
                          and not ipaddress.ip_address(info.address).is_loopback}
             assert addresses, 'real non-loopback interface required for this invariant'
-            address = sorted(addresses)[0]
+            address = min(addresses)
             async with httpx.AsyncClient(base_url=f'http://{address}:{port}', trust_env=False) as remote:
                 assert (await remote.get('/api/config', headers={**headers(mint()),
                     'X-Forwarded-For': '127.0.0.1', 'Host': f'127.0.0.1:{port}'})).status_code == 401

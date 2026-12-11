@@ -1,6 +1,6 @@
 # cron
 
-## Resume policy (HASU B3b / D2b)
+## Resume policy (HANEKA B3b / D2b)
 
 `cron/resume_policy.py` classifies a dead run's failure signature into a closed kind set
 (`transient` / `auth` / `rate_limit` / `config` / `context_overflow` / `model_unavailable` /

@@ -2,14 +2,14 @@
 sidebar_position: 12
 sidebar_label: "Built-in Plugins"
 title: "Built-in Plugins"
-description: "Plugins shipped with Hasu agent that run automatically via lifecycle hooks — disk-cleanup and friends"
+description: "Plugins shipped with Haneka Agent that run automatically via lifecycle hooks — disk-cleanup and friends"
 ---
 
 # Built-in Plugins
 
-Hasu ships a small set of plugins bundled with the repository. They live under `<repo>/plugins/<name>/` and load automatically alongside user-installed plugins in `~/.hermes/plugins/`. They use the same plugin surface as third-party plugins — hooks, tools, slash commands — just maintained in-tree.
+Haneka Agent ships a small set of plugins bundled with the repository. They live under `<repo>/plugins/<name>/` and load automatically alongside user-installed plugins in `~/.hermes/plugins/`. They use the same plugin surface as third-party plugins — hooks, tools, slash commands — just maintained in-tree.
 
-See the [Plugins](./plugins.md) page for the general plugin system, and [Build a Hasu Plugin](../../developer-guide/plugins/index.md) to write your own.
+See the [Plugins](./plugins.md) page for the general plugin system, and [Build a Haneka Agent Plugin](../../developer-guide/plugins/index.md) to write your own.
 
 ## How discovery works
 
@@ -40,7 +40,7 @@ plugins:
     - disk-cleanup
 ```
 
-This is the same mechanism user-installed plugins use. Bundled plugins are never auto-enabled — not on fresh install, not for existing users upgrading to a newer Hermes. You always opt in explicitly.
+This is the same mechanism user-installed plugins use. Bundled plugins are never auto-enabled — not on fresh install, not for existing users upgrading to a newer Haneka Agent. You always opt in explicitly.
 
 To turn a bundled plugin off again:
 
@@ -57,12 +57,10 @@ The repo ships these bundled plugins under `plugins/`. All are opt-in — enable
 |---|---|---|
 | `disk-cleanup` | hooks + slash command | Auto-track ephemeral files and clean them on session end |
 | `security-guidance` | hooks | Pattern-match dangerous code on `write_file`/`patch` and append a security warning (or block) — 25 rules (Apache-2.0 fork of Anthropic's `claude-plugins-official` patterns) |
-| `teams_pipeline` | standalone | Microsoft Teams meeting pipeline — Graph-backed, transcript-first meeting summaries |
-| `google_meet` | standalone | Join Meet calls, live-caption transcription, optional realtime duplex audio |
 | `image_gen/openai` | image backend | OpenAI GPT Image 2 and 2.5 Flare/Sunburst generation and editing (API key) |
 | `image_gen/openai-codex` | image backend | OpenAI image generation via Codex OAuth |
 | `image_gen/xai` | image backend | xAI `grok-2-image` backend |
-| `hermes-achievements` | dashboard tab | Steam-style collectible badges generated from your real Hasu session history |
+| `hermes-achievements` | dashboard tab | Steam-style collectible badges generated from your real Haneka Agent session history |
 | `kanban/dashboard` | dashboard tab | Kanban board UI for the multi-agent dispatcher — tasks, comments, fan-out, board switching. See [Kanban Multi-Agent](./kanban.md). |
 
 Memory providers (`plugins/memory/*`) and context engines (`plugins/context_engine/*`) are listed separately on [Memory Providers](./memory-providers.md) — they're managed through `hermes memory` and `hermes plugins` respectively. The full per-plugin detail for the two long-running hooks-based plugins follows.
@@ -140,7 +138,7 @@ The file is still written. The model reads the warning in the next turn's tool m
 
 ### Langfuse (moved to the plugin catalog)
 
-Langfuse tracing is no longer bundled with Hermes. It ships as the official
+Langfuse tracing is no longer bundled with Haneka Agent. It ships as the official
 [`langfuse`](https://github.com/NousResearch/hermes-official-plugins/tree/main/langfuse) catalog plugin, with the same hooks, `HERMES_LANGFUSE_*`
 environment variables and capture modes:
 
@@ -153,11 +151,58 @@ enabled automatically by `hermes update` (or on the first start after updating),
 and keep tracing to the same Langfuse project. Setup, tuning and capture modes
 are documented in the [plugin's README](https://github.com/NousResearch/hermes-official-plugins/tree/main/langfuse).
 
+### Google Meet and Teams meeting pipeline (moved to the plugin catalog)
+
+The Google Meet participant and the Microsoft Teams meeting pipeline are no
+longer bundled with Haneka Agent. They ship as the official
+[`google-meet`](https://github.com/NousResearch/hermes-official-plugins/tree/main/google-meet)
+and [`teams-pipeline`](https://github.com/NousResearch/hermes-official-plugins/tree/main/teams-pipeline)
+catalog plugins. Both stay opt-in — install only the one you want:
+
+```bash
+hermes plugins install google-meet --enable      # meet_join / meet_status / meet_transcript / meet_leave / meet_say
+hermes plugins install teams-pipeline --enable   # Graph-backed Teams meeting summaries
+```
+
+Profiles that had `google_meet` or `teams_pipeline` enabled get the matching
+plugin installed and enabled automatically by `hermes update` (or on the next
+agent or gateway start). The old names keep working as aliases in
+`plugins.enabled` / `plugins.disabled`. Tool names, the `google_meet` toolset,
+the `hermes meet` and `hermes teams-pipeline` commands, the `HERMES_MEET_*` and
+`MSGRAPH_*` environment variables, `platforms.teams.extra.meeting_pipeline`
+and the stored data (`workspace/meetings/`, `teams_pipeline_store.json`) are
+unchanged.
+
+What the `google-meet` plugin sends off the machine: the bot opens the Meet
+URL in Playwright's Chromium (Google Meet sees the guest name and the bot's
+camera and microphone, which are Chromium's fake devices in transcribe mode);
+captions are scraped from the page into a local `transcript.txt` and reach
+your model provider only as `meet_transcript` tool output. Realtime mode sends
+the `meet_say` text (plus the session instructions and voice) to the OpenAI
+Realtime API and plays the returned speech into the call; meeting audio is
+never sent to OpenAI. A remote node is reached over a plain WebSocket with a
+shared token. The plugin's README has the full list with code references.
+
+Known limitation: Haneka Agent runs `on_session_end` after every agent turn, and the
+plugin's hook stops a running bot, so a meeting joined with `meet_join` is left
+when that turn ends
+([hermes-official-plugins#518](https://github.com/NousResearch/hermes-official-plugins/issues/518)).
+Remote nodes run transcribe mode only.
+
+The `hermes-agent[google-meet]` extra is gone: `hermes plugins install
+google-meet` installs Playwright and `websockets` itself, and `hermes meet
+install` still installs Chromium and the audio tools. The
+[Microsoft Graph webhook adapter](../messaging/msgraph-webhook.md) and the
+[Teams](../messaging/teams.md) chat platform stay in core; see
+[Teams meetings](../messaging/teams-meetings.md) for pipeline setup.
+
 ### NeMo Relay native integration (migration note)
 
-NeMo Relay is no longer a bundled Hasu plugin. Do not run `hermes plugins enable observability/nemo_relay`; Hasu core now owns the Relay session, turn, LLM, and tool lifecycles.
+NeMo Relay no longer uses a bundled Haneka Agent plugin. Haneka Agent supports it directly, so do not run `hermes plugins enable observability/nemo_relay`.
 
-Configure Relay middleware or exporters through a standard Relay `plugins.toml`. Hasu loads Relay's user configuration (`~/.config/nemo-relay/plugins.toml`) and then its machine-wide system configuration (`/etc/nemo-relay/plugins.toml`, or `%ProgramData%\nemo-relay\plugins.toml` on Windows). Set `HERMES_NEMO_RELAY_PLUGINS_TOML` before starting Hasu only when you want an explicit file to replace the user configuration; the system configuration still has higher precedence. The policy is process-wide for every profile hosted by that Hasu process. Run `hermes doctor` to see which files apply. See the [NeMo Relay observability configuration](https://docs.nvidia.com/nemo/relay/configure-plugins/observability/about) for ATOF, ATIF, and OpenTelemetry options.
+See the [NeMo Relay guide](../../integrations/nemo-relay.md) for setup, plugin configuration, and trace export.
+
+Configure Relay middleware or exporters through a standard Relay `plugins.toml`. Haneka Agent loads Relay's user configuration (`~/.config/nemo-relay/plugins.toml`) and then its machine-wide system configuration (`/etc/nemo-relay/plugins.toml`, or `%ProgramData%\nemo-relay\plugins.toml` on Windows). Set `HERMES_NEMO_RELAY_PLUGINS_TOML` before starting Haneka Agent only when you want an explicit file to replace the user configuration; the system configuration still has higher precedence. The policy is process-wide for every profile hosted by that Haneka Agent process. Run `hermes doctor` to see which files apply. See the [NeMo Relay observability configuration](https://docs.nvidia.com/nemo/relay/configure-plugins/observability/about) for ATOF, ATIF, and OpenTelemetry options.
 
 The old `HERMES_NEMO_RELAY_ATOF_*` and `HERMES_NEMO_RELAY_ATIF_*` settings no longer configure exporters. When `HERMES_NEMO_RELAY_PLUGINS_TOML` is unset, the gateway warns about remaining legacy variables and `hermes doctor` reports them. Independently discovered Relay user or system exporters still apply.
 
@@ -185,7 +230,7 @@ mode = "append"
 
 [components.config.atif]
 enabled = true
-agent_name = "Hasu agent"
+agent_name = "Haneka Agent"
 model_name = "unknown"
 output_directory = "/home/you/.hermes/telemetry/nemo-relay/atif"
 filename_template = "trajectory-{session_id}.json"
@@ -221,42 +266,9 @@ gateway:
 
 Both defaults preserve one session scope for the full session. Rotated spans retain the same `session_id` and add `hermes.session.segment` plus `hermes.session.segment_reason` (`compaction` or `max_turns`).
 
-### google_meet
-
-Lets the agent **join, transcribe, and participate in Google Meet calls** — take notes on a meeting, summarize the back-and-forth after, follow up on specific points, and (optionally) speak replies back into the call via TTS.
-
-**What it adds:**
-
-- A headless virtual participant that joins a Meet URL using browser automation
-- Live transcription derived from Meet's own live captions (the bot never decodes the meeting audio, so no STT billing — and captions are lossy and English-biased)
-- A `meet_join` / `meet_status` / `meet_transcript` / `meet_leave` / `meet_say` toolset the agent invokes to join calls, poll the live transcript, and act on what it heard
-- Post-meeting artifacts (transcript, status) saved under `~/.hermes/workspace/meetings/<meeting_id>/`
-
-**Setup:**
-
-```bash
-hermes plugins enable google_meet
-hermes meet setup   # preflight: playwright, chromium, auth file
-hermes meet auth    # opens a browser to sign into Google and saves session state —
-                    # needs a Google account with Meet access. Host approval may be
-                    # required if the meeting enforces "only invited participants can join".
-```
-
-Usage from chat:
-
-> "Join meet.google.com/abc-defg-hij and take notes. After the call, send me a summary with action items."
-
-The agent kicks off the meeting join, streams the transcription back into its context as the call proceeds, and produces a structured summary when the meeting ends (or when you tell it to stop).
-
-**Realtime mode (`mode='realtime'`) is speak-only on the audio side.** The bot's replies are synthesized by OpenAI Realtime and played into the call through a virtual microphone; what it *hears* is still the caption stream, not the meeting audio — nothing from the call is sent to the Realtime session. `meet_status` reports `micState` (`unmuted`, `unmuted_clicked` when the bot had to unmute itself after admission, or `unknown` when Meet's toggle was not found) so a silent bot can be diagnosed.
-
-**When to use it:** recurring standups where you want a bot to transcribe + summarize for async attendees; deposition-style interviews where you want structured notes; any case where you'd otherwise need Fireflies / Otter / Grain. When you'd rather not have an AI listening in — don't enable it.
-
-**Disabling:** `hermes plugins disable google_meet`. Any saved transcripts stay in `~/.hermes/workspace/meetings/` until you remove them.
-
 ### hermes-achievements
 
-Adds a **Steam-style achievements tab to the dashboard** — 60+ collectible, tiered badges generated from your real Hasu session history. Tool-chain feats, debugging patterns, vibe-coding streaks, skill/memory usage, model/provider variety, lifestyle quirks (weekend and night sessions). Originally authored by [@PCinkusz](https://github.com/PCinkusz) as an external plugin; brought in-tree so it stays in lockstep with Hasu feature changes.
+Adds a **Steam-style achievements tab to the dashboard** — 60+ collectible, tiered badges generated from your real Haneka Agent session history. Tool-chain feats, debugging patterns, vibe-coding streaks, skill/memory usage, model/provider variety, lifestyle quirks (weekend and night sessions). Originally authored by [@PCinkusz](https://github.com/PCinkusz) as an external plugin; brought in-tree so it stays in lockstep with Haneka Agent feature changes.
 
 **How it works:**
 
@@ -273,7 +285,7 @@ Adds a **Steam-style achievements tab to the dashboard** — 60+ collectible, ti
 |---|---|
 | Unlocked | At least one tier achieved |
 | Discovered | Known achievement, progress visible, not yet earned |
-| Secret | Hidden until Hasu detects the first related signal in your history |
+| Secret | Hidden until Haneka Agent detects the first related signal in your history |
 
 **API** — routes mount under `/api/plugins/hermes-achievements/`:
 
@@ -290,7 +302,7 @@ Adds a **Steam-style achievements tab to the dashboard** — 60+ collectible, ti
 
 | File | Contents |
 |---|---|
-| `state.json` | Unlock history: which badges you've earned and when. Stable across Hasu updates. |
+| `state.json` | Unlock history: which badges you've earned and when. Stable across Haneka Agent updates. |
 | `scan_snapshot.json` | Last completed scan payload (served immediately on dashboard load) |
 | `scan_checkpoint.json` | Per-session stats cache keyed by fingerprint (makes warm rescans fast) |
 
@@ -307,7 +319,7 @@ Adds a **Steam-style achievements tab to the dashboard** — 60+ collectible, ti
 
 ## Adding a bundled plugin
 
-Bundled plugins are written exactly like any other Hasu plugin — see [Build a Hasu Plugin](../../developer-guide/plugins/index.md). The only differences are:
+Bundled plugins are written exactly like any other Haneka Agent plugin — see [Build a Haneka Agent Plugin](../../developer-guide/plugins/index.md). The only differences are:
 
 - Directory lives at `<repo>/plugins/<name>/` instead of `~/.hermes/plugins/<name>/`
 - Manifest source is reported as `bundled` in `hermes plugins list`

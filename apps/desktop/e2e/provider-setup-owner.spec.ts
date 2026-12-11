@@ -186,7 +186,7 @@ async function startRemote(python: string, env: Record<string, string>, logPath:
           }
 
           return fetch(`${url}/api/status`, {
-            headers: { 'X-Hasu-Session-Token': REMOTE_TOKEN },
+            headers: { 'X-Haneka-Session-Token': REMOTE_TOKEN },
             signal: AbortSignal.timeout(2_000)
           })
             .then(response => response.status)
@@ -243,9 +243,9 @@ async function selectGateway(page: Page, id: string, label: string, profile: str
   const group = gatewayGroup(page, id)
   await expect(group).toBeVisible({ timeout: 60_000 })
   await group.getByRole('button', { name: `${profile} · ${label}`, exact: true }).click()
-  await expect(page.getByRole('button', { name: /^Registered gateways: / })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: `Machines: ${label}`, exact: true })).toHaveAttribute(
     'aria-label',
-    `Registered gateways: ${label}`,
+    `Machines: ${label}`,
     { timeout: 90_000 }
   )
   await expect(group).toHaveAttribute('data-active', 'true')

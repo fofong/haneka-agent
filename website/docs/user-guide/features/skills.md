@@ -10,20 +10,20 @@ Skills are on-demand knowledge documents the agent can load when needed. They fo
 
 All skills live in **`~/.hermes/skills/`** — the primary directory and source of truth. On fresh install, bundled skills are copied from the repo. Hub-installed and agent-created skills also go here. The agent can modify or delete any skill.
 
-You can also point Hasu at **external skill directories** — additional folders scanned alongside the local one. See [External Skill Directories](#external-skill-directories) below.
+You can also point Haneka Agent at **external skill directories** — additional folders scanned alongside the local one. See [External Skill Directories](#external-skill-directories) below.
 
 See also:
 
 - [Bundled Skills Catalog](../../reference/skills-catalog.md)
 - [Official Optional Skills Catalog](../../reference/optional-skills-catalog.md)
 
-## Install from the website
+## Desktop install links {#install-from-the-website}
 
-Each installable card on the public [Skills Hub](/skills) has an **Install in Hasu**
-button. It opens Hasu Desktop with a URL-encoded, source-qualified skill target:
-`official/...` for optional skills, `clawhub/...` for ClawHub, and an explicit
-repository path for bundled skills rather than an ambiguous bare name. The card's
-CLI command uses the same target:
+Skill cards on the [Hermes Marketplace](https://hermes-agent.nousresearch.com/marketplace) have an **Install in Hermes**
+button that opens one of these links. Haneka Agent Desktop accepts install links with a URL-encoded, source-qualified skill
+target: `official/...` for optional skills, `clawhub/...` for ClawHub, and an
+explicit repository path for bundled skills rather than an ambiguous bare name.
+Use the same target with `hermes skills install <identifier>`:
 
 ```text
 hermes://skill/install?identifier=official%2Fsecurity%2F1password
@@ -38,7 +38,8 @@ confirmation is open, reopen the link for the new destination; a link cannot byp
 scanning or pick a different profile. Open conversations are told about the new skill on their next message.
 
 The `skill/install` route needs an updated Desktop build. If the app is missing or
-does not recognize the link, expand the card and copy its CLI install command.
+does not recognize the link, run `hermes skills install <identifier>` with the
+same source-qualified target.
 
 ## Starting with a blank slate
 
@@ -67,7 +68,7 @@ hermes skills opt-in --sync      # undo: remove the marker and re-seed now
 All of these paths write a `.no-bundled-skills` marker into the profile directory. While the marker is present, the installer, `hermes update`, and any skill sync all skip bundled-skill seeding for that profile. Delete the marker (or run `hermes skills opt-in`) to re-enable.
 
 :::note Safe by default
-`hermes skills opt-out` only stops *future* seeding — it never deletes anything already on disk. The optional `--remove` flag deletes bundled skills **only** when they are unmodified (byte-identical to the version Hasu installed). Skills you have edited, skills installed from the hub, and skills you wrote yourself are always kept.
+`hermes skills opt-out` only stops *future* seeding — it never deletes anything already on disk. The optional `--remove` flag deletes bundled skills **only** when they are unmodified (byte-identical to the version Haneka Agent installed). Skills you have edited, skills installed from the hub, and skills you wrote yourself are always kept.
 :::
 
 ## Using Skills
@@ -105,7 +106,7 @@ that happen to start with `/` (like file paths) are never swallowed:
 For combinations you use repeatedly, prefer a [skill bundle](#skill-bundles) —
 same effect under one short command.
 
-(Plan mode works the same way but is a built-in command now: `/plan [request]` tells Hasu to inspect context if needed, write a markdown implementation plan instead of executing the task, and save the result under `.hermes/plans/` relative to the active workspace/backend working directory.)
+(Plan mode works the same way but is a built-in command now: `/plan [request]` tells Haneka Agent to inspect context if needed, write a markdown implementation plan instead of executing the task, and save the result under `.hermes/plans/` relative to the active workspace/backend working directory.)
 
 You can also interact with skills through natural conversation:
 
@@ -188,7 +189,7 @@ fixed so the provider's prompt cache keeps working. When a skill is installed, c
 while a conversation is open (from the Skills Hub, `hermes skills install` in another
 terminal, a plugin, the curator, or the agent itself), your next message to the agent carries a short
 note naming the new skills with their descriptions and the removed ones. The note is sent once per change;
-the system prompt itself picks up the change at the next compaction. `/reload-skills` is not needed
+the system prompt itself picks up the change at the next compaction. `/reload skills` is not needed
 for this, it still refreshes the `/skill-name` slash commands.
 
 ## SKILL.md Format
@@ -310,7 +311,7 @@ required_environment_variables:
     required_for: full functionality
 ```
 
-When a missing value is encountered, Hasu asks for it securely only when the skill is actually loaded in the local CLI. You can skip setup and keep using the skill. Messaging surfaces never ask for secrets in chat — they tell you to use `hermes setup` or `~/.hermes/.env` locally instead.
+When a missing value is encountered, Haneka Agent asks for it securely only when the skill is actually loaded in the local CLI. You can skip setup and keep using the skill. Messaging surfaces never ask for secrets in chat — they tell you to use `hermes setup` or `~/.hermes/.env` locally instead.
 
 Once set, declared env vars are **automatically passed through** to `execute_code` and `terminal` sandboxes — the skill's scripts can use `$TENOR_API_KEY` directly. For non-skill env vars, use the `terminal.env_passthrough` config option. See [Environment Variable Passthrough](../security.md#environment-variable-passthrough) for details.
 
@@ -359,7 +360,7 @@ See [Skill Settings](../configuration.md#skill-settings) and [Creating Skills �
 
 Third-party URL and GitHub installs include `SKILL.md` plus the exact local
 files it references under `references/`, `templates/`, `scripts/`, `assets/`,
-and `examples/`. Unreferenced repository files are not copied. Hasu scans the
+and `examples/`. Unreferenced repository files are not copied. Haneka Agent scans the
 complete quarantined bundle and records the source URL, exact content hash,
 scanner version, findings, timestamp, and fresh-or-cached status in
 `skills/.hub/lock.json`.
@@ -367,7 +368,7 @@ scanner version, findings, timestamp, and fresh-or-cached status in
 ### Advisory SkillEvaluator scan
 
 In addition to the built-in security scanner (which enforces the install
-policy above), Hasu can run [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator)
+policy above), Haneka Agent can run [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator)
 Tier 1 checks on every hub install as a second opinion. Tier 1 is
 deterministic and keyless — PII detection (leaked emails, personal paths,
 connection strings), unicode-smuggling detection, script lint, license
@@ -405,7 +406,7 @@ its response (`tier1` field) alongside the built-in scanner's verdict.
 
 ## External Skill Directories
 
-If you maintain skills outside of Hasu — for example, a shared `~/.agents/skills/` directory used by multiple AI tools — you can tell Hasu to scan those directories too.
+If you maintain skills outside of Haneka Agent — for example, a shared `~/.agents/skills/` directory used by multiple AI tools — you can tell Haneka Agent to scan those directories too.
 
 Add `external_dirs` under the `skills` section in `~/.hermes/config.yaml`:
 
@@ -422,10 +423,10 @@ Paths support `~` expansion and `${VAR}` environment variable substitution.
 ### How it works
 
 - **Create locally, update in place**: New agent-created skills are written to `~/.hermes/skills/` (or `skills.create_dir` when configured — see below). Existing skills are modified where they are found, including skills under `external_dirs`, when the agent uses `skill_manage` actions such as `patch` (targeted or full rewrite), `write_file`, `remove_file`, or `delete`.
-- **External dirs are not a write-protection boundary**: If an external skill directory is writable by the Hasu process, agent-managed skill updates can change files in that directory. Use filesystem permissions or a separate profile/toolset setup if shared external skills must stay read-only.
+- **External dirs are not a write-protection boundary**: If an external skill directory is writable by the Haneka Agent process, agent-managed skill updates can change files in that directory. Use filesystem permissions or a separate profile/toolset setup if shared external skills must stay read-only.
 - **Precedence**: If the same skill name exists in more than one directory, the higher-precedence directory wins everywhere — skill index, `skills_list`, `hermes skills list`, `skill_view`, slash commands, `-s` preload and cron: `project → local (~/.hermes/skills/) → skills.create_dir → external_dirs`. The hidden copy is logged as shadowed. See [Duplicate skill names](#duplicate-skill-names).
 - **Full integration**: External skills appear in the system prompt index, `skills_list`, `skill_view`, and as `/skill-name` slash commands — no different from local skills.
-- **Non-existent paths are silently skipped**: If a configured directory doesn't exist, Hasu ignores it without errors. Useful for optional shared directories that may not be present on every machine.
+- **Non-existent paths are silently skipped**: If a configured directory doesn't exist, Haneka Agent ignores it without errors. Useful for optional shared directories that may not be present on every machine.
 
 ### Example
 
@@ -461,12 +462,12 @@ What this changes:
 - **The directory is fully integrated.** Skills under `create_dir` are scanned alongside the local dir: they appear in the skill index, `skills_list`, `skill_view`, slash commands, and can be patched or deleted like any local skill.
 - **Everything else stays local.** Existing skills are still modified in place wherever they live; bundled skill sync, the hub, and the curator keep operating on the profile-local dir.
 
-Paths support `~` expansion and `${VAR}` substitution; relative paths resolve against your Hasu home. Setting `create_dir` to the local skills dir is the same as leaving it unset.
+Paths support `~` expansion and `${VAR}` substitution; relative paths resolve against your Haneka Agent home. Setting `create_dir` to the local skills dir is the same as leaving it unset.
 
 
 ## Project-Local Skills
 
-Repos can carry their own skills, active only for sessions started inside that project — the same pattern other agent harnesses use for repo-local configuration. When you launch Hasu inside a git checkout, it looks for skills in:
+Repos can carry their own skills, active only for sessions started inside that project — the same pattern other agent harnesses use for repo-local configuration. When you launch Haneka Agent inside a git checkout, it looks for skills in:
 
 ```text
 <project-root>/.hermes/skills/    # Hermes-native location
@@ -477,7 +478,7 @@ The project root is the nearest ancestor directory containing `.git` (worktrees 
 
 ### Trusting a project
 
-Skills are procedure documents the agent follows, so Hasu does **not** auto-load them from arbitrary cloned repos. The first time you run Hasu in a repo with project skills, the banner shows a notice:
+Skills are procedure documents the agent follows, so Haneka Agent does **not** auto-load them from arbitrary cloned repos. The first time you run Haneka Agent in a repo with project skills, the banner shows a notice:
 
 ```text
 ◆ 3 project skill(s) found in /home/you/myproject but not loaded — run `hermes skills trust` to enable them.
@@ -714,7 +715,7 @@ all refuse to change it, in every kind of session; your own edits still work. Se
 
 Browse, search, install, and manage skills from online registries, `skills.sh`, direct well-known skill endpoints, and official optional skills.
 
-Unfiltered searches (CLI, TUI, and the dashboard) are answered from a cached centralized index that covers the external registries. That index is rebuilt periodically, so when it has no match for your query Hasu also asks `skills.sh`, ClawHub, LobeHub and well-known endpoints directly — a skill published minutes ago still shows up. That extra pass gets at most 8 seconds of the search budget, so a slow registry cannot turn a miss into a long wait. Custom GitHub taps are not part of that fallback (search them with `--source github`, or via the index once it catches up), and provider filters such as `--source nvidia` do not trigger it (those registries carry no provider data).
+Unfiltered searches (CLI, TUI, and the dashboard) are answered from a cached centralized index that covers the external registries. That index is rebuilt periodically, so when it has no match for your query Haneka Agent also asks `skills.sh`, ClawHub, LobeHub and well-known endpoints directly — a skill published minutes ago still shows up. That extra pass gets at most 8 seconds of the search budget, so a slow registry cannot turn a miss into a long wait. Custom GitHub taps are not part of that fallback (search them with `--source github`, or via the index once it catches up), and provider filters such as `--source nvidia` do not trigger it (those registries carry no provider data).
 
 ### Common commands
 
@@ -747,8 +748,8 @@ hermes skills tap add myorg/skills-repo           # Add a custom GitHub source
 
 | Source | Example | Notes |
 |--------|---------|-------|
-| `official` | `official/security/1password` | Optional skills shipped with Hermes. |
-| `skills-sh` | `skills-sh/vercel-labs/agent-skills/vercel-react-best-practices` | Searchable via `hermes skills search <query> --source skills-sh`. Hasu resolves alias-style skills when the skills.sh slug differs from the repo folder. |
+| `official` | `official/security/1password` | Optional skills shipped with Haneka Agent. |
+| `skills-sh` | `skills-sh/vercel-labs/agent-skills/vercel-react-best-practices` | Searchable via `hermes skills search <query> --source skills-sh`. Haneka Agent resolves alias-style skills when the skills.sh slug differs from the repo folder. |
 | `well-known` | `well-known:https://mintlify.com/docs/.well-known/skills/mintlify` | Skills served directly from `/.well-known/skills/index.json` on a website. Search using the site or docs URL. |
 | `url` | `https://sharethis.chat/SKILL.md` | Direct HTTP(S) URL to `SKILL.md` plus explicitly referenced support files. Name resolution: frontmatter → URL slug → interactive prompt → `--name` flag. |
 | `github` | `openai/skills/k8s` | Direct GitHub repo/path installs and custom taps. |
@@ -756,11 +757,11 @@ hermes skills tap add myorg/skills-repo           # Add a custom GitHub source
 
 ### Integrated hubs and registries
 
-Hasu currently integrates with these skills ecosystems and discovery sources:
+Haneka Agent currently integrates with these skills ecosystems and discovery sources:
 
 #### 1. Official optional skills (`official`)
 
-These are maintained in the Hasu repository itself and install with built-in trust.
+These are maintained in the Haneka Agent repository itself and install with built-in trust.
 
 - Catalog: [Official Optional Skills Catalog](../../reference/optional-skills-catalog)
 - Source in repo: `optional-skills/`
@@ -773,7 +774,7 @@ hermes skills install official/security/1password
 
 #### 2. skills.sh (`skills-sh`)
 
-This is Vercel's public skills directory. Hasu can search it directly, inspect skill detail pages, resolve alias-style slugs, and install from the underlying source repo.
+This is Vercel's public skills directory. Haneka Agent can search it directly, inspect skill detail pages, resolve alias-style slugs, and install from the underlying source repo.
 
 - Directory: [skills.sh](https://skills.sh/)
 - CLI/tooling repo: [vercel-labs/skills](https://github.com/vercel-labs/skills)
@@ -802,7 +803,7 @@ hermes skills install well-known:https://mintlify.com/docs/.well-known/skills/mi
 
 #### 4. Direct GitHub skills (`github`)
 
-Hasu can install directly from GitHub repositories and GitHub-based taps. This is useful when you already know the repo/path or want to add your own custom source repo.
+Haneka Agent can install directly from GitHub repositories and GitHub-based taps. This is useful when you already know the repo/path or want to add your own custom source repo.
 
 Default taps (browsable without any setup):
 - [openai/skills](https://github.com/openai/skills)
@@ -825,7 +826,7 @@ hermes skills tap add myorg/skills-repo
 [skills.sh schema](https://skills.sh/schemas/skills.sh.schema.json). Its
 `groupings` (each with a `title` and a list of skill names) are read at index
 time and become the category labels shown in the
-[Skills Hub](https://hermes-agent.nousresearch.com/docs) page — instead of a
+[Hermes Marketplace](https://hermes-agent.nousresearch.com/marketplace) — instead of a
 tag-derived guess. This is generic: any tap that ships the file gets real
 categorization, no Hermes-side changes required.
 
@@ -844,24 +845,24 @@ categorization, no Hermes-side changes required.
 A third-party skills marketplace integrated as a community source.
 
 - Site: [clawhub.ai](https://clawhub.ai/)
-- Hasu source id: `clawhub`
+- Haneka Agent source id: `clawhub`
 
 #### 6. LobeHub (`lobehub`)
 
-Hasu can search and convert agent entries from LobeHub's public catalog into installable Hasu skills.
+Haneka Agent can search and convert agent entries from LobeHub's public catalog into installable Haneka Agent skills.
 
 - Site: [LobeHub](https://lobehub.com/)
 - Public agents index: [chat-agents.lobehub.com](https://chat-agents.lobehub.com/)
 - Backing repo: [lobehub/lobe-chat-agents](https://github.com/lobehub/lobe-chat-agents)
-- Hasu source id: `lobehub`
+- Haneka Agent source id: `lobehub`
 
 #### 7. browse.sh (`browse-sh`)
 
-Hasu integrates with [browse.sh](https://browse.sh), Browserbase's catalog of 200+ site-specific browser-automation SKILL.md files (Airbnb, Amazon, arXiv, 12306.cn, Etsy, Xero, and many more). Each skill describes how to drive one website end-to-end and is suitable for use with Hasu' browser tools and any browser-automation skills you already have installed.
+Haneka Agent integrates with [browse.sh](https://browse.sh), Browserbase's catalog of 200+ site-specific browser-automation SKILL.md files (Airbnb, Amazon, arXiv, 12306.cn, Etsy, Xero, and many more). Each skill describes how to drive one website end-to-end and is suitable for use with Haneka Agent' browser tools and any browser-automation skills you already have installed.
 
 - Site: [browse.sh](https://browse.sh/)
 - Catalog API: `https://browse.sh/api/skills`
-- Hasu source id: `browse-sh`
+- Haneka Agent source id: `browse-sh`
 - Trust level: `community`
 
 ```bash
@@ -874,11 +875,11 @@ Identifiers use the form `browse-sh/<hostname>/<task-id>` and match the slug exp
 
 #### 8. Direct URL (`url`)
 
-Install `SKILL.md` directly from any HTTP(S) URL — useful when an author hosts a skill on their own site (no hub listing, no GitHub path to type). Hasu also fetches explicitly referenced files under `references/`, `templates/`, `scripts/`, `assets/`, and `examples/`, then scans and installs the complete bundle.
+Install `SKILL.md` directly from any HTTP(S) URL — useful when an author hosts a skill on their own site (no hub listing, no GitHub path to type). Haneka Agent also fetches explicitly referenced files under `references/`, `templates/`, `scripts/`, `assets/`, and `examples/`, then scans and installs the complete bundle.
 
-- Hasu source id: `url`
+- Haneka Agent source id: `url`
 - Identifier: the URL itself (no prefix needed)
-- Scope: `SKILL.md` plus exact referenced support files in the allowlisted directories. Hasu does not enumerate or copy unrelated files from the host.
+- Scope: `SKILL.md` plus exact referenced support files in the allowlisted directories. Haneka Agent does not enumerate or copy unrelated files from the host.
 
 ```bash
 hermes skills install https://sharethis.chat/SKILL.md
@@ -928,7 +929,7 @@ Important behavior:
 
 | Level | Source | Policy |
 |-------|--------|--------|
-| `builtin` | Ships with Hasu | Always trusted |
+| `builtin` | Ships with Haneka Agent | Always trusted |
 | `official` | `optional-skills/` in the repo | Built-in trust, no third-party warning |
 | `trusted` | Trusted registries/repos such as `openai/skills`, `anthropics/skills`, `huggingface/skills`, `NVIDIA/skills`, `wandb/skills`, `qdrant/skills`, `pinecone-io/skills`, `makenotion/skills`, `Airtable/skills`, `Shopify/Shopify-AI-Toolkit` | More permissive policy than community sources |
 | `community` | Everything else (`skills.sh`, well-known endpoints, custom GitHub repos, most marketplaces) | Non-dangerous findings can be overridden with `--force`; `dangerous` verdicts stay blocked |
@@ -958,7 +959,7 @@ Skills hub operations use the GitHub API, which has a rate limit of 60 requests/
 
 ### Publishing a custom skill tap
 
-If you want to share a curated set of skills — for your team, your org, or publicly — you can publish them as a **tap**: a GitHub repository other Hasu users add with `hermes skills tap add <owner/repo>`. No server, no registry sign-up, no release pipeline. Just a directory of `SKILL.md` files.
+If you want to share a curated set of skills — for your team, your org, or publicly — you can publish them as a **tap**: a GitHub repository other Haneka Agent users add with `hermes skills tap add <owner/repo>`. No server, no registry sign-up, no release pipeline. Just a directory of `SKILL.md` files.
 
 #### Repo layout
 
@@ -986,7 +987,7 @@ Rules:
 - Subdirectories like `references/`, `templates/`, `scripts/`, `assets/` are downloaded alongside `SKILL.md` at install time.
 - Skills whose directory name starts with `.` or `_` are ignored.
 
-Hasu discovers skills by listing every subdirectory of the tap path and probing each for `SKILL.md`.
+Haneka Agent discovers skills by listing every subdirectory of the tap path and probing each for `SKILL.md`.
 
 #### Minimal tap example
 
@@ -1015,7 +1016,7 @@ metadata:
 Step 1: ...
 ```
 
-After pushing that to GitHub, any Hasu user can subscribe and install:
+After pushing that to GitHub, any Haneka Agent user can subscribe and install:
 
 ```bash
 hermes skills tap add my-org/hermes-skills
@@ -1049,7 +1050,7 @@ Useful when you want to share one skill without asking the user to subscribe to 
 
 #### Trust levels for taps
 
-New taps are assigned `community` trust by default. Skills installed from them run through the standard security scan and show the third-party warning panel on first install. If your org or a widely-trusted source should get higher trust, add its repo to `TRUSTED_REPOS` in `tools/skills_guard.py` (requires a Hasu core PR).
+New taps are assigned `community` trust by default. Skills installed from them run through the standard security scan and show the third-party warning panel on first install. If your org or a widely-trusted source should get higher trust, add its repo to `TRUSTED_REPOS` in `tools/skills_guard.py` (requires a Haneka Agent core PR).
 
 #### Tap management
 
@@ -1071,9 +1072,9 @@ Taps are stored in `~/.hermes/skills/.hub/taps.json` (created on demand).
 
 ## Bundled skill updates (`hermes skills reset`)
 
-Hasu ships with a set of bundled skills in `skills/` inside the repo. On install and on every `hermes update`, a sync pass copies those into `~/.hermes/skills/` and records a manifest at `~/.hermes/skills/.bundled_manifest` mapping each skill name to the content hash at the time it was synced (the **origin hash**).
+Haneka Agent ships with a set of bundled skills in `skills/` inside the repo. On install and on every `hermes update`, a sync pass copies those into `~/.hermes/skills/` and records a manifest at `~/.hermes/skills/.bundled_manifest` mapping each skill name to the content hash at the time it was synced (the **origin hash**).
 
-On each sync, Hasu recomputes the hash of your local copy and compares it to the origin hash:
+On each sync, Haneka Agent recomputes the hash of your local copy and compares it to the origin hash:
 
 - **Unchanged** → safe to pull upstream changes, copy the new bundled version in, record the new origin hash.
 - **Changed** → treated as **user-modified** and skipped forever, so your edits never get stomped.

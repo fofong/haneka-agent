@@ -1,7 +1,7 @@
 """Environment and shell line for the detached ``/restart`` helper (#152714).
 
 The helper runs ``<python> -m hermes_cli.main gateway restart`` after the gateway exits, so it
-must import the same Hasu the gateway runs, and its failure must leave a trace somewhere.
+must import the same Haneka the gateway runs, and its failure must leave a trace somewhere.
 """
 
 import os
@@ -24,7 +24,7 @@ def _running_checkout_root() -> Optional[str]:
 def keep_running_checkout_importable(watcher_env: dict) -> dict:
     """Put the running checkout back on the watcher's PYTHONPATH.
 
-    The child-env builders strip Hasu-owned PYTHONPATH entries so ordinary children never
+    The child-env builders strip Haneka-owned PYTHONPATH entries so ordinary children never
     inherit the gateway's checkout. The restart helper is the one child that must re-run THIS
     install: a gateway started through PYTHONPATH (``scripts/hermes-python``) otherwise respawns
     a helper that dies on ``No module named 'hermes_cli'``."""

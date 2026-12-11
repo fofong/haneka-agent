@@ -25,7 +25,7 @@ describe('sidecarErrorMessage', () => {
       'WebSocket connection failed',
       'WebSocket closed',
       'gateway not connected',
-      'Session token not available — page must be served by the Hasu dashboard server'
+      'Session token not available — page must be served by the Haneka dashboard server'
     ]) {
       expect(sidecarErrorMessage(raw)).toBe(SIDECAR_DISCONNECTED_MESSAGE)
     }

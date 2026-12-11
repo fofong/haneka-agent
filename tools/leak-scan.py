@@ -314,7 +314,7 @@ def main() -> int:
         print(f"{name:<22} {counts['hasu_new']:>9} {counts['upstream_preexisting']:>9}")
     print()
     if hasu_new:
-        print("HASU-NEW HITS (release gate):")
+        print("HANEKA-NEW HITS (release gate):")
         for h in hasu_new:
             print(f"  {h['file']}:{h['line']}  [{h['pattern']}]  {h['match']}")
     if pre:

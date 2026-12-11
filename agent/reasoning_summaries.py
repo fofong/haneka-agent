@@ -5,14 +5,14 @@ Reasoning-summary models (OpenAI gpt-5.x and Responses-API relays onto the chat 
 The chat wire lacks the Responses API's ``summary_index`` delimiter (verified live on Nous
 Portal ``openai/gpt-5.6-sol``), so plain concatenation glues ``**One****Two**`` into one
 half-bold paragraph. The boundary is re-derived from a delta opening a bold heading, matching
-the blank-line join Hasu' own Responses adapter does.
+the blank-line join Haneka' own Responses adapter does.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from agent.message_content import flatten_message_text
+from session_rules.turns import flatten_message_text
 
 __all__ = ["append_streamed_reasoning_detail", "redact_reasoning_fields", "separate_glued_reasoning_blocks"]
 

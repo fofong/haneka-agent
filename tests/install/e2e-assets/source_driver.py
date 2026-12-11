@@ -41,8 +41,8 @@ def verify_products(root: Path, desktop: str, node: Path | None = None) -> None:
         if not outputs or not any((out / "index.html").is_file() for out in outputs):
             raise RuntimeError("desktop packaged renderer is missing or incomplete")
         executables = [path for path in _live_app_dirs(app, (
-            "release/*/Hermes.exe", "release/*/Hasu", "release/*/hermes",
-            "release/mac*/Hermes.app/Contents/MacOS/Hasu",
+            "release/*/Hermes.exe", "release/*/Haneka", "release/*/hermes",
+            "release/mac*/Hermes.app/Contents/MacOS/Haneka",
         )) if path.is_file() and path.stat().st_size]
         if not executables:
             raise RuntimeError("desktop executable is missing or empty")

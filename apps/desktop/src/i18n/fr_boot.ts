@@ -13,6 +13,14 @@ export const frBoot = {
       startingDesktopConnection: 'Démarrage de la connexion desktop',
       startingHermesDesktop: 'Démarrage de Haneka Agent Desktop…'
     },
+    // Les textes de démarrage de la Webapp : un onglet de navigateur ne nomme pas l’app de bureau (lib/boot-copy).
+    webapp: {
+      ready: 'Haneka Agent est prêt',
+      steps: {
+        startingConnection: 'Démarrage de la connexion',
+        startingHermes: 'Démarrage de Haneka Agent…'
+      }
+    },
     errors: {
       backgroundExited: "Le processus en arrière-plan de Haneka Agent s'est arrêté.",
       backgroundExitedDuringStartup: "Le processus en arrière-plan de Haneka Agent s'est arrêté pendant le démarrage.",

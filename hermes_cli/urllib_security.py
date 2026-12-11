@@ -35,6 +35,14 @@ def _strip_headers(request, keep: frozenset[str]) -> None:
             request.remove_header(name)
 
 
+class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect: urllib would repeat the request's headers, ``Authorization``
+    included, to wherever the reply points. The 3xx reply surfaces as an ``HTTPError``."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class SafeCredentialRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Preserve request headers only while redirects stay on one origin."""
 
@@ -79,7 +87,7 @@ class _CrossOriginRequestSanitizer(urllib.request.BaseHandler):
 
 
 def _resolved_https_context() -> ssl.SSLContext | None:
-    """TLS context for Hasu-owned urllib openers.
+    """TLS context for Haneka-owned urllib openers.
 
     None means "use urllib's default", which — with the OS trust store
     installed process-wide — already verifies against the platform's
@@ -96,7 +104,7 @@ def _secure_opener_from_installed_policy(original_url: str, *, ssl_context=None)
 
     When ``ssl_context`` is provided, the cloned HTTPS handler is replaced with
     one bound to that context so per-provider TLS settings (``ssl_ca_cert`` /
-    ``ssl_verify``) apply to this request. When it is None, Hasu-owned
+    ``ssl_verify``) apply to this request. When it is None, Haneka-owned
     openers verify against the OS trust store; an application-installed
     opener's TLS policy is preserved unchanged.
     """

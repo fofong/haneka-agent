@@ -1,8 +1,8 @@
 """Tests for cua-driver subprocess teardown on interpreter exit.
 
 ``CuaDriverBackend`` spawns a long-lived ``cua-driver`` child process and
-caches it for the life of the Hasu process. Nothing ever tore it down, so
-the driver outlived the session that started it (#28152 item 3 — "Hasu does
+caches it for the life of the Haneka process. Nothing ever tore it down, so
+the driver outlived the session that started it (#28152 item 3 — "Haneka does
 not keep the driver alive after tool completion"). #69903 fixed the *overlay*
 redraw loop that made the lingering process burn CPU, but not the lingering
 process itself.
@@ -26,11 +26,10 @@ class TestAtexitTeardown:
 
 
     def test_shutdown_stops_every_session_backend(self):
-        """Session-scoped caches are all drained, not only the legacy slot."""
+        """Every session-scoped cached backend is stopped and the cache drained."""
         first = MagicMock()
         second = MagicMock()
-        with patch.object(cu_tool, "_backend", None), \
-             patch.object(cu_tool, "_backends", {"one": first, "two": second}), \
+        with patch.object(cu_tool, "_backends", {"one": first, "two": second}), \
              patch.object(cu_tool, "_backend_call_locks", {}):
             cu_tool._shutdown_backend_atexit()
             first.stop.assert_called_once()
@@ -46,7 +45,8 @@ class TestAtexitTeardown:
         """
         atexit.unregister(cu_tool._shutdown_backend_atexit)
         try:
-            with patch.object(cu_tool, "_backend", MagicMock()) as fake:
+            fake = MagicMock()
+            with patch.object(cu_tool, "_backends", {"": fake}), patch.object(cu_tool, "_backend_call_locks", {}):
                 # Re-register and fire the full atexit chain the way the
                 # interpreter would, then confirm our hook ran.
                 atexit.register(cu_tool._shutdown_backend_atexit)

@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """Locale glue checker (batch D, 2026-11-17).
 
-The Hasu display rebrand substituted the brand token directly into localized
+The Haneka display rebrand substituted the brand token directly into localized
 strings. In agglutinative languages (hu, tr, fi, uk, ...) the translator had
 glued a case suffix onto the brand with a lowercase boundary — e.g. Hungarian
 `Hasunek` / `Hasuszel` / `Hasuben` / `Hasube` — which is broken: the brand
 token must stay intact and the suffix attaches with correct vowel harmony
 (`Hasunak` / `Hasuval` / `Hasuban` / `Hasuba`).
 
-This script enumerates every occurrence of `Hasu` immediately followed by a
+This script enumerates every occurrence of `Haneka` immediately followed by a
 lowercase ASCII letter across `locales/*.yaml` and prints a file:line list.
 
 Known-good patterns (not flagged):
   * `Hasut` — Hungarian accusative, reviewed and legal.
-  * `Hasu-t` / hyphenated forms — the hyphen keeps the brand intact.
+  * `Haneka-t` / hyphenated forms — the hyphen keeps the brand intact.
 
 Exit codes:
   0  no suspected glue instances
@@ -30,12 +30,12 @@ import re
 import sys
 from pathlib import Path
 
-# `Hasu` followed by a lowercase ASCII letter = suspected glued suffix.
-GLUE_RE = re.compile(r"Hasu[a-z]+")
+# `Haneka` followed by a lowercase ASCII letter = suspected glued suffix.
+GLUE_RE = re.compile(r"Haneka[a-z]+")
 
 # Reviewed, legal forms: `Hasut` (accusative) plus the corrected Hungarian
 # case forms shipped in batch D. Extend only after a native-speaker review.
-LEGAL = re.compile(r"^Hasut$|^Hasu(nak|val|ban|ba)$")
+LEGAL = re.compile(r"^Hasut$|^Haneka(nak|val|ban|ba)$")
 
 # Languages whose grammar actively glues case suffixes onto nouns — hits in
 # these files are highlighted as priority review targets.
@@ -83,7 +83,7 @@ def main(argv: list[str]) -> int:
                 )
 
     if not findings:
-        print(f"OK: no 'Hasu'+lowercase glue found under {locales_dir}")
+        print(f"OK: no 'Haneka'+lowercase glue found under {locales_dir}")
         return 0
 
     print(

@@ -61,7 +61,7 @@ def test_registered_pattern_masks_token():
 
 def test_builtins_unaffected_by_registration():
     register_redaction_patterns([NVAPI_PATTERN], source="test")
-    sk = "sk-proj-AbCdEf1234567890GhIjKl"
+    sk = "sk-proj-" + "AbCdEf1234567890GhIjKl"
     out = redact_sensitive_text(f"key={sk}", force=True)
     assert sk not in out
 
@@ -113,7 +113,7 @@ def test_reset_restores_baseline():
     out = redact_sensitive_text(f"x {NVAPI_KEY}", force=True)
     assert NVAPI_KEY in out
     # Built-ins still intact after reset.
-    sk = "sk-proj-AbCdEf1234567890GhIjKl"
+    sk = "sk-proj-" + "AbCdEf1234567890GhIjKl"
     assert sk not in redact_sensitive_text(sk, force=True)
 
 

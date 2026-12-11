@@ -25,7 +25,7 @@ beforeEach(() => {
 })
 
 describe('the sidebar as it ships', () => {
-  it('initializes the HaSu project view once and preserves subsequent user choices', () => {
+  it('initializes the Haneka project view once and preserves subsequent user choices', () => {
     vi.stubGlobal('hermesDesktop', { productVariant: 'hermes' })
     initializeHasuProjectSidebar()
     expect($sidebarGrouping.get()).toBe('date')

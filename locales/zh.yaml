@@ -135,13 +135,13 @@ gateway:
     branched_thread_many: "⑂ 已在新话题中分支到 **{title}**（已复制 {count} 条消息）\n话题：{thread}\n原始：`{parent}` — 本聊天保持在原会话\n分支：`{new}`\n使用 `/branch --here` 可在本聊天中分支。"
     thread_fallback: "此处无法创建话题，因此分支替换了本聊天的会话。"
   commands:
-    usage: "用法：`/commands [page]`"
+    usage: "用法：`/help [page]`"
     skill_header: "⚡ **技能命令**："
     default_desc: "技能命令"
     none: "没有可用的命令。"
     header: "📚 **命令**（共 {total} 个，第 {page}/{total_pages} 页）"
-    nav_prev: "`/commands {page}` ← 上一页"
-    nav_next: "下一页 → `/commands {page}`"
+    nav_prev: "`/{command} {page}` ← 上一页"
+    nav_next: "下一页 → `/{command} {page}`"
     out_of_range: "_（请求的第 {requested} 页超出范围，显示第 {page} 页。）_"
   compress:
     not_enough: "对话内容不足，无法压缩（至少需要 4 条消息）。"
@@ -165,9 +165,9 @@ gateway:
     header: "**调试报告已上传：**"
     auto_delete: "⏱ 粘贴内容将在 6 小时后自动删除。"
     full_logs_hint: "如需上传完整日志，请在 CLI 中使用 `hermes debug share --nous`。"
-    share_hint: "请将这些链接分享给 Haneka 团队以获得支持。"
+    share_hint: "请将这些链接分享给 Haneka Agent 团队以获得支持。"
     report_label: "报告"
-    local_refused: "`/debug local` 会把报告留在运行 Haneka 的机器上，因此无法在聊天中使用。发送 `/debug upload` 可上传摘要报告。"
+    local_refused: "`/debug local` 会把报告留在运行 Haneka Agent 的机器上，因此无法在聊天中使用。发送 `/debug upload` 可上传摘要报告。"
     upload_hint: "未上传任何内容。发送 `/debug upload` 可上传摘要报告。"
     upload_hint_local: "未上传任何内容。发送 `/debug upload` 可上传摘要报告，或发送 `/debug local` 在此查看。"
     nous_refused: "未上传任何内容。此处无法使用 Nous 私有上传：请在终端运行 `hermes debug share --nous`，或使用桌面应用中的 Send diagnostics。`/debug upload` 则会将摘要上传到公开的粘贴服务。"
@@ -216,9 +216,9 @@ gateway:
     set: "⊙ 目标已设置（{budget} 轮预算）：{goal}\n我将持续工作直到目标完成、你暂停/清除它，或预算耗尽。\n控制命令：/goal status · /goal pause · /goal resume · /goal clear"
     gate_add_admin_only: "⛔ /goal gate add 需要显式配置的网关管理员（私聊用 allow_admin_from，群组用 group_allow_admin_from）。"
   help:
-    header: "📖 **Haneka 命令**\n"
+    header: "📖 **Haneka Agent 命令**\n"
     skill_header: "\n⚡ **技能命令**（{count} 个活跃）："
-    more_use_commands: "\n... 还有 {count} 个。使用 `/commands` 查看完整分页列表。"
+    more_use_commands: "\n... 还有 {count} 个。使用 `/help 1` 查看完整分页列表。"
   insights:
     invalid_days: "无效的 --days 值：{value}"
     error: "生成洞察时出错：{error}"
@@ -308,9 +308,9 @@ gateway:
     more_lines: "\n_……（还有 {count} 行）_"
     block: "💭 **推理：**\n```\n{reasoning}\n```\n\n{response}"
   reload_mcp:
-    cancelled: "🟡 已取消 /reload-mcp。MCP 工具未更改。"
-    always_followup: "ℹ️ 后续 `/reload-mcp` 调用将不再确认。可在 `config.yaml` 中将 `approvals.mcp_reload_confirm: true` 重新启用。"
-    confirm_prompt: "⚠️ **确认 /reload-mcp**\n\n重新加载 MCP 服务器会为本会话重建工具集，并**使提供方提示词缓存失效** — 下一条消息将重新发送完整输入令牌。在长上下文或高推理模型上，这可能开销较大。\n\n请选择：\n• **批准一次** — 立即重新加载\n• **始终批准** — 立即重新加载并永久静默此提示\n• **取消** — 保持 MCP 工具不变\n\n_文本备用：回复 `/approve`、`/always` 或 `/cancel`。_"
+    cancelled: "🟡 已取消 /reload mcp。MCP 工具未更改。"
+    always_followup: "ℹ️ 后续 `/reload mcp` 调用将不再确认。可在 `config.yaml` 中将 `approvals.mcp_reload_confirm: true` 重新启用。"
+    confirm_prompt: "⚠️ **确认 /reload mcp**\n\n重新加载 MCP 服务器会为本会话重建工具集，并**使提供方提示词缓存失效** — 下一条消息将重新发送完整输入令牌。在长上下文或高推理模型上，这可能开销较大。\n\n请选择：\n• **批准一次** — 立即重新加载\n• **始终批准** — 立即重新加载并永久静默此提示\n• **取消** — 保持 MCP 工具不变\n\n_文本备用：回复 `/approve`、`/always` 或 `/cancel`。_"
     header: "🔄 **MCP 服务器已重新加载**\n"
     reconnected: "♻️ 已重新连接：{names}"
     added: "➕ 已添加：{names}"
@@ -343,7 +343,7 @@ gateway:
     db_unavailable: "会话数据库不可用。"
     parse_error: "⚠️ 无法解析 `/resume` 参数：{error}。\n含空格的标题请加引号，例如：`/resume \"Project A Plan\"`。"
     matrix_no_named_sessions: "此 Matrix 房间中没有已命名的会话。\n使用 `/title 我的会话` 为当前房间会话命名，`/resume --all` 列出所有 Matrix 会话，或 `/resume --cross-room <会话名称>` 显式跨房间恢复。"
-    matrix_blocked_no_origin: "⚠️ Matrix /resume 已阻止：该命名会话没有记录来源房间，因此 Haneka 默认不会在当前房间恢复它。如确需跨房间恢复，请使用 `/resume --cross-room {name}`。"
+    matrix_blocked_no_origin: "⚠️ Matrix /resume 已阻止：该命名会话没有记录来源房间，因此 Haneka Agent 默认不会在当前房间恢复它。如确需跨房间恢复，请使用 `/resume --cross-room {name}`。"
     matrix_blocked_other_room: "⚠️ Matrix /resume 已阻止：该会话属于另一个 Matrix 房间（{room}）。如确需在此处恢复，请使用 `/resume --cross-room {name}`。"
     matrix_cross_room_success: "⚠️ 跨房间恢复：已在 Matrix 房间 **{room}** 中恢复 **{title}**。\n此房间后续消息将使用该会话记录，直到执行 `/reset` 或再次 `/resume`。{msg_part}"
     blocked_not_owner: "⚠️ /resume 已阻止：'**{name}**' 属于其他用户或聊天。你只能恢复本聊天中的会话。"
@@ -386,6 +386,11 @@ gateway:
     more_untracked: "\n……还有 {count} 个"
     untracked_label: "**未跟踪：**"
     truncated_note: "\n……（已截断——共 {lines} 行；用 /diff --stat 查看摘要）"
+  mute:
+    unmuted: "🔊 已取消静音 — 我又在听了。"
+    usage: "用法：`/mute [duration]` — 例如 `/mute`, `/mute 30m`, `/mute 2h`。"
+    muted_timed: "🔇 已静音 {remaining}。在此之前我会忽略此聊天中的消息 — 斜杠命令仍然可用，`/mute` 可提前解除。"
+    muted_indefinite: "🔇 已静音。在你发送 `/mute` 之前，我会忽略此聊天中的消息 — 斜杠命令仍然可用。"
   set_home:
     save_failed: "无法保存主频道：{error}"
     success: "✅ 主频道已设置为 **{name}**（ID：{chat_id}）。\n定时任务和跨平台消息将发送到此处。"
@@ -435,8 +440,22 @@ gateway:
       provider_usage_plus_estimate: "提供方用量 + 新消息估算"
     source_line: "来源：{source}；各类别计数为本地估算。"
     hint_all: "使用 /context all 查看每个技能和工具集的开销。"
+    cache_warm: "提示词缓存：有效至 {until}（剩余 {remaining}；{ttl}，{confidence}）。"
+    cache_expired: "提示词缓存：已于 {ago} 前过期（{ttl}，{confidence}）；下一条消息将重新处理完整提示词。"
+    cache_maybe_warm: "提示词缓存：可能仍有效至 {until}（最多再 {remaining}；{ttl}，{confidence}）。"
+    cache_unknown_moved: "提示词缓存：未知（自上次缓存请求以来，路由、会话或上下文已变更）。"
+    cache_unknown_route: "提示词缓存：未知（此提供商未公布其缓存保留时间）。"
+    cache_unknown_runtime: "提示词缓存：未知（此运行时自行设置缓存选项，Haneka Agent 无法观察）。"
+    cache_unknown_storage: "提示词缓存：未知（无法读取会话存储）。"
+    cache_warming_off: "保活：已关闭（两次未命中）。"
+    cache_tier_pending: "层级：5 分钟缓存首次过期前为 5m，之后为 1h。"
+    cache_learned: "已学习：{rule}。"
+    cache_confidence:
+      proven: "已证实"
+      declared: "已声明"
+      assumed: "推定"
   status:
-    header: "📊 **Haneka 网关状态**"
+    header: "📊 **Haneka Agent 网关状态**"
     matrix_scope_header: "**Matrix 范围：**"
     matrix_scope_room: "  room: {room}"
     matrix_scope_room_id: "  room_id: {room_id}"
@@ -465,6 +484,7 @@ gateway:
     stopped: "⚡ 已停止。你可以继续此会话。"
     no_active: "没有可停止的活跃任务。"
     force_stopped_pending: "⚡ 已强制停止。代理仍在启动中——会话已解锁。"
+    processes_stopped: "同时停止了此聊天启动的 {count} 个后台进程。"
   title:
     db_unavailable: "会话数据库不可用。"
     warn_prefix: "⚠️ {error}"
@@ -482,22 +502,22 @@ gateway:
     topics_user_disallowed: "Telegram topics 已启用，但不允许用户创建 topics。\n\n打开 @BotFather → 选择您的 bot → Bot Settings → Threads Settings，然后关闭 'Disallow users to create new threads'。\n\n然后再次发送 /topic。"
     enable_failed: "启用 Telegram topic 模式失败：{error}"
     bound_status: "此 topic 已关联到：\n会话：{label}\nID：{session_id}\n\n使用 /new 将此 topic 替换为新会话。\n如需并行工作，请打开 All Messages 并在其中发送消息以创建另一个 topic。"
-    thread_ready: "Telegram 多会话 topics 已启用。\n\n此 topic 将作为独立的 Haneka 会话使用。使用 /new 替换此 topic 的当前会话。如需并行工作，请打开 All Messages 并在其中发送消息以创建另一个 topic。"
+    thread_ready: "Telegram 多会话 topics 已启用。\n\n此 topic 将作为独立的 Haneka Agent 会话使用。使用 /new 替换此 topic 的当前会话。如需并行工作，请打开 All Messages 并在其中发送消息以创建另一个 topic。"
     untitled_session: "未命名会话"
     restore_step_1: "1. 创建或打开一个话题。要新建话题，请打开 All Messages 并在其中发送任意消息。"
     restore_step_2: "2. 在该话题内发送 /topic <session-id>。"
-    default_title: "Haneka 聊天"
-    root_lobby: "此主聊天仅用于系统命令。\n\n要开始新的 Haneka 聊天，请打开此机器人界面顶部的 All Messages 话题并在其中发送任意消息。Telegram 会为该消息创建一个新话题；每个话题都是独立的 Haneka 会话。"
-    root_new: "要开始一个新的并行 Haneka 聊天，请打开此机器人界面顶部的 All Messages 话题并在其中发送任意消息。Telegram 会为它创建一个新话题。\n\n每个话题都是独立的 Haneka 会话。只有想替换某个话题的当前会话时，才在该话题内使用 /new。"
-    new_header: "已在此话题中开始新的 Haneka 会话。\n\n提示：如需并行工作，请打开 All Messages 并在其中发送消息来创建单独的话题，而不是在这里使用 /new。/new 会替换当前话题绑定的会话。"
-    help: "/topic——启用多会话私聊模式（一个机器人，多个并行聊天）\n\n用法：\n  /topic             启用话题模式；若已启用则显示状态\n  /topic help        显示本帮助\n  /topic off         关闭话题模式并清除话题绑定\n  /topic <id>        在话题内：按 ID 恢复之前的会话\n\n工作方式：\n1. 在此私聊中运行一次 /topic——Haneka 会检查 BotFather 的 Threads\n   Settings 是否已开启，并切换到多会话模式。\n2. 点击机器人顶部的 All Messages 并发送任意消息。\n   Telegram 会为该消息创建新话题；每个话题都是\n   独立的 Haneka 会话（全新历史、全新上下文）。\n3. 根私聊变为系统大厅——在那里发送 /topic、/status、\n   /help、/usage。普通提示词请在话题内发送。\n4. 在话题内使用 /new 只重置该话题的会话。\n5. 在话题内使用 /topic <id> 可将旧会话恢复到该话题。"
+    default_title: "Haneka Agent 聊天"
+    root_lobby: "此主聊天仅用于系统命令。\n\n要开始新的 Haneka Agent 聊天，请打开此机器人界面顶部的 All Messages 话题并在其中发送任意消息。Telegram 会为该消息创建一个新话题；每个话题都是独立的 Haneka Agent 会话。"
+    root_new: "要开始一个新的并行 Haneka Agent 聊天，请打开此机器人界面顶部的 All Messages 话题并在其中发送任意消息。Telegram 会为它创建一个新话题。\n\n每个话题都是独立的 Haneka Agent 会话。只有想替换某个话题的当前会话时，才在该话题内使用 /new。"
+    new_header: "已在此话题中开始新的 Haneka Agent 会话。\n\n提示：如需并行工作，请打开 All Messages 并在其中发送消息来创建单独的话题，而不是在这里使用 /new。/new 会替换当前话题绑定的会话。"
+    help: "/topic——启用多会话私聊模式（一个机器人，多个并行聊天）\n\n用法：\n  /topic             启用话题模式；若已启用则显示状态\n  /topic help        显示本帮助\n  /topic off         关闭话题模式并清除话题绑定\n  /topic <id>        在话题内：按 ID 恢复之前的会话\n\n工作方式：\n1. 在此私聊中运行一次 /topic——Haneka Agent 会检查 BotFather 的 Threads\n   Settings 是否已开启，并切换到多会话模式。\n2. 点击机器人顶部的 All Messages 并发送任意消息。\n   Telegram 会为该消息创建新话题；每个话题都是\n   独立的 Haneka Agent 会话（全新历史、全新上下文）。\n3. 根私聊变为系统大厅——在那里发送 /topic、/status、\n   /help、/usage。普通提示词请在话题内发送。\n4. 在话题内使用 /new 只重置该话题的会话。\n5. 在话题内使用 /topic <id> 可将旧会话恢复到该话题。"
     setup_image_caption: "BotFather → Bot Settings → Threads Settings"
     no_chat_id: "无法确定聊天 ID。"
     mode_not_enabled: "此聊天当前未启用多会话话题模式。"
     disable_failed: "关闭话题模式失败：{error}"
-    mode_disabled: "此聊天的多会话话题模式已关闭。\n\nTelegram 中已有的话题不会被删除——只是不再作为独立会话处理。根私聊重新变为普通的 Haneka 聊天。之后可运行 /topic 重新启用。"
+    mode_disabled: "此聊天的多会话话题模式已关闭。\n\nTelegram 中已有的话题不会被删除——只是不再作为独立会话处理。根私聊重新变为普通的 Haneka Agent 聊天。之后可运行 /topic 重新启用。"
     status_enabled: "Telegram 多会话话题已启用。"
-    status_how_to: "要开始新的 Haneka 聊天，请打开此机器人界面顶部的 All Messages 并在其中发送任意消息。Telegram 会为它创建一个新话题。"
+    status_how_to: "要开始新的 Haneka Agent 聊天，请打开此机器人界面顶部的 All Messages 并在其中发送任意消息。Telegram 会为它创建一个新话题。"
     previous_unlinked: "之前未绑定的会话："
     restore_one: "恢复其中一个："
     restore_example: "示例：在话题内发送 /topic {session_id}。"
@@ -508,7 +528,7 @@ gateway:
     not_your_session: "该会话不属于此 Telegram 用户。"
     already_linked: "该会话已绑定到另一个 Telegram 话题。"
     restored: "会话已恢复：{title}"
-    restored_last_message: "\n\nHaneka 的最后一条消息：\n{text}"
+    restored_last_message: "\n\nHermes 的最后一条消息：\n{text}"
   undo:
     nothing: "没有可撤销的内容。"
     removed: "↩️ 已撤销 {turns} 个回合（{count} 条消息）。\n已备份到：「{preview}」\n复制/编辑上面的文本并发送，即可从此处重新提问。"
@@ -516,18 +536,18 @@ gateway:
   update:
     platform_not_messaging: "✗ /update 仅在消息平台可用。请在终端运行 `hermes update`。"
     not_git_repo: "✗ 不是 git 仓库 — 无法更新。"
-    hermes_cmd_not_found: "✗ 无法找到 `hermes` 命令。Haneka 正在运行，但更新命令无法在 PATH 上或通过当前 Python 解释器找到可执行文件。请尝试在终端中手动运行 `hermes update`。"
+    hermes_cmd_not_found: "✗ 无法找到 `hermes` 命令。Haneka Agent 正在运行，但更新命令无法在 PATH 上或通过当前 Python 解释器找到可执行文件。请尝试在终端中手动运行 `hermes update`。"
     start_failed: "✗ 启动更新失败：{error}"
     already_running: "⏳ 已有更新正在运行；只有启动它的人可以回答它的提问。请等它完成后再试一次 /update。"
-    starting: "☤ 正在启动 Haneka 更新…… 进度将在此处显示。"
+    starting: "☤ 正在启动 Haneka Agent 更新…… 进度将在此处显示。"
     reply_failed: "✗ 向更新进程发送响应失败：{error}"
     reply_sent: "✓ 已向更新进程发送 `{label}`。"
-    failed_notice: "❌ Haneka 更新失败；之前的版本仍在运行。在主机上运行 `hermes update` 查看完整错误，或稍后再试 /update。"
+    failed_notice: "❌ Haneka Agent 更新失败；之前的版本仍在运行。在主机上运行 `hermes update` 查看完整错误，或稍后再试 /update。"
     prompt_default: " （默认：{default}）"
     prompt: "☤ **更新需要你的输入：**\n\n{prompt}{default_hint}\n\n回复 `{prefix}approve`（是）或 `{prefix}deny`（否），或直接输入你的答案。"
-    finished: "✅ Haneka 更新已完成。"
-    timed_out: "❌ Haneka 更新已超时（30 分钟）。"
-    finished_success: "✅ Haneka 更新成功完成。"
+    finished: "✅ Haneka Agent 更新已完成。"
+    timed_out: "❌ Haneka Agent 更新已超时（30 分钟）。"
+    finished_success: "✅ Haneka Agent 更新成功完成。"
     last_lines: "{msg}\n\n最后几行：\n```\n{tail}\n```"
     managed_action: "更新 Haneka Agent"
     not_applicable: "✗ `hermes update` 不适用于此安装方式（{method}）。\n请使用以下命令更新：{command}"
@@ -545,6 +565,9 @@ gateway:
     label_cost_included: "费用：已包含"
     label_context: "上下文：{used} / {total}（{pct}%）"
     label_compressions: "压缩次数：{count}"
+    label_prompt_cache: "提示缓存：{state}"
+    cache_live: "有效，剩余 {remaining}（至 {until}）"
+    cache_cold: "已失效（下一条消息将重新处理完整提示）"
     breakdown_header: "🧩 **上下文明细** _(估算)_"
     breakdown_line: "• {label}：约 {count} ({pct}%)"
     breakdown_cat_system_prompt: "系统提示词"
@@ -573,6 +596,7 @@ gateway:
     mode_log: "⚙️ 工具进度：**LOG** — 聊天中保持静默；工具调用写入 ~/.hermes/logs/tool_calls.log。"
     saved_suffix: "_（已为 **{platform}** 保存 — 下一条消息生效）_"
     save_failed: "_（无法保存到配置：{error}）_"
+    usage: "用法：`/verbose` 循环切换工具进度显示；`/verbose {modes}` 直接设置。"
   voice:
     enabled_voice_only: "语音模式已启用。\n当你发送语音消息时，我会用语音回复。\n使用 /voice tts 让所有消息都收到语音回复。"
     disabled_text: "语音模式已禁用。仅文本回复。"
@@ -617,7 +641,7 @@ gateway:
     none_value: "无"
     unknown_value: "未知"
   exec_approval:
-    header: "Haneka 想要运行一条需要你确认的命令"
+    header: "Haneka Agent 想要运行一条需要你确认的命令"
     reason_label: "标记原因"
     default_reason: "危险命令"
     smart_deny_line: "智能拒绝：所有者覆盖仅对本次操作生效。"
@@ -653,7 +677,7 @@ gateway:
     plain_fallback_prefix: "（响应格式化失败，以下为纯文本：）\n\n{content}"
     turn_error: "抱歉，我遇到了一个错误。"
     context_injection_refused: "上下文注入已被拒绝。"
-    no_home_channel: "📬 {platform} 尚未设置主频道。主频道是 Haneka 投递定时任务结果和跨平台消息的地方。\n\n输入 {sethome_cmd} 将此聊天设为主频道，或忽略以跳过。"
+    no_home_channel: "📬 {platform} 尚未设置主频道。主频道是 Haneka Agent 投递定时任务结果和跨平台消息的地方。\n\n输入 {sethome_cmd} 将此聊天设为主频道，或忽略以跳过。"
   unauthorized:
     action_notice: "此机器人为私有，你不在其允许列表中。如果你是所有者，请在主机上运行 `hermes pairing approve {platform} <request-id>`（`hermes pairing list` 可查看 id）。"
     admin_only_can_run: "你可以运行："
@@ -681,7 +705,7 @@ gateway:
     bad_request: "⚠️ AI 模型服务拒绝了此请求。请尝试换种说法，或用 /model 切换模型。"
     connection_interrupted: "⚠️ 与 AI 模型服务的连接在请求过程中中断——通常是暂时性的。使用 /retry 重试；如果反复出现，请在主机上运行 `hermes doctor`。"
     unreachable: "⚠️ 目前无法连接 AI 模型服务——配置的模型端点未运行或无法访问。请稍等片刻后使用 /retry；如果持续出现，请在主机上运行 `hermes doctor`。"
-    connection_unknown: "⚠️ Haneka 无法连接 AI 模型服务（SDK 未提供更多细节）。使用 /retry 重试；如果持续出现，请在主机上运行 `hermes doctor`。"
+    connection_unknown: "⚠️ Haneka Agent 无法连接 AI 模型服务（SDK 未提供更多细节）。使用 /retry 重试；如果持续出现，请在主机上运行 `hermes doctor`。"
     context_overflow: "⚠️ 这段对话已经太长，我无法一次读完。使用 /compress 精简历史，或用 /new 开始新对话。"
     usage_limit_resets: "⏱️ 已达到 AI 模型服务的用量上限；将在 {window} 后重置。之后请使用 /retry，或用 /model 切换模型。"
     provider_kept_failing: "⚠️ AI 模型服务持续失败。使用 /retry 重试，或用 /model 切换模型。详情见网关日志（`hermes logs`）。"
@@ -752,20 +776,20 @@ gateway:
     setup_timeout: "⏳ 本轮准备工作卡住且代理无任何活动，已取消。请重新发送你的消息。"
     setup_waiting: "⏳ 本轮仍在启动中（{minutes} 分钟，代理尚无活动）。你的消息已排队。使用 /stop 可取消本轮及队列中的全部消息。"
     behavior_queue_short: "排队至下一回合"
-    behavior_queue_long: "Haneka 忙碌时，消息将排队至下一回合处理。"
+    behavior_queue_long: "Haneka Agent 忙碌时，消息将排队至下一回合处理。"
     behavior_steer_short: "引导至当前运行（下一次工具调用后）"
     behavior_steer_long: "消息将被引导至当前运行（在下一次工具调用后送达）。"
     behavior_interrupt_short: "中断当前运行"
-    behavior_interrupt_long: "Haneka 忙碌时，消息将中断当前运行。"
+    behavior_interrupt_long: "Haneka Agent 忙碌时，消息将中断当前运行。"
     status: "**忙碌输入模式：`{mode}`\n忙碌时的消息：_{behavior}_\n可用 `/busy queue`、`/busy steer` 或 `/busy interrupt` 更改。"
     unknown_mode: "未知模式 `{arg}`。请使用 `/busy queue`、`/busy steer` 或 `/busy interrupt`。"
     save_failed: "忙碌输入模式无法保存到配置。模式未更改。"
     set: "忙碌输入模式已设为 **`{mode}`**（已保存）。\n_{behavior}_"
   pause:
     resumed: "▶️ 已恢复——重新开始接受新任务。"
-    not_paused: "Haneka 并未暂停。"
+    not_paused: "Haneka Agent 并未暂停。"
     reason_suffix: " （原因：{reason}）"
-    already_paused: "⏸️ Haneka 已处于暂停状态{suffix}。用 `/pause off` 恢复。"
+    already_paused: "⏸️ Haneka Agent 已处于暂停状态{suffix}。用 `/pause off` 恢复。"
     paused: "⏸️ 已暂停{suffix}。新的定时任务/看板/网关任务将被搁置；进行中的任务正常完成。用 `/pause off` 恢复。"
   queue:
     usage: "用法：/queue <提示词>"
@@ -817,7 +841,7 @@ gateway:
     no_command: "快捷命令 '/{command}' 未定义要执行的命令。"
     unsupported_type: "快捷命令 '/{command}' 的类型不受支持（支持：'exec'、'alias'）。"
     no_target: "快捷命令 '/{command}' 未定义目标。"
-  unknown_command: "未知命令 `/{command}`。输入 /commands 查看可用命令，或去掉开头的斜杠重新发送，以作为普通消息处理。"
+  unknown_command: "未知命令 `/{command}`。输入 /help 查看可用命令，或去掉开头的斜杠重新发送，以作为普通消息处理。"
   session:
     auto_reset_notice: "◐ 会话在停止后已重置。对话历史已清空。\n用 /resume 浏览并恢复之前的会话。\n"
     auto_reset_context_exhausted: "\n\n🔄 会话已自动重置——对话超出了最大上下文大小，且无法进一步压缩。你的下一条消息将开始一个新会话。"
@@ -851,7 +875,7 @@ gateway:
     task_status_complete: "已完成"
     task_status_error: "出错"
     task_line: "- {title} - {status}"
-    task_card_title: "Haneka 正在处理"
+    task_card_title: "Haneka Agent 正在处理"
   pairing:
     validity_hour: "{hours} 小时"
     validity_hours: "{hours} 小时"
@@ -860,17 +884,19 @@ gateway:
   shutdown:
     action_shutting_down: "正在关闭"
     action_restarting: "正在重启"
-    cron_interrupted: "⚠️ 定时任务 '{job}' 因 Haneka {action}而被中断；本次运行没有结果。它会按计划再次运行，或在 Haneka 恢复后用 `hermes cron run {job}` 立即运行。"
-    notice_shutdown: "⚠️ Haneka 正在关闭——你当前的任务将被中断。恢复上线后，发送任意消息，我会尝试从中断处继续。"
-    notice_restart: "⚠️ Haneka 正在重启——你当前的任务将被中断。重启后发送任意消息，我会尝试从你离开的地方继续。"
+    cron_interrupted: "⚠️ 定时任务 '{job}' 因 Haneka Agent {action}而被中断；本次运行没有结果。它会按计划再次运行，或在 Haneka Agent 恢复后用 `hermes cron run {job}` 立即运行。"
+    notice_shutdown: "⚠️ Haneka Agent 正在关闭——你当前的任务将被中断。恢复上线后，发送任意消息，我会尝试从中断处继续。"
+    notice_restart: "⚠️ Haneka Agent 正在重启——你当前的任务将被中断。重启后发送任意消息，我会尝试从你离开的地方继续。"
   startup:
-    handoff_thread_title: "Haneka——{title}"
+    handoff_thread_title: "Haneka Agent——{title}"
     restarted: "♻ 网关已成功重启。你的会话继续有效。"
-    online: "♻️ 网关已上线——Haneka 已恢复就绪。"
+    online: "♻️ 网关已上线——Haneka Agent 已恢复就绪。"
     db_corrupt: "⚠️ 检测到会话数据库损坏。消息可能无法持久化。恢复方案：\n1. 运行 `hermes {profile_arg}doctor --fix`\n2. 停止网关，然后执行恢复：\n   hermes {profile_arg}sessions recover --source {db_path} --inspect-only\n   （若报告可恢复）hermes {profile_arg}sessions recover --source {db_path} --output recovered-state.db\n   ——恢复会先对损坏文件做快照；切勿对正在使用的 state.db 运行 `sqlite3 ... \\\".recover\\\"`，有漏洞的 sqlite3 CLI 可能使其进一步损坏\n3. 从 {backups_dir}/ 中的备份恢复\n运行 `hermes {profile_arg}doctor` 获取脱敏诊断信息。"
     db_fts_corrupt: "⚠️ 会话数据库报告了仅限于搜索索引（FTS5）的损坏错误；消息表未受损。修复前消息可能无法持久化：请运行 `hermes {profile_arg}doctor --fix`，然后重启网关。除非 `hermes {profile_arg}doctor` 确认存在损坏，否则不要运行恢复工具或还原备份。"
     db_then_restart: "{action} 然后执行 `hermes {profile_arg}gateway restart`。"
     db_unavailable: "⚠️ 会话数据库不可用——消息可能无法保存，/resume 将为空。原因：{cause}。{action}"
+  nous_grant:
+    expiring: "⚠️ 此网关的 Nous Portal 登录将于 {when} 过期（约 {days} 天后）。之后，这里的 Nous 模型和 Tool Gateway 工具将无法使用。如需续期，请私信我发送 /login，或在主机上运行 `hermes auth add nous --type oauth`。"
   cron_store:
     unwritable: "⚠️ Cron 存储 {store} 自 {since} 起无法写入（{error}）。在恢复可写之前，计划任务将被跳过。修复方法：{fix}。"
     recovered: "✅ Cron 存储 {store} 已恢复可写；跳过了 {skipped} 次运行，每个任务将补跑一次。"
@@ -882,19 +908,19 @@ gateway:
     tier_admin: "级别：**管理员**\n斜杠命令：全部可用"
     tier_user: "级别：普通用户\n你可以运行的斜杠命令：{commands}"
   platform:
-    usage: "用法：/platform <list|pause|resume> [name]\n  /platform list——显示平台状态\n  /platform pause <name>——停止重试出错的平台\n  /platform resume <name>——将已暂停的平台重新加入队列"
+    usage: "用法：/platforms <list|pause|resume> [name]\n  /platforms list——显示平台状态\n  /platforms pause <name>——停止重试出错的平台\n  /platforms resume <name>——将已暂停的平台重新加入队列"
     header: "**网关平台**"
     connected: "已连接：{platforms}"
     reason_default: "已暂停"
-    reason_manual: "通过 /platform pause 暂停"
-    item_paused: "  · {name}——已暂停（{reason}）。用 `/platform resume {name}` 恢复。"
+    reason_manual: "通过 /platforms pause 暂停"
+    item_paused: "  · {name}——已暂停（{reason}）。用 `/platforms resume {name}` 恢复。"
     item_retrying: "  · {name}——重试中（第 {attempts} 次）"
     none_failed: "失败/已暂停：（无）"
-    usage_action: "用法：/platform {action} <name>"
+    usage_action: "用法：/platforms {action} <name>"
     unknown: "未知平台：{name}"
     not_queued_pause: "{name} 不在重试队列中（它已连接或未启用）。"
     already_paused: "{name} 已处于暂停状态。"
-    paused: "✓ {name} 已暂停。用 `/platform resume {name}` 恢复，或用 `hermes gateway restart` 重置。"
+    paused: "✓ {name} 已暂停。用 `/platforms resume {name}` 恢复，或用 `hermes gateway restart` 重置。"
     not_queued_resume: "{name} 不在重试队列中——无需恢复。"
     already_retrying: "{name} 已在重试中——无需恢复。"
     resumed: "✓ {name} 已恢复——将在下一次监视器轮询时重试。"
@@ -913,18 +939,6 @@ gateway:
     unknown_subcommand: "未知的 /memory 子命令。可用：pending、approve <id>、reject <id>、approval <on|off>。"
   approvals:
     admin_only: "只有网关管理员才能更改持久化的审批模式。"
-  heartbeat:
-    unavailable: "心跳不可用（没有会话）。"
-    paused: "⏸ 心跳已暂停：{prompt}"
-    none_set: "未设置心跳。"
-    no_resume: "没有可恢复的心跳。"
-    resumed: "▶ 心跳已恢复（每 {interval}）：{prompt}"
-    cleared: "✓ 心跳已清除。"
-    usage: "用法：/heartbeat every <间隔> <提示词>  （例如 /heartbeat every 10m 检查 CI）\n其他：/heartbeat status | pause | resume | clear"
-    interval_too_small: "间隔太短——最小为 {min_seconds} 秒。"
-    prompt_required: "用法：/heartbeat every <间隔> <提示词>——提示词不能为空。"
-    invalid_prefix: "无效的心跳"
-    set: "♥ 心跳已设置（每 {interval}）：{prompt}\n只要此会话空闲且间隔已到，就会作为普通回合触发。仅在网关运行期间有效——持久化调度请使用 `hermes cron`。"
   refine:
     unavailable: "精炼不可用（没有会话）。"
     nothing_yet: "暂无可精炼的内容——请先发送一条消息。"
@@ -938,8 +952,8 @@ gateway:
     start_failed: "/review 启动失败：{error}"
   subgoal:
     no_goal: "没有活跃的目标。用 /goal <文本> 设置一个。"
-    usage_remove: "用法：/subgoal remove <n>"
-    remove_not_int: "/subgoal remove：<n> 必须是整数（从 1 开始的序号）。"
+    usage_remove: "用法：/goal remove <n>"
+    remove_not_int: "/goal remove：<n> 必须是整数（从 1 开始的序号）。"
     removed: "✓ 已移除子目标 {index}：{text}"
     cleared_one: "✓ 已清除 {count} 个子目标。"
     cleared_other: "✓ 已清除 {count} 个子目标。"
@@ -956,7 +970,12 @@ gateway:
     complete: "导出完成。"
     failed: "导出会话出错：{error}"
   sessions:
-    usage_search: "用法：`/sessions search <查询词>`"
+    usage_search: "用法：`/resume search <查询词>`"
+    listing_empty: "未找到会话。\n使用 `/title 我的会话` 为此聊天命名，或使用 `/resume full` 包含未命名的会话。"
+    listing_current: "（当前）"
+    listing_footer_pick: "恢复：`{command} 1`（上方的编号）、`/resume <标题>` 或 `/resume <会话 ID>`。"
+    listing_footer_ids: "恢复：`/resume <标题>` 或 `/resume <会话 ID>`。"
+    listing_footer_more: "更多：`/resume all`、`/resume full`、`/resume search <查询词>`。"
     all_requires_admin: "_注意：`all`（跨聊天列表）需要配置管理员；当前仅显示本聊天的会话。_"
     title_matching: "匹配“{query}”的会话"
     title_all: "会话"
@@ -964,6 +983,10 @@ gateway:
   codex_runtime:
     config_load_failed: "❌ 无法加载配置：{error}"
   topup:
+    billing_usage: "用法：/billing [topup|upgrade]"
+    upgrade_link: "在门户更改套餐：{url}"
+    billing_unreachable: "无法连接账单服务 — 请检查网络连接后重试。"
+    team_account: "此账户属于 {org}。团队共用同一份余额 · 使用 /billing topup 添加资金。"
     header: "💳 **Nous 余额**"
     portal_link: "在门户管理账单：{url}"
     hint: "在浏览器中充值并管理账单——之后余额会在此处更新。"
@@ -1008,8 +1031,6 @@ platform:
       video_failed: "⚠️ 无法发送视频附件。"
       file_failed: "⚠️ 无法发送文件附件（{name}）。"
       attachment_failed: "⚠️ 无法发送附件。"
-  weixin:
-    voice_as_attachment: "[语音消息作为附件]"
   signal:
     batch_pacing_notice: "（还有更多图片——因 Signal 速率限制暂停约 {wait}，批次 {batch}/{total}。）"
     wait_seconds: "{count} 秒"
@@ -1021,7 +1042,7 @@ platform:
     transformed_notice: "\n\n[回复已在流式输出后转换]\n"
   discord:
     approval:
-      question: "要让 Haneka 运行这条命令吗？"
+      question: "要让 Haneka Agent 运行这条命令吗？"
       requested_command_label: "请求执行的命令："
       confirm_title: "确认"
       already_resolved: "这个审批已经处理过了~"
@@ -1043,7 +1064,7 @@ platform:
       resolved_cancel: "已取消"
     prompt:
       truncated_marker: "... [已截断]"
-      clarify_title: "Haneka 需要你的输入"
+      clarify_title: "Haneka Agent 需要你的输入"
       clarify_hint_buttons: "从下方选择一项，或点击 ✏️ 其他 输入自定义回答。"
       clarify_hint_text: "请在此频道回复你的答案。"
       default_hint: " （默认：{default}）"
@@ -1086,7 +1107,7 @@ platform:
         description: "开始新对话"
         followup: "已开始新对话~"
       reset:
-        description: "重置你的 Haneka 会话"
+        description: "重置你的 Haneka Agent 会话"
         followup: "会话已重置~"
       model:
         description: "查看或更改模型"
@@ -1108,10 +1129,10 @@ platform:
       undo:
         description: "删除最后一轮对话"
       status:
-        description: "查看 Haneka 会话状态"
+        description: "查看 Haneka Agent 会话状态"
         followup: "状态已发送~"
       stop:
-        description: "停止正在运行的 Haneka 代理"
+        description: "停止正在运行的 Haneka Agent 代理"
         followup: "已请求停止~"
       steer:
         description: "在下一次工具调用后注入一条消息（不中断）"
@@ -1132,6 +1153,8 @@ platform:
         description: "查看可用命令"
       insights:
         arg_days: "要分析的天数（默认：7）"
+      reload:
+        arg_target: "要重新加载的内容"
       reload_skills:
         description: "重新扫描 ~/.hermes/skills/ 以发现新增或移除的技能"
       voice:
@@ -1147,7 +1170,7 @@ platform:
       update:
         followup: "已开始更新~"
       restart:
-        description: "平滑重启 Haneka 网关"
+        description: "平滑重启 Haneka Agent 网关"
         followup: "已请求重启~"
       approve:
         arg_scope: "可选：'all'、'session'、'always'、'all session'、'all always'"
@@ -1155,9 +1178,9 @@ platform:
         description: "拒绝待处理的危险命令"
         arg_scope: "可选：'all' 拒绝所有待处理命令"
       thread:
-        description: "创建新话题并在其中开始 Haneka 会话"
+        description: "创建新话题并在其中开始 Haneka Agent 会话"
         arg_name: "话题名称"
-        arg_message: "可选：在话题中发给 Haneka 的第一条消息"
+        arg_message: "可选：在话题中发给 Haneka Agent 的第一条消息"
         arg_auto_archive: "自动归档时间（分钟：60、1440、4320、10080）"
         error_unknown: "未知错误"
         failed: "创建话题失败：{error}"
@@ -1180,7 +1203,7 @@ platform:
         arg_question: "要在不中断的情况下回答的附带问题"
         followup: "附带问题已发出~"
       skill:
-        description: "运行一个 Haneka 技能"
+        description: "运行一个 Haneka Agent 技能"
         arg_name: "要运行的技能"
         arg_args: "传给技能的可选参数"
         unknown: "未知技能：`{name}`。开始输入即可获得自动补全建议。"
@@ -1198,17 +1221,17 @@ platform:
     security:
       unauthorized_slash_alert: "⚠️ 未授权的 Discord 斜杠命令尝试\n用户：{user_name}（{user_id}）\n频道：{chan_id}（服务器 {guild_id}）\n命令：{command_text}\n原因：{reason}"
     thread:
-      seed_message: "🧵 Haneka 创建的话题：**{name}**"
-      default_name: "Haneka"
-      handoff_seed: "🧵 Haneka 交接：**{name}**"
-      auto_create_failed: "⚠️ Haneka 无法为这条消息创建 Discord 话题，因此请求未被处理。请重试。"
+      seed_message: "🧵 Haneka Agent 创建的话题：**{name}**"
+      default_name: "Haneka Agent"
+      handoff_seed: "🧵 Haneka Agent 交接：**{name}**"
+      auto_create_failed: "⚠️ Haneka Agent 无法为这条消息创建 Discord 话题，因此请求未被处理。请重试。"
       auto_create_failed_generic: "请求未被处理。请重试。"
     media:
       upload_too_large: "⚠️ 无法附加 `{filename}` — {size_mb} MB 超出了 Discord 对此频道 {limit_mb} MB 的上传上限。请压缩文件或改为分享链接。"
       image_skipped_too_large: "⚠️ 已跳过 `{filename}` — {size_mb} MB 超出了 Discord {limit_mb} MB 的上传上限。"
   telegram:
     vault_code:
-      body: "请用验证码回复此消息。Haneka 会立即删除你的回复并把验证码填入页面；模型不会看到它。"
+      body: "请用验证码回复此消息。Haneka Agent 会立即删除你的回复并把验证码填入页面；模型不会看到它。"
       delete_failed: "无法在此删除你的回复，请手动删除。"
     approval:
       action_once: "✅ 允许一次"
@@ -1356,15 +1379,15 @@ platform:
       thinking: "正在思考..."
       still_working: "仍在处理中…（{elapsed}）"
     task_card:
-      title: "Haneka 正在处理"
+      title: "Haneka Agent 正在处理"
     slash:
       reply_truncated: "\n\n_[回复已截断：还有 {count} 部分超出了 Slack 临时回复的长度限制。]_"
       running: "正在运行 `/{command}`…"
     handoff:
-      seed: ":thread: Haneka 交接——*{name}*"
+      seed: ":thread: Haneka Agent 交接——*{name}*"
   matrix:
     handoff:
-      default_name: "Haneka 会话"
+      default_name: "Haneka Agent 会话"
     media:
       image_download_failed: "我无法下载图片并上传到 Matrix。源 URL 可能包含私密令牌，因此未显示。"
     approval:
@@ -1394,41 +1417,13 @@ platform:
     reaction:
       unauthorized: "只有已授权的 Matrix 用户才能使用这些控件。"
       not_requester: "只有发起此操作的用户才能使用这些控件。"
-  feishu:
-    clarify:
-      title: "Haneka 需要你的输入"
-      other: "✏️ 其他（输入回答）"
-      awaiting_typed: "等待 {user} 输入回答…"
-    picker:
-      apply_error: "应用所选项时出错：{error}"
-    approval:
-      action_session: "本会话"
-      action_always: "始终"
-      resolved_once: "已批准一次"
-      resolved_session: "已批准本会话"
-      resolved_always: "已永久批准"
-      resolved_deny: "已拒绝"
-      resolved_fallback: "已处理"
-      resolved_by_user: "{icon} **{label}**（由 {user}）"
-    update_prompt:
-      title: "☤ 更新需要你的输入"
-      default_hint: "\n\n默认值：`{default}`"
-      answer_yes: "✓ 是"
-      answer_no: "✗ 否"
-      word_yes: "是"
-      word_no: "否"
-      answered_title: "{icon} 更新提示已回答：{answer}"
-      answered_by: "由 **{user}** 回答"
-    media:
-      gif_downgraded: "[GIF 已降级为文件]"
-      gif_downgraded_caption: "[GIF 已降级为文件]\n{caption}"
   google_chat:
     clarify:
       other_button: "其他 / 输入答案"
       header: "问题"
       question: "❓ {question}"
     typing:
-      thinking: "Haneka 正在思考…"
+      thinking: "Haneka Agent 正在思考…"
       interrupted: "（已中断）"
       no_reply: "（无回复）"
     attachment_fallback:
@@ -1479,21 +1474,9 @@ platform:
       expired: "该请求已过期——请重新发送你的消息。"
     standalone:
       attachments_not_deliverable: "[已生成 {count} 个附件；无法从定时任务中发送]"
-  wecom:
-    media:
-      kind_image: "图片"
-      kind_video: "视频"
-      kind_voice: "语音"
-      file_too_large: "文件大小 {size_mb}MB 超过了企业微信允许的最大限制 20MB，无法发送。请尝试压缩文件或减小文件大小。"
-      voice_format_downgraded: "语音格式 {content_type} 不支持，企微仅支持 AMR 格式，已转为文件格式发送"
-      size_downgraded: "{label}大小 {size_mb}MB 超过 {cap} 限制，已转为文件格式发送"
   email:
     image_line: "图片：{url}"
     standalone_subject: "Haneka Agent"
-  dingtalk:
-    emotion:
-      thinking: "🤔思考中"
-      done: "🥳完成"
   irc:
     quit_message: "Haneka Agent 正在关闭"
     standalone_quit: "已送达"
@@ -1504,6 +1487,11 @@ platform:
     prompt_other: "✏️ 其他（输入回答）"
     prompt_expired: ⌛ 该提示已不再等待回答。请以普通消息发送您的回复。
 slash:
+  folded:
+    goal-add: "为当前目标添加或管理附加标准"
+    model-runtime: "为 OpenAI/Codex 模型开关 codex app-server 运行时"
+    status-egress: "显示 Docker 出站代理状态"
+    help-pages: "浏览全部命令与技能（分页）"
   rewind:
     description: "回溯到之前的提示以编辑并重新发送,或从该处分叉 (Esc Esc)"
   approve:
@@ -1537,7 +1525,7 @@ slash:
     plugin_default_desc: "运行 /{name}"
     plugin_command_desc: "插件命令"
   hermes:
-    description: "与 Haneka 对话或运行子命令"
+    description: "与 Haneka Agent 对话或运行子命令"
   start:
     description: "静默确认平台的 start 探测，不作回复"
   new:
@@ -1570,16 +1558,10 @@ slash:
     description: "压缩对话上下文（加上 'here [N]' 可保留最近 N 个回合；--preview 预览效果）"
   rollback:
     description: "列出或恢复文件系统检查点（恢复时保留你的手动修改；--all 强制覆盖）"
-  snapshot:
-    description: "创建或恢复 Haneka 配置/状态的快照"
-  export:
-    description: "将配置档（配置、技能、主题）导出为可分享的归档"
-  import:
-    description: "将分享的配置档归档导入为新配置档"
   stop:
-    description: "终止所有正在运行的后台进程"
+    description: "中断正在运行的回合，并停止此会话的后台子代理和进程"
   discard:
-    description: "丢弃 Haneka 重启时丢失的回合，让此聊天的队列继续运行"
+    description: "丢弃 Haneka Agent 重启时丢失的回合，让此聊天的队列继续运行"
   pause:
     description: "全局暂停新工作（紧急停止）；'/pause off' 恢复"
   deny:
@@ -1595,9 +1577,7 @@ slash:
   steer:
     description: "在下一次工具调用后插入一条消息，不打断执行"
   goal:
-    description: "设定一个长期目标，Haneka 会跨回合持续推进直到达成"
-  heartbeat:
-    description: "设置一条周期性提示词，在空闲时重新进入此会话"
+    description: "设定一个长期目标，Haneka Agent 会跨回合持续推进直到达成"
   refine:
     description: "立即回顾本次对话，并将经验保存到记忆/技能"
   review:
@@ -1608,12 +1588,8 @@ slash:
     description: "将 markdown 实施计划写入 .hermes/plans/，不执行任何操作"
   moa:
     description: "用默认的 Mixture of Agents 预设运行一条提示词，然后恢复你的模型"
-  subgoal:
-    description: "为当前目标添加或管理附加标准"
   status:
     description: "显示会话、模型、token 与上下文信息"
-  egress:
-    description: "显示 Docker 出站代理状态"
   context:
     description: "显示详细的上下文窗口视图：用量仪表、分类占比、压缩统计与吞吐量"
   whoami:
@@ -1626,22 +1602,16 @@ slash:
     description: "显示当前配置"
   model:
     description: "切换模型（仅限本会话；--global 持久保存）"
-  codex-runtime:
-    description: "为 OpenAI/Codex 模型开关 codex app-server 运行时"
   personality:
     description: "设置预定义人格"
   statusbar:
     description: "开关上下文/模型状态栏"
-  battery:
-    description: "开关状态栏中的彩色电量指示器"
   timestamps:
     description: "开关消息和 /history 中的 [HH:MM] 时间戳"
   diff:
     description: "显示工作目录中的 git 变更"
   verbose:
     description: "循环切换工具进度显示：off -> new -> all -> verbose"
-  focus:
-    description: "开关专注视图 — 只显示你的提示词和最终回复"
   footer:
     description: "开关最终回复中的网关运行时元数据页脚"
   yolo:
@@ -1654,14 +1624,12 @@ slash:
     description: "快速模式 — OpenAI Priority Processing / Anthropic Fast Mode（normal/fast/auto/cold）"
   skin:
     description: "显示或更换显示主题"
-  indicator:
-    description: "选择 TUI 忙碌指示器样式"
   voice:
     description: "开关语音模式"
   wake:
-    description: "开关 'Hey Haneka' 唤醒词监听"
+    description: "开关 'Hey Haneka Agent' 唤醒词监听"
   busy:
-    description: "控制 Haneka 工作期间收到消息时的处理方式"
+    description: "控制 Haneka Agent 工作期间收到消息时的处理方式"
   tools:
     description: "管理工具：/tools [list|disable|enable] [name...]"
   toolsets:
@@ -1674,8 +1642,6 @@ slash:
     description: "列出技能包（为多个技能提供 /<name> 别名）"
   pet:
     description: "开关或领养 petdex 吉祥物（/pet、/pet list、/pet <slug>）"
-  hatch:
-    description: "根据描述生成一只新的 petdex 宠物"
   learn:
     description: "从你描述的任何内容学习可复用技能（目录、URL、本次聊天、笔记）"
   init:
@@ -1691,17 +1657,11 @@ slash:
   kanban:
     description: "多配置档协作看板（任务、链接、评论）"
   reload:
-    description: "将 .env 变量重新加载到运行中的会话"
-  reload-mcp:
-    description: "从配置重新加载 MCP 服务器"
-  reload-skills:
-    description: "重新扫描 ~/.hermes/skills/ 以发现新安装或已移除的技能"
+    description: "重新加载 .env、MCP 服务器（mcp）或技能（skills）"
   browser:
     description: "通过 CDP 将浏览器工具接入你正在运行的 Chromium 系浏览器"
   plugins:
     description: "列出已安装的插件及其状态"
-  commands:
-    description: "浏览全部命令与技能（分页）"
   help:
     description: "显示可用命令（/help skills 列出技能命令，/help <text> 过滤）"
   palette:
@@ -1710,16 +1670,14 @@ slash:
     description: "等待活跃运行结束后平滑重启网关"
   usage:
     description: "显示 token 用量与速率限制；`reset` 兑换已存下的 Codex 限额重置"
-  subscription:
-    description: "查看你的 Nous 套餐并在浏览器中更改"
   login:
     description: "使用 Nous 账号登录（保留你的连接器）"
-  topup:
-    description: "显示你的 Nous 余额并在门户中管理账单"
+  backup:
+    description: "状态快照与可分享的配置档归档 (snapshot, export, import)"
+  billing:
+    description: "你的 Nous 余额与套餐；`topup` 充值额度，`upgrade` 更改套餐"
   platforms:
-    description: "显示网关/消息平台状态"
-  platform:
-    description: "暂停、恢复或列出出错的网关平台"
+    description: "显示消息平台状态；暂停或恢复失败平台的重新连接"
   copy:
     description: "将最后一条助手回复复制到剪贴板"
   paste:
@@ -1763,6 +1721,7 @@ cli:
     placeholder_busy_interrupt: "输入以改变本轮方向 · Tab 排到之后"
     placeholder_busy_queue: "输入以排队一条本轮结束后的消息"
   billing:
+    subcommand_usage: "用法：/billing [topup|upgrade]"
     load_failed: "{label}：{error}"
     load_failed_label: "无法加载账单信息"
     not_logged_in: "尚未登录 Nous Portal。"
@@ -1795,9 +1754,9 @@ cli:
     plan_free: "免费版"
     renews_suffix: " · {date} 续费"
     plan_line: "套餐：{plan}{renews}"
-    free_models_only_hint: "> 免费版 · 仅可使用免费模型。运行 /subscription 以使用付费模型。"
-    low_balance_usage: "! 余额不足 · 剩余 {amount}。请运行 /topup 或 /subscription。"
-    usage_cta: "运行 /subscription 更换套餐 · /topup 为余额充值"
+    free_models_only_hint: "> 免费版 · 仅可使用免费模型。运行 /billing upgrade 以使用付费模型。"
+    low_balance_usage: "! 余额不足 · 剩余 {amount}。请运行 /billing topup 或 /billing upgrade。"
+    usage_cta: "运行 /billing upgrade 更换套餐 · /billing topup 为余额充值"
     choice_cancel: "取消"
     choice_back: "返回"
     choice_go_back: "返回上一级"
@@ -1829,17 +1788,17 @@ cli:
     keep_going_choice: "用额度继续"
     keep_going_desc: "包含的用量用完后，使用你的额度"
     keep_going_on_line: "用额度继续：开（包含的用量用完后，使用你的额度）"
-    keep_going_off_line: "用额度继续：关（Haneka 等待重置）"
+    keep_going_off_line: "用额度继续：关（Haneka Agent 等待重置）"
     keep_going_confirm_title: "用额度继续？"
-    keep_going_confirm_body: "包含的用量用完后，使用你的额度。关闭时，Haneka 等待重置。"
+    keep_going_confirm_body: "包含的用量用完后，使用你的额度。关闭时，Haneka Agent 等待重置。"
     keep_going_turn_on: "开启"
-    keep_going_keep_off_desc: "保持关闭：Haneka 等待重置"
+    keep_going_keep_off_desc: "保持关闭：Haneka Agent 等待重置"
     keep_going_is_on_title: "用额度继续已开启"
     keep_going_turn_off: "关闭"
-    keep_going_turn_off_desc: "Haneka 等待重置"
+    keep_going_turn_off_desc: "Haneka Agent 等待重置"
     keep_going_leave_on: "保持开启"
     keep_going_turned_on: "✅ 用额度继续：开。包含的用量用完后，使用你的额度。"
-    keep_going_turned_off: "✅ 用额度继续：关。Haneka 等待重置。"
+    keep_going_turned_off: "✅ 用额度继续：关。Haneka Agent 等待重置。"
     cancelled: "已取消。"
     cancelled_yellow: "🟡 已取消。"
     cancelled_no_funds: "已取消。未添加资金。"
@@ -1870,7 +1829,7 @@ cli:
     confirm_purchase: "确认购买"
     total_line: "合计：{amount}"
     portal_card_will_be_charged: "将从你在门户上保存的银行卡扣款。"
-    consent_charge: "确认即表示你允许 HongYun Lab（红云实验室） 从你的银行卡扣款。"
+    consent_charge: "确认即表示你允许 Nous Research 从你的银行卡扣款。"
     choice_pay_now: "立即支付 {amount}"
     desc_submit_charge: "提交扣款"
     desc_manage_card_billing: "在浏览器中管理银行卡/账单"
@@ -1897,16 +1856,16 @@ cli:
     monthly_cap_reached: "🔴 已达到月度消费上限。"
     try_again_in_min: " （约 {minutes} 分钟后重试）"
     too_many_charges: "🟡 当前扣款请求过多{mins}。这不是支付失败。"
-    remote_spending_needs_approval: "🔴 远程消费需要批准——运行 /topup 允许后重试。"
+    remote_spending_needs_approval: "🔴 远程消费需要批准——运行 /billing topup 允许后重试。"
     your_topup: "你的充值"
     charge_stepup_explain: "要从此终端扣款，需先允许一次远程消费。它会打开浏览器进行授权，之后 {amount} 会在这里继续。"
     charge_stepup_noninteractive: "运行 `hermes portal` 并允许远程消费，然后重试。"
-    charge_stepup_declined: "未扣款。想允许远程消费时，运行 /topup 即可。"
+    charge_stepup_declined: "未扣款。想允许远程消费时，运行 /billing topup 即可。"
     charge_stepup_not_granted: "无法允许远程消费——需要组织管理员或所有者批准。你的银行卡未被扣款。"
-    allowed_but_org_off: "此终端已允许远程消费，但此组织仍处于关闭状态。账单管理员可在门户的 Haneka Agent 页面开启，然后再运行 /topup。"
+    allowed_but_org_off: "此终端已允许远程消费，但此组织仍处于关闭状态。账单管理员可在门户的 Haneka Agent 页面开启，然后再运行 /billing topup。"
     allowed_no_card: "已允许远程消费——但尚未绑定银行卡。"
     topup_on_portal_to_continue: "请在门户上充值并管理账单以继续。"
-    allowed_run_topup: "已允许远程消费。运行 /topup 继续。"
+    allowed_run_topup: "已允许远程消费。运行 /billing topup 继续。"
     choice_resume_topup: "恢复 {amount} 充值"
     desc_resume_topup: "完成被搁置的购买"
     resume_topup_title: "恢复你的充值"
@@ -1931,7 +1890,7 @@ cli:
     threshold_label: "当余额低于"
     reload_to_label: "将余额充至"
     reload_must_exceed_threshold: "🔴 充值目标金额必须大于阈值。"
-    auto_reload_consent: "确认即表示你授权 HongYun Lab（红云实验室） 在余额降至 {threshold} 时从 {card} 扣款。可随时在此或门户上关闭。"
+    auto_reload_consent: "确认即表示你授权 Nous Research 在余额降至 {threshold} 时从 {card} 扣款。可随时在此或门户上关闭。"
     turn_on_auto_reload_question: "开启自动充值？"
     auto_reload_enabled: "✅ 自动充值已开启：低于 {threshold} → 充至 {reload_to}。"
     auto_reload_disabled: "✅ 自动充值已关闭。"
@@ -1944,7 +1903,7 @@ cli:
     load_failed_label: "无法加载订阅信息"
     team_header: "团队订阅"
     a_team_org: "一个团队组织"
-    team_connected: "此终端已连接到 {org}。团队使用共享余额 · 使用 /topup 添加资金。"
+    team_connected: "此终端已连接到 {org}。团队使用共享余额 · 使用 /billing topup 添加资金。"
     personal_note: "个人订阅属于你的个人账户。"
     your_plan: "你的套餐"
     cancels: "取消"
@@ -1965,7 +1924,7 @@ cli:
     low_balance: "! 余额不足 · 剩余 {amount}。请在运行中途被截断前充值或升级。"
     plan_changes_need_admin: "更换套餐需要组织管理员/所有者权限。"
     manage_url_line: "管理你的订阅：{url}"
-    open_then_rerun: "在浏览器中打开，然后重新运行 /subscription。"
+    open_then_rerun: "在浏览器中打开，然后重新运行 /billing upgrade。"
     start_subscription: "开通订阅"
     choose_plan: "选择套餐"
     start_opens_portal: "开通订阅会打开门户以添加你的银行卡。"
@@ -1974,7 +1933,7 @@ cli:
     cancelled_no_plan_started: "🟡 已取消。未开通任何套餐。"
     opening_portal_to_start: "正在打开门户以开通 {plan}…"
     open_url_to_start: "打开此链接以开通 {plan}：{url}"
-    finish_in_browser: "在浏览器中完成，然后重新运行 /subscription。"
+    finish_in_browser: "在浏览器中完成，然后重新运行 /billing upgrade。"
     manage_your_subscription: "管理你的订阅"
     desc_open_subscription_page: "在浏览器中打开订阅页面"
     choice_copy_link: "复制链接"
@@ -2030,14 +1989,14 @@ cli:
     pending_scheduled: "已计划——你的套餐今天不会变更。你将保留至本计费周期结束，然后自动切换。"
     pending_cancel_scheduled: "已计划——你的套餐将持续有效至本计费周期结束，然后取消。今天没有任何变化。"
     pending_resumed: "已撤销——你将继续使用当前套餐。"
-    rerun_to_review: "可随时重新运行 /subscription 查看。"
+    rerun_to_review: "可随时重新运行 /billing upgrade 查看。"
     stepup_explain: "要从终端更换套餐，需先允许一次远程消费。它会打开浏览器进行授权，之后你的变更会在这里继续。"
-    stepup_noninteractive: "运行 `hermes portal` 并允许远程消费，然后重新运行 /subscription。"
+    stepup_noninteractive: "运行 `hermes portal` 并允许远程消费，然后重新运行 /billing upgrade。"
     stepup_declined: "未做任何变更。准备好后再允许远程消费即可。"
     stepup_not_granted: "无法允许远程消费——需要组织管理员或所有者为此组织批准。"
     remote_spending_not_allowed_yet: "🟡 尚未允许远程消费。请先允许，然后重试。"
     upgrade_ambiguous: "🟡 无法确认升级结果——你的银行卡可能已被扣款，也可能没有。"
-    rerun_to_check_plan: "重试前请重新运行 /subscription 检查你的套餐。"
+    rerun_to_check_plan: "重试前请重新运行 /billing upgrade 检查你的套餐。"
   model:
     switched: "✓ 已切换模型：{model}"
     acting_model: "实际运行模型（按此计费）：{model}"
@@ -2061,7 +2020,7 @@ cli:
     reset_none: "已在使用配置的默认模型（{model}）— 无需重置。"
     reset_no_default: "config.yaml 中没有 model.default — 没有可重置的目标。"
     choice_switch_anyway: "仍然切换"
-    desc_switch_anyway: "在当前 Haneka 会话中使用此模型。"
+    desc_switch_anyway: "在当前 Haneka Agent 会话中使用此模型。"
     choice_cancel: "取消"
     desc_keep_current_model: "保留当前模型。"
     confirm_choice_prompt: "选择 [1/2]： "
@@ -2222,7 +2181,7 @@ cli:
     err_termux_app_missing: "检测到 Termux:API 命令包，但缺少对应的 Android 应用。\n请安装/更新 Termux:API Android 应用，然后重试 /voice on。"
     err_mic_access: "语音模式需要麦克风权限。\n请运行 pkg install termux-api 并安装 Termux:API Android 应用，然后重试 /voice on。"
     err_audio_capture: "语音模式需要音频采集功能。"
-    err_stt_provider: "语音模式需要一个 STT 提供方来进行转写。\n请运行 hermes tools 并配置 Speech-to-Text，然后重启 Haneka。"
+    err_stt_provider: "语音模式需要一个 STT 提供方来进行转写。\n请运行 hermes tools 并配置 Speech-to-Text，然后重启 Haneka Agent。"
     silence_autostop: "检测到静音，自动停止..."
     hint_continuous: "静音时自动停止 | {shortcut} 停止并退出连续模式"
     hint_termux: "Termux:API 采集 | {shortcut} 停止"
@@ -2276,7 +2235,7 @@ cli:
     label_surface: "  界面：     {surface}"
     label_new_session: "  新建会话： {value}"
     mic_silent_warning: "⚠ 麦克风只输入了静音 — 监听器什么都听不到。"
-    mic_silent_macos_hint: "macOS 上：系统设置 > 隐私与安全性 > 麦克风 — 允许你的终端/Haneka，然后执行 /wake off + /wake on。"
+    mic_silent_macos_hint: "macOS 上：系统设置 > 隐私与安全性 > 麦克风 — 允许你的终端/Hermes，然后执行 /wake off + /wake on。"
     wake_enable_hint: "使用 /wake on 启用"
     enable_first_hint: "请先启用语音模式：/voice on"
     tts_no_provider: "警告：没有可用的 TTS 提供方。请安装 edge-tts 或设置 API 密钥。"
@@ -2373,7 +2332,7 @@ cli:
     failed: "连接失败"
     authorized_no_tools: "已授权，但工具不可用。"
     connected: "已连接"
-    named_account: "Haneka 将这个 {name} 账号命名为 {alias}。随时可以重命名。"
+    named_account: "Haneka Agent 将这个 {name} 账号命名为 {alias}。随时可以重命名。"
     waiting: "等待中…"
   editor:
     only_interactive: "外部编辑器仅在交互式 CLI 中可用。"
@@ -2408,7 +2367,7 @@ cli:
   secret:
     bell_sudo: "sudo 密码"
     sudo_timeout: "⏱ 超时——不使用 sudo 继续"
-    sudo_received: "✓ 已收到密码（本会话内缓存）"
+    sudo_received: "✓ 已收到密码（保存在内存中，本会话内传给 sudo，而不是模型；命令输出仍会发送给模型）"
     sudo_skipped: "⏭ 已跳过"
     bell_unlock: "解锁 {name}"
     stays_locked: "⏭ {name} 保持锁定"
@@ -2491,6 +2450,9 @@ cli:
     invalid_count: "(._.) 无效的数量 {value}——请使用 /undo 或 /undo N。"
     removes_last_exchange: "这将从历史中删除最近一轮用户/助手对话。"
     removes_last_turns: "这将从历史中删除最近 {count} 个用户回合。"
+  viewer_turn:
+    continued_on: "── 在 {surface} 继续 ──"
+    continued_elsewhere: "── 在其他地方继续 ──"
   resume:
     tool_calls_one: "[{count} 次工具调用：{names}]"
     tool_calls_other: "[{count} 次工具调用：{names}]"
@@ -2556,7 +2518,7 @@ cli:
     delivering_leftover_steer: "⏩ 将剩余的 /steer 作为下一回合送达：'{preview}'"
     reasoning_label: "推理"
     reasoning_more_lines: "...（还有 {count} 行——输入 /reasoning full 查看全部）"
-    billing_cta_nous: "运行 [bold]/topup[/] 充值额度，或 [bold]/subscription[/] 更换套餐。"
+    billing_cta_nous: "运行 [bold]/billing topup[/] 充值额度，或 [bold]/billing upgrade[/] 更换套餐。"
     billing_cta_provider: "通过 {provider} 添加额度"
     your_provider: "你的提供方"
     billing_cta_switch: "或使用 [bold]/model <model> --provider <provider>[/] 切换提供方。"
@@ -2581,7 +2543,7 @@ cli:
     yolo_bypass_suffix: " （YOLO 绕过已启用）"
     ctx_left_prefix: "剩余 {percent}% · "
     ctx_tokens_used: "{left}已用 {used} / {max} tokens"
-    status_title: "Haneka CLI 状态"
+    status_title: "Haneka Agent CLI 状态"
     label_reasoning: "推理"
     label_approvals: "审批"
     label_context: "上下文"
@@ -2650,7 +2612,7 @@ cli:
     battery_none_nothing_shown: "未检测到电池，此处不会显示任何内容"
     battery_currently: " — 当前 {reading}"
     battery_state: "电池指示器{state}{detail}"
-    battery_usage: "用法：/battery [on|off|status]"
+    battery_usage: "用法：/statusbar battery [on|off|status]"
     battery_on: "电池指示器已开启{detail}"
     battery_off: "电池指示器已关闭"
     latency_label: "{value}s"
@@ -2668,6 +2630,8 @@ cli:
     ctx_fallback: " 默认值"
     ctx_unknown: "上下文 --"
     yolo_badge: "⚠ YOLO"
+    cache_live: "● 有效"
+    cache_cold: "○ 失效"
     stash_header_one: "📌 暂存（{count} 项）"
     stash_header_other: "📌 暂存（{count} 项）"
     stash_footer: "↑↓ Enter=恢复  D=删除  Esc"
@@ -2725,9 +2689,9 @@ cli:
       short_queue: "排队到下一回合"
       short_steer: "引导到当前运行中（在下一次工具调用后）"
       short_interrupt: "立即重定向当前运行"
-      long_queue: "Haneka 忙碌时，按 Enter 会将后续输入排队。"
+      long_queue: "Haneka Agent 忙碌时，按 Enter 会将后续输入排队。"
       long_steer: "按 Enter 会将你的消息引导到当前运行中（在下一次工具调用后）。"
-      long_interrupt: "Haneka 忙碌时，按 Enter 会重定向当前运行；/stop 仍可取消它。"
+      long_interrupt: "Haneka Agent 忙碌时，按 Enter 会重定向当前运行；/stop 仍可取消它。"
       usage: "用法：/busy [queue|steer|interrupt|status]"
       status: "忙碌输入模式：{mode}"
       enter_while_busy: "忙碌时按 Enter：{behavior}"
@@ -2753,7 +2717,7 @@ cli:
       valid_scope: "范围：        默认仅本会话，加 --global 可持久保存"
       effort_set: "✓ 推理强度已设为 '{effort}' {scope}"
     indicator:
-      usage: "用法：/indicator [{styles}]"
+      usage: "用法：/statusbar indicator [{styles}]"
       status: "忙碌指示器样式：{style}"
       unknown_style: "(._.) 未知的指示器样式：{arg}"
       label: "忙碌指示器样式"
@@ -2773,7 +2737,7 @@ cli:
       progress_save: "┊ 正在保存…"
       progress_drawing: "┊ 正在绘制 {state}…"
       describe_prompt: "(o_o) 描述你的宠物： "
-      usage: "(o_o) 用法：/hatch <描述>  （例如 /hatch a tiny cyber fox）"
+      usage: "(o_o) 用法：/pet hatch <描述>  （例如 /pet hatch a tiny cyber fox）"
       default_name: "宠物"
       designing: "(o_o) 正在设计 '{concept}'…（需要约一分钟的图像模型调用）"
       base_failed: "(x_x) 无法生成基础形象：{error}"
@@ -2799,7 +2763,7 @@ cli:
       stat_hint: "运行 /diff --stat 查看摘要"
       stat_hint_session: "运行 /diff session --stat 查看摘要"
       not_enabled: "检查点未启用，因此没有会话基线。\n启用方式：hermes --checkpoints\n或在 config.yaml 中设置：checkpoints: { enabled: true }\n（普通 /diff 仍可用 — 它直接使用 git。）"
-      no_session_changes: "没有变更 — Haneka 尚未在此编辑任何文件。"
+      no_session_changes: "没有变更 — Haneka Agent 尚未在此编辑任何文件。"
     rollback:
       not_enabled: "检查点未启用。\n启用方式：hermes --checkpoints\n或在 config.yaml 中设置：checkpoints: { enabled: true }"
       none_here_showing_all: "{cwd} 没有检查点 — 显示所有目录。"
@@ -2813,9 +2777,9 @@ cli:
       chat_turn_undone: "已撤销聊天回合，以匹配恢复后的文件状态。"
     snapshot:
       unknown_subcommand: "未知子命令：{subcommand}"
-      usage: "用法：/snapshot [list|create [label]|restore <id>|prune [N]]"
+      usage: "用法：/backup snapshot [list|create [label]|restore <id>|prune [N]]"
       none_yet: "还没有状态快照。"
-      create_hint: "创建一个：/snapshot create [label]"
+      create_hint: "创建一个：/backup snapshot create [label]"
       list_header: "状态快照（{dir}/state-snapshots/）："
       col_num: "#"
       col_id: "ID"
@@ -2824,21 +2788,21 @@ cli:
       col_label: "标签"
       created: "快照已创建：{snapshot_id}"
       nothing_to_snapshot: "未找到可快照的状态文件。"
-      usage_restore: "用法：/snapshot restore <snapshot-id>"
+      usage_restore: "用法：/backup snapshot restore <snapshot-id>"
       most_recent: "最近一个：{snapshot_id}"
       invalid_number: "快照编号无效。请使用 1-{max}。"
       restored: "已从 {snapshot_id} 恢复状态"
       restart_recommended: "建议重启网关/控制台进程，以加载 state.db 的更改。"
       not_found: "未找到快照：{snapshot_id}"
       restore_incomplete: "快照 {snapshot_id} 未完全恢复：部分文件被拒绝（请查看日志）"
-      usage_prune: "用法：/snapshot prune [保留数量]"
+      usage_prune: "用法：/backup snapshot prune [保留数量]"
       pruned: "已清理 {deleted} 个旧快照（保留 {keep} 个）。"
     export:
-      usage: "用法：/export [profile] [-o output.tar.gz]"
+      usage: "用法：/backup export [profile] [-o output.tar.gz]"
       exported: "✓ 已将 '{name}' 导出到 {path}"
-      share_hint: "分享方式：对方运行 /import 或 `hermes profile import <archive>`。"
+      share_hint: "分享方式：对方运行 /backup import 或 `hermes profile import <archive>`。"
     import:
-      usage: "用法：/import <archive.tar.gz> [--name <name>]"
+      usage: "用法：/backup import <archive.tar.gz> [--name <name>]"
       imported: "✓ 已导入配置档 '{name}' 到 {path}"
       wrapper_created: "已创建包装脚本：{path}"
       use_it: "使用方式：hermes -p {name}"
@@ -2924,7 +2888,7 @@ cli:
       resumed_other: "↻ 已恢复会话 {session_id}{title}（{count} 条用户消息，共 {total} 条）"
       resumed_empty: "↻ 已恢复会话 {session_id}{title} — 没有消息，重新开始。"
       not_found: "未找到会话：{target}"
-      not_found_hint: "使用 /sessions 或 `hermes sessions list` 查看可用会话。"
+      not_found_hint: "使用 /resume 或 `hermes sessions list` 查看可用会话。"
       compressed_redirect: "会话 {session_id} 已被压缩为 {resolved_id}；正在带着你的转录恢复其后继会话。"
     sessions:
       none_yet: "(._.) 还没有历史会话。"
@@ -3101,20 +3065,6 @@ cli:
       remote_gateway: "/browser connect 和 /browser disconnect 管理网关主机上的 Chromium 系浏览器 — 仅在连接到本地网关时可用。"
       checking: "正在检查 {url} 的 Chromium 系浏览器远程调试..."
       status_gateway_default: "🌐 浏览器：网关的默认浏览器后端（无实时 CDP 连接）"
-    heartbeat:
-      label: "心跳"
-      paused: "⏸ 心跳已暂停：{prompt}"
-      none_set: "未设置心跳。"
-      none_to_resume: "没有可恢复的心跳。"
-      resumed: "▶ 心跳已恢复（每 {interval}）：{prompt}"
-      cleared: "✓ 心跳已清除。"
-      usage: "用法：/heartbeat every <interval> <prompt>   （例如 /heartbeat every 10m 检查 CI）"
-      usage_also: "另有：/heartbeat status | pause | resume | clear"
-      interval_too_small: "间隔太短——最小为 {min_seconds} 秒。"
-      prompt_required: "用法：/heartbeat every <interval> <prompt>——必须提供提示词。"
-      invalid_label: "无效心跳"
-      set: "♥ 心跳已设置（每 {interval}）：{prompt}"
-      set_note: "会话空闲且间隔已到时，作为普通回合触发。使用 /heartbeat pause | resume | clear 进行管理；仅在当前 Haneka 进程运行期间有效——如需持久化的计划任务，请使用 `hermes cron`。"
     refine:
       nothing_yet: "还没有可精炼的内容——请先发送一条消息。"
       empty: "还没有可精炼的内容——对话为空。"
@@ -3133,8 +3083,8 @@ cli:
       goal_defers_note: "注意：当前会话由一个活跃的 /goal 驱动——循环唤醒会推迟到目标完成、暂停或搁置之后。"
     subgoal:
       no_goal: "没有活跃的目标。使用 /goal <text> 设置一个。"
-      usage_remove: "用法：/subgoal remove <n>"
-      remove_needs_int: "/subgoal remove：<n> 必须是整数（从 1 开始的序号）。"
+      usage_remove: "用法：/goal remove <n>"
+      remove_needs_int: "/goal remove：<n> 必须是整数（从 1 开始的序号）。"
       removed: "✓ 已删除子目标 {index}：{text}"
       cleared_one: "✓ 已清除 {count} 个子目标。"
       cleared_other: "✓ 已清除 {count} 个子目标。"
@@ -3157,7 +3107,7 @@ cli:
       editor_failed: "(>_<) 无法打开编辑器：{error}"
       empty: "(._.) 提示词为空——未发送。"
     focus:
-      usage: "用法：/focus [on|off|status]"
+      usage: "用法：/verbose focus [on|off|status]"
     toggle:
       save_failed: "无法将 {setting} 设置保存到 config.yaml"
     footer:
@@ -3188,12 +3138,12 @@ cli:
   tip_line: "✦ 提示：{tip}"
   banner:
     context_too_low: "⚠️  上下文长度仅有 {tokens} tokens — 对于使用工具的代理来说可能太小了。"
-    context_minimum: "Haneka 至少需要 {tokens} tokens。工具 schema 加系统提示词会占用很大的固定前缀。"
+    context_minimum: "Haneka Agent 至少需要 {tokens} tokens。工具 schema 加系统提示词会占用很大的固定前缀。"
     fix_ollama: "Ollama 修复方法：OLLAMA_CONTEXT_LENGTH={tokens} ollama serve"
     fix_lm_studio: "LM Studio 修复方法：在模型设置中设置上下文长度 → 重新加载模型"
     fix_local_server: "修复方法：启动服务器时至少使用 {tokens_k}K 上下文（llama.cpp：-c {tokens}），或在 config.yaml 中将 model.ollama_num_ctx 设为服务器实际提供的窗口大小"
     fix_config: "修复方法：在 config.yaml 中设置 model.context_length，或调大服务器的上下文设置"
-    hermes_models_not_agentic: "⚠  HongYun Lab（红云实验室） 的 Haneka 3 和 4 模型不是代理型模型，并非为 Haneka Agent 设计。"
+    hermes_models_not_agentic: "⚠  Nous Research 的 Hermes 3 和 4 模型不是代理型模型，并非为 Hermes Agent 设计。"
     hermes_models_lack_tools: "它们缺少代理工作流所需的工具调用能力。建议使用代理型模型（Claude、GPT、Gemini、DeepSeek 等）。"
     hermes_models_switch_hint: "切换方式：/model sonnet  或  /model gpt5"
     project_skills_loaded: "◆ 已从此仓库加载 {count} 个项目技能"
@@ -3204,6 +3154,7 @@ cli:
     type_help: "输入 /help 查看完整列表。"
     ambiguous: "命令有歧义：{command}"
     did_you_mean_many: "你是想输入：{candidates}？"
+    messaging_only: "{command} 在消息聊天（Telegram、Discord、Slack 等）中使用，无法在 CLI 中运行 — 未发送任何内容。"
   config:
     title: "(^_^) 配置"
     loaded: "（已加载）"
@@ -3247,9 +3198,9 @@ cli:
     the_provider: "提供方"
     the_current_model: "当前模型"
     with_details: "{lead}\n详情：{details}"
-    agent_init_failed: "Haneka 无法建立模型连接：{error}。你的消息未发送。运行 `hermes doctor` 检查配置，或用 /model 选择其他提供方。"
+    agent_init_failed: "Haneka Agent 无法建立模型连接：{error}。你的消息未发送。运行 `hermes doctor` 检查配置，或用 /model 选择其他提供方。"
   gateway:
-    starting: "正在启动 Haneka 网关（消息平台）..."
+    starting: "正在启动 Haneka Agent 网关（消息平台）..."
   gateway_status:
     header: "(✿◠‿◠) 网关状态"
     platform_config_header: "消息平台配置："
@@ -3294,7 +3245,7 @@ cli:
   mcp_watch:
     changed_reload_skipped: "🔄 MCP 服务器配置已更改 — 已跳过重新加载（自动重载已禁用）。"
     not_applied_run: "新设置尚未生效。如需立即应用，请运行："
-    cache_note: "⚠️  注意：/reload-mcp 会重建工具集并使提供方的提示词缓存失效（下一条消息将重新发送全部输入 tokens）。"
+    cache_note: "⚠️  注意：/reload mcp 会重建工具集并使提供方的提示词缓存失效（下一条消息将重新发送全部输入 tokens）。"
     changed_reloading: "🔄 MCP 服务器配置已更改 — 正在重新连接..."
   plugin:
     command_error: "插件命令出错：{error}"
@@ -3306,7 +3257,7 @@ cli:
     timed_out: "快捷命令超时（30 秒）"
     error: "快捷命令出错：{error}"
   reload_mcp:
-    title: "⚠️  /reload-mcp — 提示词缓存失效警告"
+    title: "⚠️  /reload mcp — 提示词缓存失效警告"
     detail: "重新加载 MCP 服务器会重建本会话的工具集，\n并使提供方的提示词缓存失效。下一条消息将\n重新发送全部输入 tokens（在长上下文或\n高推理模型上可能开销较大）。"
     choice_once: "批准一次"
     choice_once_hint: "立即重新加载"
@@ -3315,7 +3266,7 @@ cli:
     choice_cancel: "取消"
     choice_cancel_hint: "保持 MCP 工具不变"
     unchanged: "MCP 工具未更改。"
-    always_msg: "🔒 以后的 /reload-mcp 调用将无需确认直接执行。"
+    always_msg: "🔒 以后的 /reload mcp 调用将无需确认直接执行。"
     once_verb: "正在重新加载"
     reloading: "🔄 正在重新加载 MCP 服务器..."
     reconnected: "♻️  已重新连接：{names}"
@@ -3329,9 +3280,9 @@ cli:
     added_header: "➕ 新增技能："
     removed_header: "➖ 移除技能："
   gateway_restart:
-    waiting: "Haneka 正在重启以完成更新或重启；正在等待它恢复…"
-    timed_out: "Haneka 未能在规定时间内完成重启。请检查 `hermes gateway status`，然后重新启动 `hermes`。"
-    stopped: "已停止等待 Haneka 重启；未启动任何内容。"
+    waiting: "Haneka Agent 正在重启以完成更新或重启；正在等待它恢复…"
+    timed_out: "Haneka Agent 未能在规定时间内完成重启。请检查 `hermes gateway status`，然后重新启动 `hermes`。"
+    stopped: "已停止等待 Haneka Agent 重启；未启动任何内容。"
   session_store:
     unavailable_rich: "[bold yellow]⚠ 会话存储不可用[/bold yellow] — 本次对话将[bold]不会被保存[/bold]，之后也无法恢复。搜索历史会话的功能也已禁用。\n  原因：{reason}。\n  {action}\n  [dim]详情：{details}[/dim]"
     unavailable_plain: "警告：会话存储不可用 — 本次对话将不会被保存，之后也无法恢复。原因：{reason}。{action}"
@@ -3376,6 +3327,7 @@ cli:
     label_current_context: "当前上下文："
     label_messages: "消息数："
     label_compressions: "压缩次数："
+    label_prompt_cache: "提示缓存："
   verbose:
     label_off: "工具进度：关闭"
     detail_off: "静默模式，只显示最终回复。"
@@ -3385,6 +3337,7 @@ cli:
     detail_all: "显示每次工具调用。"
     label_verbose: "工具进度：详细"
     detail_verbose: "完整参数、结果和思考块。"
+    usage: "用法: /verbose [off|new|all|verbose] · /verbose focus [on|off|status]"
   whoami:
     you_label: "你："
     you_value: "cli（本地终端）"
@@ -3582,15 +3535,15 @@ explainer:
   persistence:
     compression: "本回合已停止，因为另一个进程正在压缩此会话。你的消息应已保存——请在压缩完成后重新发送。"
     compression_closed: "本回合已停止，因为此会话已被上下文压缩轮换，且无法接管其实时后续会话。存储本身没有问题——请刷新客户端（或开始新回合）以获取新的会话 ID，然后重新发送你的消息。"
-    turn_lease: "本回合已停止，因为另一个 Haneka 进程接管了此会话。你的回复未保存——请等待另一个进程完成后重新发送。"
-    session_row_missing: "此会话在聊天仍打开时被从存储中删除，且 Haneka 无法重新创建它，因此这条消息未保存。请重新发送；如果持续失败，请运行 `hermes {profile_arg}doctor`。"
-    locked: "本回合已停止，因为会话存储正忙（另一个 Haneka 进程正在写入状态数据库）。你的消息应已保存——请稍后重新发送。"
-    replaced: "会话数据库文件在 Haneka 运行期间被替换，因此这条消息未保存（副本保留在 {home}/sessions/ 中）。请停止 Haneka（`hermes {profile_arg}gateway stop`），运行 `hermes {profile_arg}doctor`——不要运行 `hermes {profile_arg}doctor --fix`，那会就地修复错误的文件——然后重新启动并再次发送你的消息。高级恢复步骤见日志。"
-    deleted_wal: "另一个 Haneka 进程仍持有会话数据库预写日志的旧副本，为保护文件安全，Haneka 已停止写入，因此这条消息未保存（副本保留在 {home}/sessions/ 中）。数据没有丢失。请退出此配置文件下的所有 Haneka 进程（桌面应用、`hermes {profile_arg}gateway stop`、控制台、定时任务），运行 `hermes {profile_arg}doctor`——它会列出仍持有日志的进程——然后重新启动 Haneka 并再次发送你的消息。在这些进程运行期间，不要运行 `doctor --fix` 或删除任何 state.db 文件。指南：{recovery_docs}"
+    turn_lease: "本回合已停止，因为另一个 Haneka Agent 进程接管了此会话。你的回复未保存——请等待另一个进程完成后重新发送。"
+    session_row_missing: "此会话在聊天仍打开时被从存储中删除，且 Haneka Agent 无法重新创建它，因此这条消息未保存。请重新发送；如果持续失败，请运行 `hermes {profile_arg}doctor`。"
+    locked: "本回合已停止，因为会话存储正忙（另一个 Haneka Agent 进程正在写入状态数据库）。你的消息应已保存——请稍后重新发送。"
+    replaced: "会话数据库文件在 Haneka Agent 运行期间被替换，因此这条消息未保存（副本保留在 {home}/sessions/ 中）。请停止 Haneka Agent（`hermes {profile_arg}gateway stop`），运行 `hermes {profile_arg}doctor`——不要运行 `hermes {profile_arg}doctor --fix`，那会就地修复错误的文件——然后重新启动并再次发送你的消息。高级恢复步骤见日志。"
+    deleted_wal: "另一个 Haneka Agent 进程仍持有会话数据库预写日志的旧副本，为保护文件安全，Haneka Agent 已停止写入，因此这条消息未保存（副本保留在 {home}/sessions/ 中）。数据没有丢失。请退出此配置文件下的所有 Haneka Agent 进程（桌面应用、`hermes {profile_arg}gateway stop`、控制台、定时任务），运行 `hermes {profile_arg}doctor`——它会列出仍持有日志的进程——然后重新启动 Haneka Agent 并再次发送你的消息。在这些进程运行期间，不要运行 `doctor --fix` 或删除任何 state.db 文件。指南：{recovery_docs}"
     corrupt: "本回合已停止，因为状态数据库报告了结构性损坏（重启后对话记录将会丢失）。释放磁盘空间无济于事。恢复选项：\n1. 运行 `hermes {profile_arg}doctor --fix`\n2. 停止网关，然后用以下命令恢复：\n   hermes {profile_arg}sessions recover --source {db_path} --inspect-only\n   （如果报告可恢复）hermes {profile_arg}sessions recover --source {db_path} --output recovered-state.db\n   ——恢复前会先对受损文件做快照；切勿对正在使用的 state.db 运行 `sqlite3 ... \\\".recover\\\"`，有漏洞的 sqlite3 命令行可能使其进一步损坏\n3. 从 {backups_dir}/ 中的备份恢复\n然后重新发送你的消息。"
-    fts_index: "本回合已停止，因为会话搜索索引（FTS5）已损坏且无法分离，因此这条消息未保存。消息存储本身没有损坏：不要运行恢复工具或还原备份。请运行 `hermes {profile_arg}doctor --fix`（或重启 Haneka，它会在打开时修复索引），然后重新发送你的消息。"
-    disk: "Haneka 无法将此对话保存到磁盘，为避免丢失你的消息已停止。磁盘可能已满：请释放一些空间（或修复 {home}/state.db 的权限），然后重新发送你的消息。"
-    default: "Haneka 无法保存此对话，为避免丢失你的消息已停止。可能的原因：磁盘空间不足，或另一个 Haneka 进程正占用数据库。请关闭其他 Haneka 窗口，运行 `hermes {profile_arg}doctor` 检查存储，然后重新发送你的消息。"
+    fts_index: "本回合已停止，因为会话搜索索引（FTS5）已损坏且无法分离，因此这条消息未保存。消息存储本身没有损坏：不要运行恢复工具或还原备份。请运行 `hermes {profile_arg}doctor --fix`（或重启 Haneka Agent，它会在打开时修复索引），然后重新发送你的消息。"
+    disk: "Haneka Agent 无法将此对话保存到磁盘，为避免丢失你的消息已停止。磁盘可能已满：请释放一些空间（或修复 {home}/state.db 的权限），然后重新发送你的消息。"
+    default: "Haneka Agent 无法保存此对话，为避免丢失你的消息已停止。可能的原因：磁盘空间不足，或另一个 Haneka Agent 进程正占用数据库。请关闭其他 Haneka Agent 窗口，运行 `hermes {profile_arg}doctor` 检查存储，然后重新发送你的消息。"
   file_mutation:
     header: "⚠️ 文件修改校验器：本回合有 {count} 处文件编辑失败，无论上方措辞如何暗示。请运行 `git status` 或 `read_file` 确认实际落地的内容。"
     entry: "  • `{path}`——[{tool}] {preview}"
@@ -3623,7 +3576,7 @@ tips:
   t022: "/browser connect 通过 CDP 把浏览器工具连接到你正在运行的 Chromium 系浏览器。"
   t023: "/plugins 列出已安装的插件及其状态。"
   t024: "/cron 管理定时任务——设置周期性提示词，并投递到任意平台。"
-  t025: "/reload-mcp 无需重启即可热重载 MCP 服务器配置。"
+  t025: "/reload mcp 无需重启即可热重载 MCP 服务器配置。"
   t026: "/usage 显示 token 用量、费用明细和会话时长。"
   t027: "/insights 显示最近 30 天的用量分析。"
   t028: "/paste 会检查剪贴板中是否有图片，并将其附加到你的下一条消息。"
@@ -3641,7 +3594,7 @@ tips:
   t040: "可组合多个引用：\"Review @file:main.py and @file:test.py for consistency.\""
   t041: "Alt+Enter 插入换行以进行多行输入。（Windows Terminal 会拦截 Alt+Enter——请改用 Ctrl+Enter。）"
   t042: "Ctrl+C 中断代理。2 秒内连按两次则强制退出。"
-  t043: "Ctrl+Z 把 Haneka 挂起到后台——在 shell 中运行 fg 即可恢复。"
+  t043: "Ctrl+Z 把 Haneka Agent 挂起到后台——在 shell 中运行 fg 即可恢复。"
   t044: "Tab 键接受自动建议的灰色提示文字，或补全斜杠命令。"
   t045: "代理工作时直接输入新消息，即可中断并重新引导它。"
   t046: "Alt+V 把剪贴板中的图片粘贴到对话中。"
@@ -3670,15 +3623,15 @@ tips:
   t069: "hermes skills tap add myorg/skills-repo 添加自定义的 GitHub 技能源。"
   t070: "hermes skills snapshot export setup.json 导出你的技能配置，用于备份或分享。"
   t071: "hermes mcp add github --command npx 可从命令行添加 MCP 服务器。"
-  t072: "hermes mcp-serve 把 Haneka 本身作为 MCP 服务器运行，供其他代理使用。"
+  t072: "hermes mcp-serve 把 Haneka Agent 本身作为 MCP 服务器运行，供其他代理使用。"
   t073: "hermes auth add 允许你添加多个 API 密钥，用于凭据池轮换。"
   t074: "hermes completion bash >> ~/.bashrc 为所有命令和配置档启用 Tab 补全。"
   t075: "hermes logs -f 实时跟踪 agent.log。--level WARNING --since 1h 可筛选输出。"
-  t076: "hermes backup 把整个 Haneka 主目录打包成 zip 备份。"
+  t076: "hermes backup 把整个 Haneka Agent 主目录打包成 zip 备份。"
   t077: "hermes profile create coder 创建一个隔离的配置档，它会成为一条独立命令。"
   t078: "hermes profile create work --clone 把你当前的配置和密钥复制到新配置档。"
   t079: "hermes update 会自动把新的内置技能同步到所有配置档。"
-  t080: "hermes gateway install 把 Haneka 设置为系统服务（systemd/launchd）。"
+  t080: "hermes gateway install 把 Haneka Agent 设置为系统服务（systemd/launchd）。"
   t081: "hermes memory setup 让你配置外部记忆提供方（Honcho、Mem0 等）。"
   t082: "hermes webhook subscribe 创建带 HMAC 校验的事件驱动 webhook 路由。"
   t083: "省钱技巧：hermes tools 可禁用不用的工具，hermes skills config 可精简技能。"
@@ -3705,7 +3658,7 @@ tips:
   t104: "config.yaml 中的快捷命令可即时运行 shell 命令，零 token 消耗。"
   t105: "可在 config.yaml 的 agent.personalities 下定义自定义人格。"
   t106: "provider_routing 控制 OpenRouter 提供方的排序、白名单和黑名单。"
-  t107: "execute_code 运行以编程方式调用 Haneka 工具的 Python 脚本——结果不会进入上下文。"
+  t107: "execute_code 运行以编程方式调用 Haneka Agent 工具的 Python 脚本——结果不会进入上下文。"
   t108: "delegate_task 默认最多可同时派生 10 个子代理（delegation.max_concurrent_children），各自拥有隔离的上下文以并行工作。"
   t109: "web_extract 支持 PDF 链接——传入任意 PDF 链接即可转换为 markdown。"
   t110: "search_files 基于 ripgrep，比 grep 更快——请用它代替终端中的 grep。"
@@ -3731,7 +3684,7 @@ tips:
   t130: "如果两个配置档不慎共用同一个机器人 token，第二个网关会被阻止并给出明确的错误提示。"
   t131: "会话会在第一轮交流后自动生成描述性标题——无需手动命名。"
   t132: "会话标题支持谱系：\"my project\" → \"my project #2\" → \"my project #3\"。"
-  t133: "退出时，Haneka 会打印一条带会话 ID 和统计信息的恢复命令。"
+  t133: "退出时，Haneka Agent 会打印一条带会话 ID 和统计信息的恢复命令。"
   t134: "hermes sessions export backup.jsonl 导出所有会话，用于备份或分析。"
   t135: "hermes -r SESSION_ID 按 ID 恢复任意指定的历史会话。"
   t136: "记忆是冻结快照——更改只会在下次会话启动时才出现在系统提示词中。"
@@ -3755,10 +3708,10 @@ tips:
   t154: "/voice on 在 CLI 中启用语音模式。Ctrl+B 切换按键说话录音。"
   t155: "流式 TTS 边生成边逐句播放——无需等待完整回复。"
   t156: "Telegram、Discord、WhatsApp 和 Slack 上的语音消息会被自动转写。"
-  t157: "Haneka 可运行在 21 个消息平台上：Telegram、Discord、Slack、WhatsApp、Signal、Matrix、IRC、Microsoft Teams、邮件等。"
+  t157: "Haneka Agent 可运行在 21 个消息平台上：Telegram、Discord、Slack、WhatsApp、Signal、Matrix、IRC、Microsoft Teams、邮件等。"
   t158: "hermes gateway install 把它设置为开机自启的系统服务。"
   t159: "钉钉使用 Stream 模式——无需 webhook 或公网 URL。"
-  t160: "BlueBubbles 通过本地 macOS 服务器把 iMessage 接入 Haneka。"
+  t160: "BlueBubbles 通过本地 macOS 服务器把 iMessage 接入 Haneka Agent。"
   t161: "Webhook 路由支持 HMAC 校验、速率限制和事件过滤。"
   t162: "API 服务器提供 OpenAI 兼容端点，可与 Open WebUI 和 LibreChat 配合使用。"
   t163: "Discord 语音频道模式：机器人加入语音频道，转写语音并用语音回复。"
@@ -3775,7 +3728,7 @@ tips:
   t174: "上下文达到阈值时会自动压缩——记忆会被写入，历史会被总结。"
   t175: "随着上下文占用增加，状态栏会依次变为黄色、橙色、红色。"
   t176: "SOUL.md 是代理的核心身份文件——可自定义它来塑造代理行为。"
-  t177: "Haneka 从 .hermes.md、AGENTS.md、CLAUDE.md 或 .cursorrules 加载项目上下文（取首个匹配）。"
+  t177: "Haneka Agent 从 .hermes.md、AGENTS.md、CLAUDE.md 或 .cursorrules 加载项目上下文（取首个匹配）。"
   t178: "子目录中的 AGENTS.md 文件会随着代理进入相应文件夹而逐步被发现。"
   t179: "上下文文件上限为 20,000 字符，超出部分会智能保留首尾截断。"
   t180: "浏览器后端：本地 Chromium、Lightpanda、Browserbase、Browser Use 和 Firecrawl，另有 Camofox 插件。"
@@ -3806,7 +3759,7 @@ tips:
   t205: "斜杠命令支持前缀匹配：/h 会解析为 /help，/mod 解析为 /model。"
   t206: "把文件路径拖进终端，图片会自动附加，其他文件会作为上下文发送。"
   t207: "仓库根目录下的 .worktreeinclude 列出需要复制到工作树里的被 gitignore 忽略的文件。"
-  t208: "hermes acp 以 ACP 服务器方式运行 Haneka，用于集成 VS Code、Zed 和 JetBrains。"
+  t208: "hermes acp 以 ACP 服务器方式运行 Haneka Agent，用于集成 VS Code、Zed 和 JetBrains。"
   t209: "自定义提供方：在 config.yaml 的 custom_providers 下保存命名端点。"
   t210: "HERMES_EPHEMERAL_SYSTEM_PROMPT 注入一段永不写入历史记录的系统提示词。"
   t211: "credential_pool_strategies 支持 fill_first、round_robin、least_used 和 random 轮换策略。"
@@ -3817,11 +3770,11 @@ tips:
   t216: "定时任务可以附带一个 Python 脚本（--script），其 stdout 会作为上下文注入提示词。"
   t217: "定时任务脚本存放在 ~/.hermes/scripts/，在代理运行之前执行——非常适合数据采集流水线。"
   t218: "config.yaml 中的 prefill_messages_file 会把 few-shot 示例注入每次 API 调用，且永不保存到历史记录。"
-  t219: "SOUL.md 会完全替换代理的默认身份——改写它，让 Haneka 真正属于你。"
+  t219: "SOUL.md 会完全替换代理的默认身份——改写它，让 Haneka Agent 真正属于你。"
   t220: "首次运行时 SOUL.md 会自动填入默认人格。编辑它即可自定义。"
   t221: "/compress <focus topic> 会把 60-70% 的摘要预算分配给你指定的主题，并大幅精简其余内容。"
   t222: "第二次及之后的压缩，压缩器会在上一次摘要的基础上更新，而不是从头开始。"
-  t223: "网关会话重置之前，Haneka 会在后台自动把重要事实写入记忆。"
+  t223: "网关会话重置之前，Haneka Agent 会在后台自动把重要事实写入记忆。"
   t224: "在 config.yaml 中设置 network.force_ipv4: true 可修复 IPv6 损坏的服务器上的卡死问题——通过给 socket 打补丁实现。"
   t225: "terminal 工具会标注常见退出码：grep 返回 1 = “未找到匹配（并非错误）”。"
   t226: "失败的前台终端命令会自动重试最多 3 次，采用指数退避（2 秒、4 秒、8 秒）。"
@@ -3843,7 +3796,7 @@ tips:
   t242: "任何网站都可以通过 /.well-known/skills/index.json 公开技能——技能中心会自动发现它们。"
   t243: "技能审计日志位于 ~/.hermes/skills/.hub/audit.log，记录每一次安装和移除操作。"
   t244: "过期的 git 工作树会自动清理：干净且已合并的会被移除；闲置且有未提交或未推送改动的会先归档，可用 hermes worktree restore 恢复。"
-  t245: "配置档通过 HERMES_HOME 隔离 Haneka 状态；除非 terminal.home_mode 设为 profile，主机工具子进程仍使用你真实的 HOME。"
+  t245: "配置档通过 HERMES_HOME 隔离 Haneka Agent 状态；除非 terminal.home_mode 设为 profile，主机工具子进程仍使用你真实的 HOME。"
   t246: "HERMES_HOME_MODE 环境变量（八进制，如 0701）为 Web 服务器遍历设置自定义目录权限。"
   t247: "容器模式：在 HERMES_HOME 中放置 .container-mode，主机 CLI 就会自动切换到容器内执行。"
   t248: "Ctrl+C 有 5 个优先级层级：取消录音 → 取消提示 → 取消选择器 → 中断代理 → 退出。"
@@ -3883,13 +3836,13 @@ tips:
   t282: "来自可信仓库（NousResearch）的技能获得 'trusted' 安全级别；社区技能会经过额外扫描。"
   t283: "技能隔离区位于 ~/.hermes/skills/.hub/quarantine/，存放等待安全审查的技能。"
   t284: "/steer <prompt> 会在下一次工具调用后注入一条备注——在任务中途调整方向而不打断执行。"
-  t285: "/goal <text> 设定一个持续的 Ralph 循环目标——Haneka 会一回合接一回合自动继续，直到评审判定完成。"
-  t286: "/snapshot create [label] 保存 Haneka 配置的完整状态快照；之后可用 /snapshot restore <id> 回退。"
+  t285: "/goal <text> 设定一个持续的 Ralph 循环目标——Haneka Agent 会一回合接一回合自动继续，直到评审判定完成。"
+  t286: "/backup snapshot create [label] 保存 Haneka Agent 配置的完整状态快照；之后可用 /backup snapshot restore <id> 回退。"
   t287: "/copy [N] 把最后一条助手回复复制到剪贴板，加数字则复制倒数第 N 条。"
   t288: "/redraw 强制完整重绘界面，修复 tmux 调整大小或鼠标选择后残留的终端错位。"
   t289: "/agents（别名 /tasks）显示当前会话中活跃的代理和运行中的后台任务。"
   t290: "/footer 切换最终回复上的网关页脚，页脚显示模型、上下文百分比和 cwd。"
-  t291: "/busy queue|steer|interrupt 控制 Haneka 工作时按 Enter 的行为。"
+  t291: "/busy queue|steer|interrupt 控制 Haneka Agent 工作时按 Enter 的行为。"
   t292: "在 Telegram 私聊中，/topic 启用用户自管理的多会话话题模式——/topic <id> 可原地恢复过去的会话。"
   t293: "/approve session|always 以你选择的信任范围运行待批准的危险命令；/deny 则拒绝它。"
   t294: "/restart 会先等待活跃运行结束，再平滑重启网关，恢复后通知请求者。"
@@ -3914,7 +3867,7 @@ tips:
   t313: "在 TUI 中按 Ctrl+G 或 Ctrl+X Ctrl+E，可在 $EDITOR 中编辑输入缓冲区，适合长的多行提示词。"
   t314: "TUI 会内联渲染 LaTeX——$E=mc^2$ 会显示为 Unicode 数学符号，而不是原始 TeX。"
   t315: "hermes dashboard 在 127.0.0.1:9119 启动本地 Web 界面——数据完全不离开本机。"
-  t316: "hermes dashboard 通过 xterm.js 和 WebSocket PTY 在浏览器中嵌入完整的 Haneka TUI。"
+  t316: "hermes dashboard 通过 xterm.js 和 WebSocket PTY 在浏览器中嵌入完整的 Haneka Agent TUI。"
   t317: "在 ~/.hermes/dashboard-themes/ 放一个只含两种配色的 YAML，即可为整个控制台换肤。"
   t318: "控制台插件即放即用：把 manifest.json 和 JS 包放进 ~/.hermes/dashboard-plugins/——无需 npm 构建。"
   t319: "控制台主题中的 layoutVariant: cockpit 会添加一条 260px 的左侧边栏，插件可通过 sidebar 插槽填充内容。"
@@ -3939,11 +3892,11 @@ tips:
   t338: "/status 一览会话信息：ID、标题、模型、token 用量和已用时间。"
   t339: "/image <path> 为下一条提示词附加本地图片文件，无需粘贴或拖放。"
   t340: "/platforms 在聊天中直接显示网关和消息平台的连接状态。"
-  t341: "/commands 分页列出全部斜杠命令和已安装技能——在没有 Tab 补全的平台上很有用。"
+  t341: "/help 分页列出全部斜杠命令和已安装技能——在没有 Tab 补全的平台上很有用。"
   t342: "/toolsets 列出所有可用工具集，让你知道 -t/--toolsets 接受哪些值。"
   t343: "/voice tts 切换仅 TTS 模式——代理的回复会朗读出来，但你仍然用打字输入提示词。"
-  t344: "/reload-skills 重新扫描 ~/.hermes/skills/，让直接放入的技能无需重启会话即可出现。"
-  t345: "/indicator kaomoji|emoji|unicode|ascii 选择代理运行期间 TUI 忙碌指示器的样式。"
+  t344: "/reload skills 重新扫描 ~/.hermes/skills/，让直接放入的技能无需重启会话即可出现。"
+  t345: "/statusbar indicator kaomoji|emoji|unicode|ascii 选择代理运行期间 TUI 忙碌指示器的样式。"
   t346: "/debug upload 上传摘要（版本、配置键名、错误计数；不含日志文本）并返回可分享的链接——在聊天中也能用。"
   t347: "hermes -z \"<prompt>\" 是最纯粹的一次性调用：只在 stdout 输出最终答案，别无其他——非常适合在脚本中做管道处理。"
   t348: "hermes chat --pass-session-id 把会话 ID 注入系统提示词，让代理可以引用自己的会话。"
@@ -3952,7 +3905,7 @@ tips:
   t351: "hermes chat --source tool 为程序化聊天打标签，让它们不会挤占 hermes sessions list。"
   t352: "hermes dump --show-keys 包含脱敏后的 API 密钥指纹，便于更深入的支持排查。"
   t353: "hermes sessions rename <ID> \"new title\" 可重命名任意历史会话；hermes sessions delete <ID> 删除一个会话。"
-  t354: "hermes import 恢复完整的 Haneka 备份 zip；会话 JSON/JSONL 导出文件可在控制台的“会话”页面导入。"
+  t354: "hermes import 恢复完整的 Haneka Agent 备份 zip；会话 JSON/JSONL 导出文件可在控制台的“会话”页面导入。"
   t355: "hermes fallback 交互式管理 fallback_model 链——无需手动编辑 config.yaml。"
   t356: "hermes pairing 轮换私聊配对令牌——轮换后第一个发消息的人获得机器人的访问权。"
   t357: "hermes setup 通过一个交互式流程引导首次用户完成提供方、密钥和平台的接入。"
@@ -3989,10 +3942,10 @@ tips:
     p10: "设置提醒或安排一个定时任务"
     p11: "输入 / 浏览命令，或按 Ctrl+P 打开命令面板"
 
-# Window plans (Nous subscription with included usage): picker words, limit lines, Large-model notice.
+# Window plans (Nous subscription with included usage): picker chips (Free, the 1× basis line), limit lines.
 plan_usage:
   level_free: "免费"
-  level_top_tier: "大"
+  basis_line: "1× = {model} 的价格"
   resets_in: "{duration}后重置"
   resets_soon: "即将重置"
   limit_reached: "已达{name}上限 · {resets}"
@@ -4004,13 +3957,13 @@ plan_usage:
   then_credits_large: "大型模型现在使用你的额度（按量付费）"
   then_wait: "在此之前仅可使用免费模型"
   then_wait_large: "在此之前大型模型已暂停"
-  large_notice: "大型模型：每条消息消耗更多套餐用量。"
-  large_notice_credits: "大型模型：每条消息消耗更多额度（按量付费）。"
-  large_notice_limit: "大型模型：已达{name}上限（{resets}）。"
-  large_notice_limit_stops: "大型模型：已达{name}上限（{resets}），在此之前无法运行。"
-  large_notice_percent: "大型模型：每条消息消耗更多套餐用量。每月大型模型上限：已用 {percent}。"
 shared:
-  # /undo's line naming the files the undone turns changed (tools/checkpoint_undo_hint.py).
+  # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ 已撤销回合中更改的文件：{files}。运行 /rollback 列出检查点并恢复其中一个。"
     more: "另外 {count} 个"
+commands:
+  retired: "`/{old}` 现在是 `/{new}`。"
+  platforms_messaging_only: "`/platforms {action}` 作用于运行中网关的适配器：请从消息聊天中发送。"
+  backup_usage: "用法: /backup <subcommand>\n/backup snapshot [list|create [label]|restore <id>|prune [N]] — Haneka Agent 配置/状态快照\n/backup export [profile] [-o output.tar.gz] — 将配置档导出为可分享的归档\n/backup import <archive.tar.gz> [--name <name>] — 将分享的配置档归档导入为新配置档"
+  reload_usage: "用法: /reload <mcp|skills>\n/reload mcp — 从配置重新加载 MCP 服务器\n/reload skills — 重新扫描 ~/.hermes/skills/ 以发现新安装或已移除的技能"

@@ -12,8 +12,8 @@ description: >-
   written from untrusted content) is stripped of invisible characters, wrapped in an <untrusted>
   marker, and marks the session as tainted. While a session is tainted, side-effecting tool calls are
   checked against a policy: credential reads, and writes into files the agent reads as instructions
-  (AGENTS.md, SKILL.md, hook handlers, Hasu' own config), are refused; network egress and writes
-  outside the workspace go to Hasu's own approval gate, which is never auto-approved. A call is
+  (AGENTS.md, SKILL.md, hook handlers, Haneka' own config), are refused; network egress and writes
+  outside the workspace go to Haneka's own approval gate, which is never auto-approved. A call is
   evaluated as the call it really makes: tool_call, execute_code and process_manage are unwrapped to
   what they actually run, taint is copied into subagents, and an encoded payload is decoded and
   judged by what it decodes to.

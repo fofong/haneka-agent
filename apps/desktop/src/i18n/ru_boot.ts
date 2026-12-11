@@ -13,6 +13,14 @@ export const ruBoot = {
       startingDesktopConnection: 'Запуск подключения приложения',
       startingHermesDesktop: 'Запуск Haneka Agent Desktop…'
     },
+    // Тексты запуска Webapp: вкладка браузера не называет десктопное приложение (lib/boot-copy).
+    webapp: {
+      ready: 'Haneka Agent готов',
+      steps: {
+        startingConnection: 'Запуск подключения',
+        startingHermes: 'Запускаем Haneka Agent…'
+      }
+    },
     errors: {
       backgroundExited: 'Фоновый процесс Haneka Agent завершён.',
       backgroundExitedDuringStartup: 'Фоновый процесс Haneka Agent завершился при запуске.',

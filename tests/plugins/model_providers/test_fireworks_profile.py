@@ -14,7 +14,7 @@ import pytest
 def fireworks_profile():
     """Resolve the registered Fireworks profile through the real discovery path."""
     # Importing model_tools triggers plugin discovery, registering the profile.
-    import model_tools
+    import tools.schemas
     import providers
 
     profile = providers.get_provider_profile("fireworks")
@@ -26,7 +26,7 @@ def fireworks_profile():
 
 class TestFireworksHeaders:
     def test_attribution_matches_canonical_hermes_values(self, fireworks_profile):
-        """Fireworks requests carry the same attribution identity Hasu sends
+        """Fireworks requests carry the same attribution identity Haneka sends
         everywhere else.
 
         Asserted against the shared constant rather than the literals so a

@@ -2,7 +2,7 @@
 
 Native behavior: snapshot copies whichever Chromium profile was last used
 (Local State -> profile.last_used). The pin lets a machine with a work
-profile and a personal profile lock each Hasu install to one identity so
+profile and a personal profile lock each Haneka install to one identity so
 last-used roulette can never give the agent the wrong principal.
 
 Invariants under test:
@@ -12,7 +12,7 @@ Invariants under test:
 """
 import json
 
-from tests.tools.test_browser_real_profile import _auth_db
+from tests.browser.test_browser_real_profile import _auth_db
 
 
 class TestRealProfilePin:

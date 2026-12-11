@@ -1,12 +1,12 @@
 ---
 sidebar_position: 3
 title: "Android / Termux"
-description: "通过签名 APT 仓库安装适用于 aarch64 Android 的 Hasu 预发布软件包"
+description: "通过签名 APT 仓库安装适用于 aarch64 Android 的 Haneka 预发布软件包"
 ---
 
 # 在 Android 上使用 Termux
 
-Hasu 的 Termux 软件包适用于 aarch64（arm64-v8a）设备，目前处于预发布测试阶段。
+Haneka 的 Termux 软件包适用于 aarch64（arm64-v8a）设备，目前处于预发布测试阶段。
 它包含 Python、Node.js、npm、uv、ripgrep、FFmpeg 和核心 Python 依赖。
 首次运行 `hermes dashboard` 时会下载 pnpm，并安装 Web UI 的 JavaScript 依赖。
 安装时无需在手机上编译核心依赖或组装 Python 环境。

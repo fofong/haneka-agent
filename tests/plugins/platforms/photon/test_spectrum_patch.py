@@ -1,4 +1,4 @@
-"""Regression tests for Hasu' Spectrum mixed text+attachment workaround."""
+"""Regression tests for Haneka' Spectrum mixed text+attachment workaround."""
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def test_sidecar_patch_failure_still_reaches_health_endpoint(tmp_path: Path) -> 
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}/healthz",
         data=b"{}",
-        headers={"X-Hasu-Sidecar-Token": "test-token"},
+        headers={"X-Haneka-Sidecar-Token": "test-token"},
         method="POST",
     )
     try:

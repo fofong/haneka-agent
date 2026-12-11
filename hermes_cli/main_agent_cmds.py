@@ -78,7 +78,7 @@ _ACP_FLAGS = (
 
 
 def cmd_acp(args):
-    """Launch Hasu agent as an ACP server."""
+    """Launch Haneka Agent as an ACP server."""
     import os
     # The gateway-backed ACP server forwards launch flags from their documented env equivalents
     # (main() already exported --yolo / --safe-mode / --ignore-user-config).
@@ -95,9 +95,9 @@ def cmd_acp(args):
         acp_main([flag for attr, flag in _ACP_FLAGS if getattr(args, attr, False)])
     except ImportError as e:
         print("The ACP server can't start: its protocol packages are missing from this install.", file=sys.stderr)
-        print("From the Hasu environment, run: "
+        print("From the Haneka environment, run: "
               f"{install_hint('acp')}", file=sys.stderr)
-        print("Then restart Hermes.", file=sys.stderr)
+        print("Then restart Haneka Agent.", file=sys.stderr)
         print(f"Details: {e}", file=sys.stderr)
         sys.exit(1)
 
@@ -118,30 +118,23 @@ def cmd_tools(args):
 
 
 def cmd_insights(args):
-    db = None
     try:
-        from hermes_state import SessionDB
         from agent.insights import InsightsEngine
         from hermes_cli.config import get_hermes_home
-        path = get_hermes_home() / "state.db"
-        if not path.exists():
+        from persistence_assembly import open_persistence_reader, profile_scope, store_exists
+        scope = profile_scope(home=get_hermes_home())
+        if not store_exists(scope):
             from agent.i18n import t
             print(f"  {t('cli.insights.no_session_data')}")
             return
-        db = SessionDB(db_path=path, read_only=True)
-        engine = InsightsEngine(db)
-        report = engine.generate(days=args.days, source=args.source)
-        print(engine.format_terminal(report))
+        with open_persistence_reader(scope.profile_dir) as reader:
+            engine = InsightsEngine(None, persistence=reader)
+            report = engine.generate(days=args.days, source=args.source)
+            print(engine.format_terminal(report))
     except Exception as e:
         # Interactive /insights delegates here, so keep main's localized error line.
         from agent.i18n import t
         print(t("gateway.insights.error", error=str(e)))
-    finally:
-        if db is not None:
-            try:
-                db.close()
-            except Exception:
-                pass
 
 
 def _dict_or_empty(value) -> dict:

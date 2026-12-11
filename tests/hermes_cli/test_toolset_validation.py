@@ -1,7 +1,7 @@
 """Unit tests for hermes_cli.toolset_validation (see #38798).
 
 Pure logic — the validity predicate is injected, so these tests need neither the
-tool registry nor a running Hermes.
+tool registry nor a running Haneka Agent.
 """
 
 import pytest
@@ -167,7 +167,7 @@ def test_platform_restricted_toolset_warns_when_other_platform_is_valid():
 
 def test_null_plugin_platform_uses_synthetic_default():
     from gateway.platform_registry import PlatformEntry, platform_registry
-    from toolsets import resolve_toolset
+    from tools.toolsets import resolve_toolset
 
     platform = "toolset_validation_plugin"
     platform_registry.register(

@@ -2,7 +2,7 @@ name: hermesford
 repo: https://github.com/XpycT/hermesford
 sha: cfa2555a22400edd181a0f8d1c9945d37c382ca7
 title: HermesFord
-description: 'An HD-2D pixel-art village page for Hasu Desktop: every chat is a villager who walks to the
+description: 'An HD-2D pixel-art village page for Haneka Desktop: every chat is a villager who walks to the
   forge, library, woods or town hall depending on the tool its agent is running, waits at the town hall
   when the chat needs you, and goes home to sleep when the chat is not active. Click a villager to open
   its chat. Built on the Luminati engine (MIT). Desktop-only (desktop/plugin.js inside the plugin SDK

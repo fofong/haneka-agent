@@ -1,4 +1,4 @@
-"""Cloud peer access: ``/api/peer/...`` on the dashboard carries a local Hasu agent's API calls to
+"""Cloud peer access: ``/api/peer/...`` on the dashboard carries a local Haneka Agent's API calls to
 this agent's gateway api_server on loopback.
 
 The caller holds a short-lived pass minted for this one agent, never the agent's
@@ -66,7 +66,7 @@ class PeerPassStub(StubAuthProvider):
 # Response headers the api_server documents for its clients (replays, partial turns, memory scope).
 GATEWAY_SIGNALS = {
     "Idempotency-Replayed": "true",
-    "X-Hasu-Session-Key": "chan-1",
+    "X-Haneka-Session-Key": "chan-1",
     "X-Hermes-Completed": "false",
     "X-Hermes-Partial": "true",
     "X-Hermes-Error": "provider timeout",
@@ -114,7 +114,7 @@ def _gateway(seen: list) -> Starlette:
                     "object": "hermes.session",
                     "session": {"id": parts[2], "title": SESSIONS[parts[2]]},
                 },
-                headers={"X-Hasu-Session-Id": "s1", **GATEWAY_SIGNALS},
+                headers={"X-Haneka-Session-Id": "s1", **GATEWAY_SIGNALS},
             )
         if request.method == "GET" and len(parts) == 3 and parts[:2] == ["v1", "runs"]:
             if parts[2] not in RUNS:
@@ -133,7 +133,7 @@ def _gateway(seen: list) -> Starlette:
             {"path": request.url.path},
             status_code=202 if request.method == "POST" else 200,
             headers={
-                "X-Hasu-Session-Id": "s1",
+                "X-Haneka-Session-Id": "s1",
                 "Set-Cookie": "edge=1",
                 "Access-Control-Allow-Origin": "*",
                 **GATEWAY_SIGNALS,
@@ -220,7 +220,7 @@ def test_a_pass_reaches_the_agent_api_with_the_agent_key_and_nothing_of_the_call
             "Content-Type": "application/json",
             "Idempotency-Key": "ticket-1",
             "Cookie": "hermes_session_at=browser",
-            "X-Hasu-Peer-Principal": "someone-else",
+            "X-Haneka-Peer-Principal": "someone-else",
             "X-Forwarded-For": "198.51.100.7",
             "Origin": "https://attacker.example",
         },
@@ -232,7 +232,7 @@ def test_a_pass_reaches_the_agent_api_with_the_agent_key_and_nothing_of_the_call
     signals = {
         name: value
         for name, value in GATEWAY_SIGNALS.items()
-        if name != "X-Hasu-Session-Key"
+        if name != "X-Haneka-Session-Key"
     }
     assert {name: resp.headers.get(name) for name in signals} == signals
     assert "x-hasu-session-key" not in resp.headers
@@ -620,7 +620,7 @@ def test_dashboard_credentials_never_open_peer_paths(peer):
     )
     for credentials in (
         {"Cookie": f"__Host-hermes_session_at={session}"},
-        {"X-Hasu-Session-Token": deployment_token},
+        {"X-Haneka-Session-Token": deployment_token},
         _bearer(deployment_token),
     ):
         assert (
@@ -691,13 +691,13 @@ def test_an_unknown_profile_gets_the_api_servers_unknown_profile_answer(peer):
 
 
 def test_only_a_control_pass_chooses_or_sees_the_memory_scope(peer):
-    """``X-Hasu-Session-Key`` picks the api_server's memory scope, which the api_server keeps
+    """``X-Haneka-Session-Key`` picks the api_server's memory scope, which the api_server keeps
     for key holders. A control pass has key-holder parity; a messaging pass never sets it or gets
     it back."""
     for token, forwarded in (("pass-message", None), ("pass-control", "chan-1")):
         resp = peer.client.post(
             "/api/peer/v1/runs",
-            headers={**_bearer(token), "X-Hasu-Session-Key": "chan-1"},
+            headers={**_bearer(token), "X-Haneka-Session-Key": "chan-1"},
             json={"input": "hi", "session_id": "bot-1"},
         )
         assert peer.seen[-1]["headers"].get("x-hasu-session-key") == forwarded, token

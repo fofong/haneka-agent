@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""post_compaction replay-cleanup hook SAMPLE (HASU B3b / D3).
+"""post_compaction replay-cleanup hook SAMPLE (HANEKA B3b / D3).
 
 Observer-style sweeper for a compaction-archive index: on every committed compaction it
 selects archived replay transcripts past the grace window and (dry-run by default)

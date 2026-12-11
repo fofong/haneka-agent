@@ -37,8 +37,7 @@ def _desktop_dist_exists(desktop_dir: Path) -> bool:
 
 def _renderer_bundle_dir(desktop_dir: Path, *, source_mode: bool) -> Optional[Path]:
     """The renderer ``dist`` a launch loads: ``apps/desktop/dist`` in source mode, else the
-    ``app.asar.unpacked/dist`` copy (the only real directory, and the one an interrupted replace tears).
-    """
+    ``app.asar.unpacked/dist`` copy (the only real directory, and the one an interrupted replace tears)."""
     if source_mode:
         return desktop_dir / "dist"
 
@@ -51,23 +50,15 @@ def _packaged_resources_dir(desktop_dir: Path) -> Optional[Path]:
     executable = _desktop_packaged_executable(desktop_dir)
     if executable is None:
         return None
-    # macOS: …/Hermes.app/Contents/MacOS/Hasu → …/Contents/Resources
-    return (
-        executable.parent.parent / "Resources"
-        if sys.platform == "darwin"
-        else executable.parent / "resources"
-    )
+    # macOS: …/Hermes.app/Contents/MacOS/Hermes → …/Contents/Resources
+    return executable.parent.parent / "Resources" if sys.platform == "darwin" else executable.parent / "resources"
 
 
 # The module files the renderer fetches before any app code runs: Vite emits
 # them as `<script type="module" src>` plus `<link rel="modulepreload" href>`.
-_HTML_TAG_WITH_URL = re.compile(
-    r"""<(?:script|link)\b[^>]*\b(?:src|href)=["']([^"']+)["'][^>]*>""", re.IGNORECASE
-)
+_HTML_TAG_WITH_URL = re.compile(r"""<(?:script|link)\b[^>]*\b(?:src|href)=["']([^"']+)["'][^>]*>""", re.IGNORECASE)
 
-_MODULE_TAG = re.compile(
-    r"""\btype=["']module["']|\brel=["']modulepreload["']""", re.IGNORECASE
-)
+_MODULE_TAG = re.compile(r"""\btype=["']module["']|\brel=["']modulepreload["']""", re.IGNORECASE)
 
 
 def _renderer_bundle_torn(dist_dir: Path) -> bool:
@@ -79,18 +70,14 @@ def _renderer_bundle_torn(dist_dir: Path) -> bool:
     unreadable index or one naming nothing checkable is NOT torn.
     """
     try:
-        html = (dist_dir / "index.html").read_text(
-            encoding="utf-8-sig", errors="replace"
-        )
+        html = (dist_dir / "index.html").read_text(encoding="utf-8-sig", errors="replace")
     except OSError:
         return False
 
     for match in _HTML_TAG_WITH_URL.finditer(html):
         href = match.group(1)
         # Absolute/CDN URLs aren't part of this bundle's generation.
-        if not _MODULE_TAG.search(match.group(0)) or re.match(
-            r"^[a-z]+:|^//", href, re.IGNORECASE
-        ):
+        if not _MODULE_TAG.search(match.group(0)) or re.match(r"^[a-z]+:|^//", href, re.IGNORECASE):
             continue
         rel = href.split("?", 1)[0].split("#", 1)[0].lstrip("./")
         if rel and not (dist_dir / rel).exists():
@@ -111,16 +98,11 @@ def _packaged_node_pty_missing(dist_dir: Path) -> bool:
     if not (root / "package.json").is_file():
         return False
 
-    native_dirs = [
-        root / "build" / "Release",
-        *(root / "prebuilds").glob(f"{sys.platform}-*"),
-    ]
+    native_dirs = [root / "build" / "Release", *(root / "prebuilds").glob(f"{sys.platform}-*")]
     return not any(next(d.rglob("*.node"), None) for d in native_dirs if d.is_dir())
 
 
-def _desktop_build_needed(
-    desktop_dir: Path, project_root: Path, *, source_mode: bool
-) -> bool:
+def _desktop_build_needed(desktop_dir: Path, project_root: Path, *, source_mode: bool) -> bool:
     """True when the desktop build output is stale, missing, torn, or built in the other mode."""
     if source_mode:
         if not _desktop_dist_exists(desktop_dir):
@@ -136,26 +118,16 @@ def _desktop_build_needed(
     # the intact SOURCE tree, not the half-replaced output.
     dist_dir = _renderer_bundle_dir(desktop_dir, source_mode=source_mode)
     if dist_dir is not None and _renderer_bundle_torn(dist_dir):
-        print(
-            f"  ⚠ A previous update left the desktop bundle incomplete ({dist_dir}); rebuilding it"
-        )
+        print(f"  ⚠ A previous update left the desktop bundle incomplete ({dist_dir}); rebuilding it")
         return True
 
-    if (
-        not source_mode
-        and dist_dir is not None
-        and _packaged_node_pty_missing(dist_dir)
-    ):
-        print(
-            "  ⚠ The packaged desktop app has no node-pty native binary; rebuilding it"
-        )
+    if not source_mode and dist_dir is not None and _packaged_node_pty_missing(dist_dir):
+        print("  ⚠ The packaged desktop app has no node-pty native binary; rebuilding it")
         return True
 
     from hermes_cli.source_build import source_product_current
 
-    return dist_dir is None or not source_product_current(
-        project_root, "desktop", dist_dir
-    )
+    return dist_dir is None or not source_product_current(project_root, "desktop", dist_dir)
 
 
 def _packaged_desktop_current_for_head(desktop_dir: Path, project_root: Path) -> bool:
@@ -174,9 +146,7 @@ def _packaged_desktop_current_for_head(desktop_dir: Path, project_root: Path) ->
     from hermes_cli.version_info import _run_git
 
     commit = read_install_stamp(resources).get("commit")
-    if not isinstance(commit, str) or commit != _run_git(
-        project_root, "rev-parse", "HEAD"
-    ):
+    if not isinstance(commit, str) or commit != _run_git(project_root, "rev-parse", "HEAD"):
         return False
     return not _desktop_build_needed(desktop_dir, project_root, source_mode=False)
 
@@ -193,24 +163,14 @@ def _desktop_packaged_executable_in(release_dir: Path) -> Optional[Path]:
     stage-and-swap staging dir (#86443).
     """
     if sys.platform == "darwin":
-        candidates = list(
-            release_dir.glob("mac*/Hermes.app/Contents/MacOS/Hasu")
-        ) + list(release_dir.glob("mac*/Hasu agent.app/Contents/MacOS/Hasu agent"))
+        candidates = list(release_dir.glob("mac*/Hermes.app/Contents/MacOS/Hermes"))
     elif sys.platform == "win32":
         candidates = [
-            release_dir / d / n
-            for d in (
-                "win-unpacked",
-                "win-ia32-unpacked",
-                "win-arm64-unpacked",
-            )
-            for n in ("Hermes.exe", "Hasu agent.exe")
+            release_dir / d / "Haneka Agent.exe" for d in ("win-unpacked", "win-ia32-unpacked", "win-arm64-unpacked")
         ]
     else:
         candidates = [
-            release_dir / d / n
-            for d in ("linux-unpacked", "linux-arm64-unpacked")
-            for n in ("hermes", "Hasu", "hasu-agent", "Hasu agent")
+            release_dir / d / n for d in ("linux-unpacked", "linux-arm64-unpacked") for n in ("hermes", "Haneka Agent")
         ]
 
     existing = [p for p in candidates if p.exists()]
@@ -218,11 +178,11 @@ def _desktop_packaged_executable_in(release_dir: Path) -> Optional[Path]:
         return None
     if sys.platform == "win32" and len(existing) > 1:
         # A stale win-arm64-unpacked next to the real win-unpacked: picking by
-        # mtime can hand a wrong-architecture Hermes.exe to the launcher. Prefer
+        # mtime can hand a wrong-architecture Haneka Agent.exe to the launcher. Prefer
         # candidates whose PE machine matches the host; mtime when none parse.
         # Multiple unpacked trees can coexist (e.g. a stale win-arm64-unpacked left behind by a cross-arch
         # experiment next to the real win-unpacked). Picking purely by mtime can then hand a
-        # wrong-architecture Hermes.exe to the launcher, which Windows rejects with "This app can't run on
+        # wrong-architecture Haneka Agent.exe to the launcher, which Windows rejects with "This app can't run on
         # your computer" (#69179).
         expected = _expected_windows_pe_machines()
         matching = [p for p in existing if _pe_machine_or_none(p) in expected]
@@ -232,7 +192,7 @@ def _desktop_packaged_executable_in(release_dir: Path) -> Optional[Path]:
 
 
 # ─── Desktop stage-and-swap pack (#86443) ─────────────────────────────────── electron-builder packs IN
-# PLACE: before-pack.mjs wipes ``release/<platform>- unpacked`` (or the mac ``Hermes.app``) and the Electron
+# PLACE: before-pack.mjs wipes ``release/<platform>- unpacked`` (or the mac ``Haneka Agent.app``) and the Electron
 # unpack + asar + rename then rebuild it. Any failure after that wipe — corrupt cached zip, blocked
 # download, missing dep, disk full — leaves the user with NO app, and ``hermes update`` used to report
 # "partially complete" over an empty release/. Fix the class, not the predicate: build into a STAGING output
@@ -258,12 +218,7 @@ def _rename_riding_out_file_lock(src: Path, dst: Path) -> None:
         except PermissionError as exc:
             logger.warning(
                 "desktop promotion rename %s -> %s hit a file lock (attempt %d/%d), retrying in %.1fs: %s",
-                src.name,
-                dst.name,
-                attempt,
-                len(_DESKTOP_SWAP_RENAME_RETRY_DELAYS_S) + 1,
-                delay,
-                exc,
+                src.name, dst.name, attempt, len(_DESKTOP_SWAP_RENAME_RETRY_DELAYS_S) + 1, delay, exc,
             )
             _time_mod.sleep(delay)
     os.rename(src, dst)
@@ -271,13 +226,10 @@ def _rename_riding_out_file_lock(src: Path, dst: Path) -> None:
 
 def _desktop_staging_dir(desktop_dir: Path) -> Path:
     """Fresh staging dir ``apps/desktop/.staging-<pid>-<ts>``: a sibling of ``release/`` (same fs → the
-    swap is a rename) but not inside it, so ``release/*-unpacked`` globs never see it. Sweeps leftovers.
-    """
+    swap is a rename) but not inside it, so ``release/*-unpacked`` globs never see it. Sweeps leftovers."""
     for stale in desktop_dir.glob(f"{_DESKTOP_STAGING_PREFIX}*"):
         shutil.rmtree(stale, ignore_errors=True)
-    return (
-        desktop_dir / f"{_DESKTOP_STAGING_PREFIX}{os.getpid()}-{int(_time_mod.time())}"
-    )
+    return desktop_dir / f"{_DESKTOP_STAGING_PREFIX}{os.getpid()}-{int(_time_mod.time())}"
 
 
 def _desktop_unpacked_root(exe: Path, release_dir: Path) -> Path:
@@ -306,9 +258,7 @@ def _recover_interrupted_swap(live: Path, aside: Path) -> None:
     shutil.rmtree(aside, ignore_errors=True)
 
 
-def _move_live_app_aside(
-    live_root: Path, previous: Path, held_by: Optional[list], consent
-) -> None:
+def _move_live_app_aside(live_root: Path, previous: Path, held_by: Optional[list], consent) -> None:
     """First swap rename. On Windows a refusal names the programs whose working folder is inside
     ``live_root``, the folder being renamed (#101789), and retries once only after the user
     consented to closing them. A program in a sibling folder (``win-arm64-unpacked``) does not
@@ -319,11 +269,7 @@ def _move_live_app_aside(
     except PermissionError:
         if sys.platform != "win32":
             raise
-        from hermes_cli.desktop_release_holders import (
-            find_release_cwd_holders,
-            release_after_refused_rename,
-        )
-
+        from hermes_cli.desktop_release_holders import find_release_cwd_holders, release_after_refused_rename
         holders, closed = release_after_refused_rename(live_root, consent=consent)
         if not closed:
             if held_by is not None:
@@ -338,18 +284,13 @@ def _move_live_app_aside(
 
 
 def _swap_staged_desktop_app(
-    desktop_dir: Path,
-    staging_dir: Path,
-    *,
-    held_by: Optional[list] = None,
+    desktop_dir: Path, staging_dir: Path, *, held_by: Optional[list] = None,
 ) -> Optional[Path]:
     """Promote a VERIFIED staged pack over ``release/`` by two renames (live → ``.previous``, staged →
     live); a failure between them rolls back. Returns the live exe or None (live app kept). Never raises.
-    ``held_by`` collects the named programs that blocked the swap (Windows cwd holders).
-    """
+    ``held_by`` collects the named programs that blocked the swap (Windows cwd holders)."""
     from hermes_cli.desktop_release_holders import take_consent
     from hermes_cli.update_receipt import _launcher_correlation_id
-
     release_dir = desktop_dir / "release"
     # A "close and retry" consent covers this one attempt of the run it was given for (#101789).
     consent = take_consent(release_dir, _launcher_correlation_id())
@@ -370,21 +311,15 @@ def _swap_staged_desktop_app(
             # wait for it — only the update hand-offs do). Either way a renderer alive
             # past the rename below keeps fetching its old hashed chunks from disk and
             # dies on the next lazy import, so stop it on every platform (#109643).
-            stopped = _stop_desktop_processes_locking_build(
-                desktop_dir, also_posix=True
-            )
+            stopped = _stop_desktop_processes_locking_build(desktop_dir, also_posix=True)
             if stopped:
-                logger.info(
-                    "stopped desktop processes before staged app promotion: %s", stopped
-                )
+                logger.info("stopped desktop processes before staged app promotion: %s", stopped)
             _move_live_app_aside(live_root, previous, held_by, consent)
         try:
             _rename_riding_out_file_lock(staged_root, live_root)
         except OSError:
             if moved_aside:
-                _rename_riding_out_file_lock(
-                    previous, live_root
-                )  # restore; live app back as it was
+                _rename_riding_out_file_lock(previous, live_root)  # restore; live app back as it was
             raise
         if moved_aside:
             shutil.rmtree(previous, ignore_errors=True)
@@ -402,28 +337,22 @@ def _discard_desktop_staging(staging_dir: Path) -> None:
 
 # ─── Desktop exe integrity gate (#69179) ──────────────────────────────────── The desktop self-update chain
 # (Desktop → hermes-setup --update → `hermes update` → `hermes desktop --build-only` → relaunch) rebuilds
-# Hermes.exe on the end user's machine and used to verify only that the file EXISTS before declaring
+# Haneka Agent.exe on the end user's machine and used to verify only that the file EXISTS before declaring
 # success. A corrupt cached Electron zip whose extraction produced a truncated electron.exe, an interrupted
 # rcedit resource rewrite, a disk-full pack, or a wrong-arch unpacked tree therefore shipped a broken binary
 # that Windows refuses to load ("This app can't run on your computer" / 此应用无法在你的电脑上运行). These helpers parse
 # the PE header — no signature infrastructure required — so a structurally broken or wrong-architecture
-# Hermes.exe is caught BEFORE the updater replaces the working app, and the previous build can be restored
+# Haneka Agent.exe is caught BEFORE the updater replaces the working app, and the previous build can be restored
 # from the .bak tree that apps/desktop/scripts/before-pack.mjs now preserves.
 _PE_MACHINE_I386 = 0x014C
 _PE_MACHINE_AMD64 = 0x8664
 _PE_MACHINE_ARM64 = 0xAA64
 
 _PE_MACHINE_NAMES = {
-    _PE_MACHINE_I386: "x86 (32-bit)",
-    _PE_MACHINE_AMD64: "x64 (AMD64)",
-    _PE_MACHINE_ARM64: "ARM64",
+    _PE_MACHINE_I386: "x86 (32-bit)", _PE_MACHINE_AMD64: "x64 (AMD64)", _PE_MACHINE_ARM64: "ARM64",
 }
 
-_PE_MACHINE_TO_NAME = {
-    _PE_MACHINE_ARM64: "ARM64",
-    _PE_MACHINE_AMD64: "AMD64",
-    _PE_MACHINE_I386: "X86",
-}
+_PE_MACHINE_TO_NAME = {_PE_MACHINE_ARM64: "ARM64", _PE_MACHINE_AMD64: "AMD64", _PE_MACHINE_I386: "X86"}
 
 # MACHINE_ATTRIBUTES bits (processthreadsapi.h). UserEnabled means the host
 # can run user-mode code of that machine type — natively or under emulation.
@@ -432,22 +361,16 @@ _MACHINE_ATTRIBUTE_USER_ENABLED = 0x00000001
 
 def _kernel32():
     import ctypes
-
     return ctypes.WinDLL("kernel32", use_last_error=True)
 
 
 def _windows_user_runnable_pe_machines() -> Optional[set]:
     """PE machines this host runs in user mode via GetMachineTypeAttributes (the only API reporting
-    AMD64-on-ARM64 emulation); None when unavailable (pre-Win11 22000) so callers fall back.
-    """
+    AMD64-on-ARM64 emulation); None when unavailable (pre-Win11 22000) so callers fall back."""
     import ctypes
     from ctypes import wintypes
-
     kernel32 = _kernel32()
-    kernel32.GetMachineTypeAttributes.argtypes = [
-        wintypes.USHORT,
-        ctypes.POINTER(ctypes.c_int),
-    ]
+    kernel32.GetMachineTypeAttributes.argtypes = [wintypes.USHORT, ctypes.POINTER(ctypes.c_int)]
     kernel32.GetMachineTypeAttributes.restype = ctypes.c_long
 
     runnable = set()
@@ -472,8 +395,7 @@ def _windows_native_machine() -> str:
 
 def _expected_windows_pe_machines() -> set:
     """PE machines this Windows host can load: ``GetMachineTypeAttributes``, else by name (AMD64 → x64+x86,
-    ARM64 → ARM64+x64, x86 → x86). Unknown hosts get the full set so the gate can never brick launch.
-    """
+    ARM64 → ARM64+x64, x86 → x86). Unknown hosts get the full set so the gate can never brick launch."""
     if sys.platform == "win32":
         try:
             runnable = _windows_user_runnable_pe_machines()
@@ -493,18 +415,14 @@ def _expected_windows_pe_machines() -> set:
 
 def _parse_pe_machine(path: Path) -> int:
     """COFF machine field of the PE at ``path``; ``ValueError`` with a readable reason when it is not a
-    structurally complete PE (bad magic, truncated header, section data past EOF). Header walk only.
-    """
+    structurally complete PE (bad magic, truncated header, section data past EOF). Header walk only."""
     import struct
-
     try:
         file_size = path.stat().st_size
     except OSError as exc:
         raise ValueError(f"unreadable: {exc}")
     if file_size < 512:
-        raise ValueError(
-            f"file is only {file_size} bytes — far too small to be a Windows executable"
-        )
+        raise ValueError(f"file is only {file_size} bytes — far too small to be a Windows executable")
     with path.open("rb") as fh:
         head = fh.read(64)
         if len(head) < 64 or head[:2] != b"MZ":
@@ -513,9 +431,7 @@ def _parse_pe_machine(path: Path) -> int:
             )
         e_lfanew = struct.unpack_from("<I", head, 0x3C)[0]
         if e_lfanew <= 0 or e_lfanew + 24 > file_size:
-            raise ValueError(
-                "corrupt DOS header: PE header offset points past end of file"
-            )
+            raise ValueError("corrupt DOS header: PE header offset points past end of file")
         fh.seek(e_lfanew)
         pe_head = fh.read(24)
         if len(pe_head) < 24 or pe_head[:4] != b"PE\x00\x00":
@@ -581,7 +497,6 @@ def _desktop_ancestor_in(desktop_dir: Path) -> Optional[int]:
     needs, and it cannot be stopped without killing this process first. Never raises."""
     try:
         import psutil
-
         release_dir = (desktop_dir / "release").resolve()
         ancestors = list(psutil.Process(os.getpid()).parents())
     except Exception:
@@ -592,9 +507,7 @@ def _desktop_ancestor_in(desktop_dir: Path) -> Optional[int]:
     return None
 
 
-def _stop_desktop_processes_locking_build(
-    desktop_dir: Path, *, also_posix: bool = False
-) -> list[int]:
+def _stop_desktop_processes_locking_build(desktop_dir: Path, *, also_posix: bool = False) -> list[int]:
     """Terminate a running desktop app whose exe lives INSIDE this build's ``release`` tree.
 
     Windows needs it everywhere: the exe lock makes the pack die with ``Access is denied``.
@@ -606,7 +519,6 @@ def _stop_desktop_processes_locking_build(
         return []
     try:
         import psutil
-
         release_dir = (desktop_dir / "release").resolve()
     except Exception:
         return []
@@ -689,12 +601,10 @@ def _stop_desktop_processes_locking_build(
 def _desktop_macos_bundle_id(bundle: Path) -> Optional[str]:
     """Return a bundle/framework CFBundleIdentifier for local macOS signing."""
     import plistlib
-
     info = bundle / "Contents" / "Info.plist"
     if not info.exists() and bundle.suffix == ".framework":
         candidates = list(bundle.glob("Versions/*/Resources/Info.plist")) + list(
-            bundle.glob("Resources/Info.plist")
-        )
+            bundle.glob("Resources/Info.plist"))
         if candidates:
             info = candidates[0]
     if not info.exists():
@@ -709,13 +619,11 @@ def _desktop_macos_bundle_id(bundle: Path) -> Optional[str]:
 
 def _desktop_macos_local_signing_identity() -> Optional[str]:
     """``desktop.macos_signing_identity`` — a persistent (even self-signed) code-signing cert anchors
-    the Designated Requirement and keeps TCC grants stable across rebuilds. Unset → ad-hoc.
-    """
+    the Designated Requirement and keeps TCC grants stable across rebuilds. Unset → ad-hoc."""
     if sys.platform != "darwin":
         return None
     try:
         from hermes_cli.config import load_config
-
         desktop = load_config().get("desktop", {})
         if not isinstance(desktop, dict):
             return None
@@ -733,10 +641,7 @@ def _desktop_macos_local_signing_identity() -> Optional[str]:
 
 def _codesign_verify(codesign: str, app: Path, **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(  # noqa: PLW1510 -- forwarding wrapper: callers pass subprocess kwargs via **kwargs (check may arrive through it); an explicit check=False would raise TypeError
-        [codesign, "--verify", "--deep", "--strict", str(app)],
-        capture_output=True,
-        **kwargs,
-    )
+        [codesign, "--verify", "--deep", "--strict", str(app)], capture_output=True, **kwargs)
 
 
 def _macos_signature_summary(codesign: str, app: Path) -> Optional[dict]:
@@ -749,13 +654,8 @@ def _macos_signature_summary(codesign: str, app: Path) -> Optional[dict]:
     """
     try:
         info = subprocess.run(
-            [codesign, "-dv", str(app)],
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+            [codesign, "-dv", str(app)], check=False, capture_output=True,
+            text=True, encoding="utf-8", errors="replace")
     except Exception:
         return None
     output = f"{info.stdout}\n{info.stderr}"
@@ -765,7 +665,7 @@ def _macos_signature_summary(codesign: str, app: Path) -> Optional[dict]:
     def field(key: str) -> Optional[str]:
         for line in output.splitlines():
             if line.startswith(f"{key}="):
-                return line[len(key) + 1 :].strip() or None
+                return line[len(key) + 1:].strip() or None
         return None
 
     team = field("TeamIdentifier")
@@ -776,9 +676,7 @@ def _macos_signature_summary(codesign: str, app: Path) -> Optional[dict]:
     }
 
 
-def _macos_signing_downgrade_error(
-    installed: dict, rebuilt: Optional[dict]
-) -> Optional[str]:
+def _macos_signing_downgrade_error(installed: dict, rebuilt: Optional[dict]) -> Optional[str]:
     """Reason to refuse swapping a publisher-signed installed app for ``rebuilt``, or None.
 
     #123748: replacing a Developer ID (Team ID) installation with a locally signed or
@@ -791,67 +689,43 @@ def _macos_signing_downgrade_error(
     if not installed["team"]:
         return None
     if rebuilt is None or not rebuilt["team"]:
-        return (
-            f"publisher-signed app (Team ID {installed['team']}) would be replaced by a "
-            "locally signed or unreadable build; kept the existing app. To update it, "
-            "sign the rebuild with the publisher identity (CSC_LINK / "
-            "APPLE_SIGNING_IDENTITY) and update again."
-        )
+        return (f"publisher-signed app (Team ID {installed['team']}) would be replaced by a "
+                "locally signed or unreadable build; kept the existing app. To update it, "
+                "sign the rebuild with the publisher identity (CSC_LINK / "
+                "APPLE_SIGNING_IDENTITY) and update again.")
     if rebuilt["team"] != installed["team"]:
-        return (
-            f"publisher Team ID {installed['team']} does not match rebuilt "
-            f"{rebuilt['team']}; kept the existing app. Check the signing identity "
-            f"in desktop.macos_signing_identity and update again."
-        )
-    if (
-        installed["identifier"]
-        and rebuilt["identifier"]
-        and installed["identifier"] != rebuilt["identifier"]
-    ):
-        return (
-            f"bundle identifier {installed['identifier']!r} does not match rebuilt "
-            f"{rebuilt['identifier']!r}; kept the existing app. Align the build's "
-            f"bundle identifier and update again."
-        )
+        return (f"publisher Team ID {installed['team']} does not match rebuilt "
+                f"{rebuilt['team']}; kept the existing app. Check the signing identity "
+                f"in desktop.macos_signing_identity and update again.")
+    if (installed["identifier"] and rebuilt["identifier"]
+            and installed["identifier"] != rebuilt["identifier"]):
+        return (f"bundle identifier {installed['identifier']!r} does not match rebuilt "
+                f"{rebuilt['identifier']!r}; kept the existing app. Align the build's "
+                f"bundle identifier and update again.")
     if not rebuilt["verified"]:
-        return (
-            "rebuilt bundle failed strict signature verification; kept the existing "
-            "app. Re-run the build; if it persists, inspect with `codesign -vvv`."
-        )
+        return ("rebuilt bundle failed strict signature verification; kept the existing "
+                "app. Re-run the build; if it persists, inspect with `codesign -vvv`.")
     return None
 
 
 def _desktop_macos_has_valid_real_signature(app: Path) -> bool:
     """True when the bundle has an intact Team-ID signature, so the fixup never clobbers a notarized
-    build with ad-hoc (resets TCC). A STALE real signature fails --verify → False → repairable.
-    """
+    build with ad-hoc (resets TCC). A STALE real signature fails --verify → False → repairable."""
     codesign = shutil.which("codesign")
     if not codesign:
         return False
     try:
         info = subprocess.run(
-            [codesign, "-dv", str(app)],
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+            [codesign, "-dv", str(app)], check=False, capture_output=True, text=True, encoding="utf-8", errors="replace")
         output = f"{info.stdout}\n{info.stderr}"
-        if (
-            info.returncode != 0
-            or "TeamIdentifier=" not in output
-            or "TeamIdentifier=not set" in output
-        ):
+        if info.returncode != 0 or "TeamIdentifier=" not in output or "TeamIdentifier=not set" in output:
             return False
         return _codesign_verify(codesign, app, check=False).returncode == 0
     except Exception:
         return False
 
 
-def _desktop_macos_local_codesign(
-    app: Path, *, desktop_dir: Path, identity: str = "-"
-) -> bool:
+def _desktop_macos_local_codesign(app: Path, *, desktop_dir: Path, identity: str = "-") -> bool:
     """Sign a local build inside-out (Mach-O files, nested frameworks/helpers, main bundle) with the
     repo's entitlements and an identifier-pinned DR when ad-hoc — a plain ``--deep --sign -`` gives
     a cdhash-only DR (TCC re-prompts every rebuild) and strips the JIT/mic entitlements.
@@ -866,17 +740,11 @@ def _desktop_macos_local_codesign(
         # Hardened-runtime restrictions apply to ad-hoc signatures too; signing
         # with --options runtime but WITHOUT allow-jit would leave Electron/V8
         # crashing on launch. Bail so the caller falls back to the legacy sign.
-        raise FileNotFoundError(
-            f"desktop entitlement plists missing under {desktop_dir / 'electron'}"
-        )
+        raise FileNotFoundError(f"desktop entitlement plists missing under {desktop_dir / 'electron'}")
 
     def sign_path(
-        path: Path,
-        *,
-        entitlements: Optional[Path] = None,
-        identifier: Optional[str] = None,
-        runtime: bool = True,
-    ) -> None:
+        path: Path, *, entitlements: Optional[Path] = None, identifier: Optional[str] = None,
+        runtime: bool = True) -> None:
         args = [codesign, "--force", "--sign", identity, "--timestamp=none"]
         if runtime:
             args += ["--options", "runtime"]
@@ -891,7 +759,7 @@ def _desktop_macos_local_codesign(
 
     # 1) Standalone Mach-O files (native modules, dylibs, crashpad handler),
     #    compared relative to the app root — the absolute path always contains
-    #    the outer Hermes.app component.
+    #    the outer Haneka Agent.app component.
     contents = app / "Contents"
     standalone: list[Path] = []
     for root, _dirs, files in os.walk(contents):
@@ -900,10 +768,7 @@ def _desktop_macos_local_codesign(
             continue  # nested helper apps are signed as bundles below
         for name in files:
             fp = root_path / name
-            if name in {"chrome_crashpad_handler", "spawn-helper"} or fp.suffix in {
-                ".node",
-                ".dylib",
-            }:
+            if name in {"chrome_crashpad_handler", "spawn-helper"} or fp.suffix in {".node", ".dylib"}:
                 standalone.append(fp)
     for fp in sorted(standalone, key=lambda p: len(p.parts), reverse=True):
         sign_path(fp, runtime=False)
@@ -920,11 +785,7 @@ def _desktop_macos_local_codesign(
         # Every nested bundle takes the inherit plist, frameworks included: under the hardened
         # runtime Electron Framework needs allow-jit in its own signature, and signing it with
         # no entitlements strips what electron-builder's afterSign step applies in a real build.
-        sign_path(
-            bundle,
-            entitlements=ent_inherit,
-            identifier=_desktop_macos_bundle_id(bundle),
-        )
+        sign_path(bundle, entitlements=ent_inherit, identifier=_desktop_macos_bundle_id(bundle))
 
     # 3) The main bundle, with the app's own entitlements.
     sign_path(app, entitlements=ent_main, identifier=_desktop_macos_bundle_id(app))
@@ -938,12 +799,7 @@ def _macos_legacy_adhoc_resign(codesign: str, app: Path) -> bool:
     prompt is recoverable, deletion is not)."""
     try:
         result = subprocess.run(
-            [codesign, "--force", "--deep", "--sign", "-", str(app)],
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
+            [codesign, "--force", "--deep", "--sign", "-", str(app)], check=False, capture_output=True, text=True, encoding="utf-8", errors="replace"
         )
         if result.returncode != 0:
             print(
@@ -951,25 +807,13 @@ def _macos_legacy_adhoc_resign(codesign: str, app: Path) -> bool:
                 "leaving safeStorage keychain item untouched)"
             )
             return False
-        if (
-            _codesign_verify(
-                codesign,
-                app,
-                check=False,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-            ).returncode
-            != 0
-        ):
+        if _codesign_verify(codesign, app, check=False, text=True, encoding="utf-8", errors="replace").returncode != 0:
             print(
                 "  (warning: legacy ad-hoc re-sign did not pass strict verification; "
                 "leaving safeStorage keychain item untouched)"
             )
             return False
-        print(
-            "  → macOS desktop re-signed (legacy ad-hoc); safeStorage keychain item left untouched"
-        )
+        print("  → macOS desktop re-signed (legacy ad-hoc); safeStorage keychain item left untouched")
         return True
     except Exception as exc:
         print(f"  (warning: macOS relaunch fixup skipped: {exc})")
@@ -977,15 +821,12 @@ def _macos_legacy_adhoc_resign(codesign: str, app: Path) -> bool:
 
 
 def _desktop_macos_relaunchable_fixup(
-    desktop_dir: Path,
-    *,
-    publisher_signing_configured: Optional[bool] = None,
-    release_dir: Optional[Path] = None,
-) -> bool:
+    desktop_dir: Path, *, publisher_signing_configured: Optional[bool] = None,
+    release_dir: Optional[Path] = None) -> bool:
     """Re-sign a locally-built macOS app so in-place self-update doesn't reset TCC grants.
 
     A rebuilt ad-hoc bundle (new cdhash, no stable Designated Requirement) reports
-    "Hasu is damaged" and loses every grant. Clear quarantine xattrs, then sign
+    "Haneka Agent is damaged" and loses every grant. Clear quarantine xattrs, then sign
     with ``desktop.macos_signing_identity`` or identifier-pinned ad-hoc, keeping
     entitlements. When a configured identity fails (#121857): over a locally-signed
     install, retry identifier-pinned ad-hoc before the cdhash-only legacy sign;
@@ -1000,8 +841,7 @@ def _desktop_macos_relaunchable_fixup(
         return True
     if publisher_signing_configured is None:
         publisher_signing_configured = bool(
-            os.environ.get("CSC_LINK") or os.environ.get("APPLE_SIGNING_IDENTITY")
-        )
+            os.environ.get("CSC_LINK") or os.environ.get("APPLE_SIGNING_IDENTITY"))
     if publisher_signing_configured:
         return True
     # ``release_dir`` (stage-and-swap, #86443): sign the STAGED bundle before it is promoted, so the live
@@ -1009,7 +849,7 @@ def _desktop_macos_relaunchable_fixup(
     exe = _desktop_packaged_executable_in(release_dir or (desktop_dir / "release"))
     if exe is None:
         return True
-    # exe = .../Hermes.app/Contents/MacOS/Hasu  ->  app bundle = .../Hermes.app
+    # exe = .../Hermes.app/Contents/MacOS/Hermes  ->  app bundle = .../Hermes.app
     app = exe.parents[2]
     if not str(app).endswith(".app") or not app.is_dir():
         return True
@@ -1035,19 +875,13 @@ def _desktop_macos_relaunchable_fixup(
         if not str(replaces).endswith(".app") or not replaces.is_dir():
             replaces = None
     try:
-        if _desktop_macos_local_codesign(
-            app, desktop_dir=desktop_dir, identity=identity
-        ):
+        if _desktop_macos_local_codesign(app, desktop_dir=desktop_dir, identity=identity):
             label = "keychain identity" if configured else "stable ad-hoc identity"
-            print(
-                f"  → macOS desktop signed with {label}; TCC grants persist across rebuilds"
-            )
+            print(f"  → macOS desktop signed with {label}; TCC grants persist across rebuilds")
             return True
     except Exception as exc:
         if configured:
-            target_sig = (
-                _macos_signature_summary(codesign, replaces) if replaces else None
-            )
+            target_sig = _macos_signature_summary(codesign, replaces) if replaces else None
             if target_sig and target_sig["team"]:
                 # #123748: a publisher-signed (Team ID) install must never be degraded to a
                 # locally signed or ad-hoc build — the weaker signature changes the anchor
@@ -1073,9 +907,7 @@ def _desktop_macos_relaunchable_fixup(
                 "certificate anchor)"
             )
             try:
-                if _desktop_macos_local_codesign(
-                    app, desktop_dir=desktop_dir, identity="-"
-                ):
+                if _desktop_macos_local_codesign(app, desktop_dir=desktop_dir, identity="-"):
                     print(
                         "  → macOS desktop signed with stable ad-hoc identity; "
                         "TCC grants persist across rebuilds"
@@ -1083,9 +915,7 @@ def _desktop_macos_relaunchable_fixup(
                     return True
             except Exception as adhoc_exc:
                 exc = adhoc_exc
-        print(
-            f"  (warning: stable macOS signing failed ({exc}); using legacy ad-hoc sign)"
-        )
+        print(f"  (warning: stable macOS signing failed ({exc}); using legacy ad-hoc sign)")
     return _macos_legacy_adhoc_resign(codesign, app)
 
 
@@ -1136,16 +966,14 @@ def _swap_in_new_macos_bundle(tmp: Path, target: Path, old: Path) -> None:
 
 
 def _running_macos_app_bundles() -> set[Path]:
-    """``.app`` bundles of every live Hasu Desktop process. A running bundle is never swapped
+    """``.app`` bundles of every live Haneka Agent Desktop process. A running bundle is never swapped
     under: Electron loads ``app.asar`` chunks and helper apps lazily, so renaming its bundle away
-    and deleting the old tree crashes the live app (the detached updater waits for it to exit).
-    """
+    and deleting the old tree crashes the live app (the detached updater waits for it to exit)."""
     import psutil
-
     bundles: set[Path] = set()
     for proc in psutil.process_iter(["exe"]):
         exe = proc.info.get("exe") or ""
-        if exe.endswith("/Contents/MacOS/Hasu"):
+        if exe.endswith("/Contents/MacOS/Hermes"):
             bundles.add(Path(exe).resolve().parents[2])
     return bundles
 
@@ -1153,15 +981,11 @@ def _running_macos_app_bundles() -> set[Path]:
 def _stage_macos_bundle_copy(src: Path, dst: Path) -> None:
     """``ditto`` copies a bundle with its signature, xattrs and symlinks intact (``shutil`` drops
     the resource-fork metadata codesign verifies)."""
-    subprocess.run(
-        ["/usr/bin/ditto", str(src), str(dst)], check=True, capture_output=True
-    )
+    subprocess.run(["/usr/bin/ditto", str(src), str(dst)], check=True, capture_output=True)
 
 
-def _install_rebuilt_desktop_app(
-    desktop_dir: Path, candidates: list[Path]
-) -> tuple[list[Path], list[str]]:
-    """Copy the rebuilt macOS bundle into every stale or missing installed ``Hermes.app`` in
+def _install_rebuilt_desktop_app(desktop_dir: Path, candidates: list[Path]) -> tuple[list[Path], list[str]]:
+    """Copy the rebuilt macOS bundle into every stale or missing installed ``Haneka Agent.app`` in
     *candidates* (``_installed_desktop_apps()``) (#52339).
 
     ``hermes desktop --build-only`` (what ``hermes update`` runs) packages into
@@ -1180,10 +1004,9 @@ def _install_rebuilt_desktop_app(
     rebuilt_exe = _desktop_packaged_executable(desktop_dir)
     if rebuilt_exe is None:
         return [], []
-    # .../Hermes.app/Contents/MacOS/Hasu -> .../Hermes.app
+    # .../Hermes.app/Contents/MacOS/Hermes -> .../Hermes.app
     return _install_rebuilt_macos_bundles(
-        rebuilt_exe.parents[2], candidates, running=_running_macos_app_bundles()
-    )
+        rebuilt_exe.parents[2], candidates, running=_running_macos_app_bundles())
 
 
 def _refresh_installed_desktop_apps(desktop_dir: Path) -> None:
@@ -1196,17 +1019,14 @@ def _refresh_installed_desktop_apps(desktop_dir: Path) -> None:
     installed, problems = _install_rebuilt_desktop_app(desktop_dir, owned)
     for app in installed:
         if app in missing:
-            print(
-                f"  ✓ Reinstalled the Desktop app at {app}: it had been removed, so Finder, "
-                "the Dock and Spotlight could not find Hasu"
-            )
+            print(f"  ✓ Reinstalled the Desktop app at {app}: it had been removed, so Finder, "
+                  "the Dock and Spotlight could not find Haneka Agent")
         else:
             print(f"  ✓ Installed the rebuilt Desktop app at {app}")
     for problem in problems:
         print(f"  ⚠ {problem}")
     from hermes_cli.gui_uninstall import desktop_install_record
     from utils import atomic_json_write, read_json_or_empty
-
     # A copy that failed to reinstall stays recorded, so the next update retries it. Every
     # `hermes desktop` launch lands here: write only when the set changed.
     apps = [str(app) for app in owned]
@@ -1229,11 +1049,7 @@ def _update_owned_macos_bundles(candidates: list[Path]) -> list[Path]:
     owned = []
     for app in candidates:
         try:
-            stamp = json.loads(
-                (app / "Contents" / "Resources" / "install-stamp.json").read_text(
-                    encoding="utf-8-sig"
-                )
-            )
+            stamp = json.loads((app / "Contents" / "Resources" / "install-stamp.json").read_text(encoding="utf-8-sig"))
         except (OSError, ValueError):
             continue
         if isinstance(stamp, dict) and stamp.get("updateMechanism", "self") == "self":
@@ -1242,33 +1058,28 @@ def _update_owned_macos_bundles(candidates: list[Path]) -> list[Path]:
 
 
 def _owns_installed_desktop_apps() -> bool:
-    """A packaged app runs the checkout under the default Hasu home, so only that checkout (on
+    """A packaged app runs the checkout under the default Haneka Agent home, so only that checkout (on
     macOS) may build for it: a bundle from any other tree (a dev worktree) would split shell from
     backend."""
     if sys.platform != "darwin":
         return False
     from hermes_cli.main import PROJECT_ROOT
     from hermes_constants import get_default_hermes_root
-
-    return (
-        Path(PROJECT_ROOT).resolve()
-        == (get_default_hermes_root() / "hermes-agent").resolve()
-    )
+    return Path(PROJECT_ROOT).resolve() == (get_default_hermes_root() / "hermes-agent").resolve()
 
 
 def _installed_desktop_apps() -> list[Path]:
-    """Installed macOS ``Hermes.app`` bundles this checkout's update owns.
+    """Installed macOS ``Haneka Agent.app`` bundles this checkout's update owns.
 
     When no owned copy is left, a recorded one that has gone missing still counts: its ownership
     stamp left with the bundle, and without the record nothing would ever put it back (Finder, the
-    Dock and Spotlight lose Hasu for good). A copy moved to the other Applications folder keeps
-    its stamp, so it is found instead of doubled. Hasu' GUI uninstall deletes the record.
+    Dock and Spotlight lose Haneka Agent for good). A copy moved to the other Applications folder keeps
+    its stamp, so it is found instead of doubled. Haneka Agent' GUI uninstall deletes the record.
     """
     if not _owns_installed_desktop_apps():
         return []
     from hermes_cli.gui_uninstall import desktop_install_record, packaged_gui_app_paths
     from utils import read_json_or_empty
-
     candidates = packaged_gui_app_paths()
     if owned := _update_owned_macos_bundles(candidates):
         return owned
@@ -1278,12 +1089,10 @@ def _installed_desktop_apps() -> list[Path]:
     return [app for app in candidates if str(app) in recorded and not app.exists()]
 
 
-def _installed_desktop_launch_target(
-    desktop_dir: Path, packaged_executable: Path
-) -> Path:
+def _installed_desktop_launch_target(desktop_dir: Path, packaged_executable: Path) -> Path:
     """The executable ``hermes desktop`` launches: the installed app once it IS the checkout build.
 
-    Finder, the Dock and Spotlight open the installed ``Hermes.app``; launching the ``release/``
+    Finder, the Dock and Spotlight open the installed ``Haneka Agent.app``; launching the ``release/``
     bundle beside it ran the same app from a second path while the installed copy went stale
     (#52339). Refresh the installed copies, then launch the first one that matches the checkout
     build. The checkout bundle stays the fallback: nothing installed, or a copy that is running
@@ -1295,16 +1104,12 @@ def _installed_desktop_launch_target(
     rebuilt_hash = _app_asar_hash(packaged_executable.parents[2])
     for app in _installed_desktop_apps():
         if rebuilt_hash is not None and _app_asar_hash(app) == rebuilt_hash:
-            # Binary name follows the bundle name ("Hermes.app" -> "Hasu",
-            # "Hasu agent.app" -> "Hasu agent"); fall back when it is absent.
-            target = app / "Contents" / "MacOS" / app.stem
-            return target if target.exists() else packaged_executable
+            return app / "Contents" / "MacOS" / "Haneka Agent"
     return packaged_executable
 
 
 def _install_rebuilt_macos_bundles(
-    rebuilt_app: Path, candidates: list[Path], *, running: set[Path]
-) -> tuple[list[Path], list[str]]:
+        rebuilt_app: Path, candidates: list[Path], *, running: set[Path]) -> tuple[list[Path], list[str]]:
     """Stage-and-swap ``rebuilt_app`` into each bundle path in ``candidates`` that is missing or
     whose ``app.asar`` differs. The rebuilt bundle already carries the stable local signing identity and no
     quarantine xattr (``_desktop_macos_relaunchable_fixup``); ``ditto`` preserves both, so nothing
@@ -1327,9 +1132,8 @@ def _install_rebuilt_macos_bundles(
             continue
         if app.resolve() in running:
             problems.append(
-                f"{app} is running and was not refreshed; quit Hasu Desktop and run "
-                "`hermes update` again (or update from inside the app)"
-            )
+                f"{app} is running and was not refreshed; quit Haneka Agent Desktop and run "
+                "`hermes update` again (or update from inside the app)")
             continue
         if codesign:
             installed_sig = _macos_signature_summary(codesign, app)
@@ -1356,15 +1160,10 @@ def _install_rebuilt_macos_bundles(
 def _force_adhoc_macos_signing(env: dict, *, source_mode: bool) -> bool:
     """Force ad-hoc signing for the local packaged rebuild: with ``CSC_IDENTITY_AUTO_DISCOVERY`` on,
     electron-builder grabs any personal keychain cert and stalls the sign step or clobbers a
-    notarized signature. No-op for source runs, off-macOS, with a real identity, or when pinned.
-    """
+    notarized signature. No-op for source runs, off-macOS, with a real identity, or when pinned."""
     if sys.platform != "darwin" or source_mode:
         return False
-    if (
-        env.get("CSC_LINK")
-        or env.get("APPLE_SIGNING_IDENTITY")
-        or "CSC_IDENTITY_AUTO_DISCOVERY" in env
-    ):
+    if env.get("CSC_LINK") or env.get("APPLE_SIGNING_IDENTITY") or "CSC_IDENTITY_AUTO_DISCOVERY" in env:
         return False
     env["CSC_IDENTITY_AUTO_DISCOVERY"] = "false"
     return True
@@ -1382,9 +1181,7 @@ def _desktop_linux_needs_no_sandbox() -> bool:
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         return False
     try:
-        with open(
-            "/proc/sys/kernel/apparmor_restrict_unprivileged_userns", encoding="utf-8"
-        ) as f:
+        with open("/proc/sys/kernel/apparmor_restrict_unprivileged_userns", encoding="utf-8") as f:
             return f.read().strip() == "1"
     except OSError:
         return False
@@ -1392,8 +1189,7 @@ def _desktop_linux_needs_no_sandbox() -> bool:
 
 def _desktop_linux_userns_sandbox_available() -> bool:
     """True when the unprivileged userns sandbox works (probed with ``unshare``, fails closed) — then
-    the setuid ``chrome-sandbox`` helper is never consulted and no sudo prompt is needed.
-    """
+    the setuid ``chrome-sandbox`` helper is never consulted and no sudo prompt is needed."""
     if sys.platform != "linux":
         return False
     unshare = shutil.which("unshare")
@@ -1403,20 +1199,14 @@ def _desktop_linux_userns_sandbox_available() -> bool:
         return (
             subprocess.run(
                 [unshare, "--user", "--map-root-user", "true"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=5,
-                check=False,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False,
             ).returncode
-            == 0
-        )
+            == 0)
     except (OSError, subprocess.TimeoutExpired):
         return False
 
 
-def _sandbox_helper_lstat(
-    packaged_executable: Path,
-) -> tuple[Path, Optional[os.stat_result]]:
+def _sandbox_helper_lstat(packaged_executable: Path) -> tuple[Path, Optional[os.stat_result]]:
     """``(chrome-sandbox path, lstat or None)`` — lstat so a symlink is inspected, not followed."""
     sandbox = packaged_executable.parent / "chrome-sandbox"
     try:
@@ -1444,7 +1234,7 @@ def _desktop_linux_sandbox_fixup(packaged_executable: Path) -> bool:
 
     sandbox, st = _sandbox_helper_lstat(packaged_executable)
     if not sandbox.exists():
-        print(f"✗ Hasu Desktop is missing Electron's Linux sandbox helper: {sandbox}")
+        print(f"✗ Haneka Agent Desktop is missing Electron's Linux sandbox helper: {sandbox}")
         return False
     # Reject symlinks — chown/chmod must not follow an attacker-controlled link.
     if st is None:
@@ -1466,9 +1256,7 @@ def _desktop_linux_sandbox_fixup(packaged_executable: Path) -> bool:
 
     sudo = shutil.which("sudo")
     if not sudo:
-        print(
-            "✗ Hasu Desktop requires sudo to configure Electron's Linux sandbox helper."
-        )
+        print("✗ Haneka Agent Desktop requires sudo to configure Electron's Linux sandbox helper.")
         return False
 
     print("→ Configuring Electron Linux sandbox helper (sudo required)...")
@@ -1483,10 +1271,7 @@ def _desktop_linux_sandbox_fixup(packaged_executable: Path) -> bool:
         non_interactive = sys.stdin is None or not sys.stdin.isatty()
     except ValueError:  # stdin closed under us
         non_interactive = True
-    for command in (
-        [sudo, "chown", "root:root", str(sandbox)],
-        [sudo, "chmod", "4755", str(sandbox)],
-    ):
+    for command in ([sudo, "chown", "root:root", str(sandbox)], [sudo, "chmod", "4755", str(sandbox)]):
         if non_interactive:
             command.insert(1, "-n")
         try:
@@ -1507,26 +1292,16 @@ def _desktop_linux_sandbox_fixup(packaged_executable: Path) -> bool:
 
 def _desktop_linux_needs_disable_setuid_sandbox(packaged_executable: Path) -> bool:
     """True when a present, non-setuid ``chrome-sandbox`` would make Chromium abort with
-    ``setuid_sandbox_host`` despite a working userns sandbox (call after the fixup's userns path).
-    """
+    ``setuid_sandbox_host`` despite a working userns sandbox (call after the fixup's userns path)."""
     if sys.platform != "linux":
         return False
     _sandbox, st = _sandbox_helper_lstat(packaged_executable)
-    return (
-        st is not None
-        and stat.S_ISREG(st.st_mode)
-        and not _sandbox_helper_is_setuid_root(st)
-    )
+    return st is not None and stat.S_ISREG(st.st_mode) and not _sandbox_helper_is_setuid_root(st)
 
 
-_LINUX_PASSWORD_STORES = frozenset(
-    {"gnome-libsecret", "kwallet", "kwallet5", "kwallet6", "basic"}
-)
+_LINUX_PASSWORD_STORES = frozenset({"gnome-libsecret", "kwallet", "kwallet5", "kwallet6", "basic"})
 
-_GPU_FLAG_WORDS = {
-    **dict.fromkeys(("1", "true", "yes", "on"), "1"),
-    **dict.fromkeys(("0", "false", "no", "off"), "0"),
-}
+_GPU_FLAG_WORDS = {**dict.fromkeys(("1", "true", "yes", "on"), "1"), **dict.fromkeys(("0", "false", "no", "off"), "0")}
 
 
 def _detect_linux_password_store() -> str | None:
@@ -1543,18 +1318,13 @@ def _detect_linux_password_store() -> str | None:
     with contextlib.suppress(Exception):
         result = subprocess.run(
             [
-                "dbus-send",
-                "--session",
-                "--print-reply",
-                "--reply-timeout=2000",
+                "dbus-send", "--session", "--print-reply", "--reply-timeout=2000",
                 "--dest=org.freedesktop.secrets",
                 "/org/freedesktop/secrets",
                 "org.freedesktop.DBus.Peer.Ping",
             ],
             capture_output=True,
-            timeout=5,
-            check=False,
-        )
+            timeout=5, check=False)
         if result.returncode == 0:
             return "gnome-libsecret"
     return None
@@ -1572,7 +1342,6 @@ def _desktop_launch_options() -> tuple[list[str], str, str, str, bool]:
     renderer_accessibility = True
     try:
         from hermes_cli.config import load_config
-
         desktop_cfg = (load_config() or {}).get("desktop") or {}
     except Exception:
         return flags, disable_gpu, password_store, ozone_hint, renderer_accessibility
@@ -1609,7 +1378,7 @@ def _desktop_launch_options() -> tuple[list[str], str, str, str, bool]:
 
 
 def _register_linux_desktop_entry(defer: bool = False):
-    """Install the XDG desktop entry for Hasu Desktop (Linux only, best-effort).
+    """Install the XDG desktop entry for Haneka Agent Desktop (Linux only, best-effort).
 
     ``Exec`` and ``Icon`` are absolute so the entry works outside a login shell.
     ``hermes uninstall --gui`` removes it.
@@ -1619,14 +1388,8 @@ def _register_linux_desktop_entry(defer: bool = False):
     pending. Terminal, detached and ``--build-only`` launches install synchronously.
     """
     from hermes_cli.main import PROJECT_ROOT
-
     try:
-        from hermes_cli.linux_desktop_entry import (
-            DeferredDesktopEntryInstall,
-            install_desktop_entry,
-            is_supported,
-        )
-
+        from hermes_cli.linux_desktop_entry import DeferredDesktopEntryInstall, install_desktop_entry, is_supported
         if not is_supported():
             return None
         if defer:
@@ -1642,9 +1405,7 @@ def _register_linux_desktop_entry(defer: bool = False):
 
 
 def _promote_staged_desktop_app(
-    desktop_dir: Path,
-    staging_dir: Path,
-    *,
+    desktop_dir: Path, staging_dir: Path, *,
     integrity_check: Optional[Callable[[Path], Optional[str]]] = None,
 ) -> Path:
     """Sign and verify before swapping; the default integrity check is Windows PE validation."""
@@ -1658,13 +1419,9 @@ def _promote_staged_desktop_app(
         # signature was never established — fold the refusal into the same
         # previous-app-kept error path the integrity check uses.
         _discard_desktop_staging(staging_dir)
-        print(
-            "✗ The rebuilt desktop app could not be signed with a stable identity; "
-            "not promoting it."
-        )
-        raise RuntimeError(
-            f"Desktop signing refused the staged build. {_PREVIOUS_APP_KEPT}"
-        )
+        print("✗ The rebuilt desktop app could not be signed with a stable identity; "
+              "not promoting it.")
+        raise RuntimeError(f"Desktop signing refused the staged build. {_PREVIOUS_APP_KEPT}")
 
     # Validate only staging. The swap owns live-app rollback; raw in-place
     # pack backups are not part of this transaction.
@@ -1672,36 +1429,25 @@ def _promote_staged_desktop_app(
         integrity_check = _desktop_exe_integrity_error
     error = (
         integrity_check(staged_executable)
-        if staged_executable is not None and integrity_check is not None
-        else None
+        if staged_executable is not None and integrity_check is not None else None
     )
     if staged_executable is None or error is not None:
         _discard_desktop_staging(staging_dir)
         if staged_executable is None:
             print(f"✗ Desktop build produced no launchable app in {staging_dir}")
         else:
-            print(
-                f"✗ The built {staged_executable.name} failed its integrity check: {error}\n"
-                f"    at: {staged_executable}"
-            )
-        raise RuntimeError(
-            f"Desktop build produced no launchable app. {_PREVIOUS_APP_KEPT}"
-        )
+            print(f"✗ The built {staged_executable.name} failed its integrity check: {error}\n"
+                  f"    at: {staged_executable}")
+        raise RuntimeError(f"Desktop build produced no launchable app. {_PREVIOUS_APP_KEPT}")
     held_by: list = []
-    packaged_executable = _swap_staged_desktop_app(
-        desktop_dir, staging_dir, held_by=held_by
-    )
+    packaged_executable = _swap_staged_desktop_app(desktop_dir, staging_dir, held_by=held_by)
     if packaged_executable is None and held_by:
         from hermes_cli.desktop_release_holders import describe_block, holder_names
-
         print(describe_block(held_by, desktop_dir / "release"))
         raise RuntimeError(
-            f"Could not publish the desktop build: {holder_names(held_by)} is using its folder. {_PREVIOUS_APP_KEPT}"
-        )
+            f"Could not publish the desktop build: {holder_names(held_by)} is using its folder. {_PREVIOUS_APP_KEPT}")
     if packaged_executable is None:
-        print(
-            f"✗ Could not install the rebuilt desktop app into {desktop_dir / 'release'}"
-        )
+        print(f"✗ Could not install the rebuilt desktop app into {desktop_dir / 'release'}")
         raise RuntimeError(f"Could not publish the desktop build. {_PREVIOUS_APP_KEPT}")
     return packaged_executable
 
@@ -1712,56 +1458,29 @@ def _diagnose_esbuild_ignore_scripts(output: Optional[str]) -> None:
     `ignoreScripts` skipped esbuild's postinstall) — #53082. Best-effort: only adds
     context, never masks the original error."""
     text = output or ""
-    if (
-        not ("@esbuild/" in text and "could not be found" in text)
-        and "ignore-scripts" not in text
-    ):
+    if not ("@esbuild/" in text and "could not be found" in text) and "ignore-scripts" not in text:
         return
-    print(
-        "  ⚠ This looks like esbuild's native binary is missing — its @esbuild/<platform> package"
-    )
-    print(
-        "    was not installed, or `ignoreScripts: true` in your pnpm config skipped its postinstall."
-    )
+    print("  ⚠ This looks like esbuild's native binary is missing — its @esbuild/<platform> package")
+    print("    was not installed, or `ignoreScripts: true` in your pnpm config skipped its postinstall.")
     print("    Fix: run `pnpm config get ignore-scripts` — if true, remove it")
-    print(
-        "    (`pnpm config delete --global ignore-scripts`), then delete node_modules in the repo"
-    )
+    print("    (`pnpm config delete --global ignore-scripts`), then delete node_modules in the repo")
     print("    root so the next build reinstalls every workspace.")
 
 
-def build_prepared_desktop(
-    desktop_dir: Path,
-    *,
-    source_mode: bool,
-    pnpm: str,
-    env: dict,
-    icons: Path | None = None,
-) -> Optional[Path]:
+def build_prepared_desktop(desktop_dir: Path, *, source_mode: bool, pnpm: str, env: dict,
+                           icons: Path | None = None) -> Optional[Path]:
     """Build prepared desktop sources, then publish the verified staged app."""
-    from hermes_cli.source_build import (
-        run_in_custody,
-    )  # pnpm writes the checkout: update custody
+    from hermes_cli.source_build import run_in_custody  # pnpm writes the checkout: update custody
 
-    if (
-        not source_mode
-        and sys.platform == "win32"
-        and (ancestor := _desktop_ancestor_in(desktop_dir))
-    ):
+    if not source_mode and sys.platform == "win32" and (ancestor := _desktop_ancestor_in(desktop_dir)):
         # The Desktop running this build holds the exe lock the promotion rename needs,
         # and stopping it would kill this process first (#123499). Packing would only
         # produce a build that cannot be installed; leave the app as it is. Its content
         # stamp stays stale, so `hermes desktop` run outside the app rebuilds it
         # (_desktop_build_needed), and the in-app update completes with desktop=True.
-        print(
-            f"  ⚠ Skipped rebuilding the desktop app: this update is running inside it (pid {ancestor}),"
-        )
-        print(
-            "    and Windows locks a running app's files. Quit Hasu Desktop and run `hermes desktop`"
-        )
-        print(
-            "    from a terminal, or use Update now in Settings → About, to rebuild and reopen it."
-        )
+        print(f"  ⚠ Skipped rebuilding the desktop app: this update is running inside it (pid {ancestor}),")
+        print("    and Windows locks a running app's files. Quit Haneka Agent Desktop and run `hermes desktop`")
+        print("    from a terminal, or use Update now in Settings → About, to rebuild and reopen it.")
         return None
     build_label = "source build" if source_mode else "packaged app"
     build_env = dict(env)
@@ -1770,13 +1489,10 @@ def build_prepared_desktop(
         # builds run later, often with every system git removed from PATH; the
         # desktop stamp must still resolve this checkout's real HEAD.
         import pm
-
         build_env = pm.ensure("git", base_env=build_env).env
     if _force_adhoc_macos_signing(build_env, source_mode=source_mode):
-        print(
-            "  → No Developer ID configured; ad-hoc signing this local rebuild "
-            "(CSC_IDENTITY_AUTO_DISCOVERY=false)"
-        )
+        print("  → No Developer ID configured; ad-hoc signing this local rebuild "
+              "(CSC_IDENTITY_AUTO_DISCOVERY=false)")
     build_args = ["--icons", str(icons)] if icons else []
     build_cmd = [pnpm, "run", "build", *build_args]
     staging_dir = None if source_mode else _desktop_staging_dir(desktop_dir)
@@ -1786,40 +1502,18 @@ def build_prepared_desktop(
 
         stopped = _stop_desktop_processes_locking_build(desktop_dir)
         if stopped:
-            print(
-                f"  ⚠ Stopped running desktop app to free the build output (pid {', '.join(map(str, stopped))})"
-            )
+            print(f"  ⚠ Stopped running desktop app to free the build output (pid {', '.join(map(str, stopped))})")
     try:
-        run_in_custody(
-            desktop_dir.parents[1],
-            build_cmd,
-            f"Building desktop {build_label}",
-            cwd=desktop_dir,
-            env=build_env,
-        )
+        run_in_custody(desktop_dir.parents[1], build_cmd, f"Building desktop {build_label}", cwd=desktop_dir, env=build_env)
         if staging_dir is not None:
             from hermes_cli.update_stage import publish_stage
 
             publish_stage("Packaging the desktop app")
-            run_in_custody(
-                desktop_dir.parents[1],
-                [
-                    pnpm,
-                    "run",
-                    "builder",
-                    "--dir",
-                    "--publish",
-                    "never",
-                    f"-c.directories.output={staging_dir}",
-                ],
-                "Packaging the desktop app",
-                cwd=desktop_dir,
-                env=build_env,
-            )
+            run_in_custody(desktop_dir.parents[1], [pnpm, "run", "builder", "--dir", "--publish", "never",
+                           f"-c.directories.output={staging_dir}"], "Packaging the desktop app",
+                           cwd=desktop_dir, env=build_env)
         packaged_executable = (
-            _promote_staged_desktop_app(desktop_dir, staging_dir)
-            if staging_dir is not None
-            else None
+            _promote_staged_desktop_app(desktop_dir, staging_dir) if staging_dir is not None else None
         )
         return packaged_executable
     except subprocess.CalledProcessError as exc:
@@ -1837,12 +1531,7 @@ _WSL_D3D12_DRIVERS = (
     Path("/usr/lib64/dri/d3d12_dri.so"),
     Path("/usr/lib/dri/d3d12_dri.so"),
 )
-_MESA_DRIVER_OVERRIDES = (
-    "GALLIUM_DRIVER",
-    "MESA_LOADER_DRIVER_OVERRIDE",
-    "LIBGL_ALWAYS_SOFTWARE",
-    "LIBGL_DRIVERS_PATH",
-)
+_MESA_DRIVER_OVERRIDES = ("GALLIUM_DRIVER", "MESA_LOADER_DRIVER_OVERRIDE", "LIBGL_ALWAYS_SOFTWARE", "LIBGL_DRIVERS_PATH")
 
 
 def _prefer_wsl_d3d12(env: dict) -> None:
@@ -1851,14 +1540,9 @@ def _prefer_wsl_d3d12(env: dict) -> None:
     its GPU process (setting it from JS is too late). Explicit Mesa choices win; hosts without
     the driver are left alone."""
     from hermes_constants import is_wsl
-
     if any(key in env for key in _MESA_DRIVER_OVERRIDES):
         return
-    if (
-        is_wsl()
-        and _WSL_DXG_DEVICE.exists()
-        and any(driver.is_file() for driver in _WSL_D3D12_DRIVERS)
-    ):
+    if is_wsl() and _WSL_DXG_DEVICE.exists() and any(driver.is_file() for driver in _WSL_D3D12_DRIVERS):
         env["GALLIUM_DRIVER"] = "d3d12"
 
 
@@ -1870,44 +1554,28 @@ _DESKTOP_TMPDIR_ENV = "HERMES_DESKTOP_TMPDIR"
 
 def _desktop_launch_env(args: argparse.Namespace) -> tuple[dict, list[str]]:
     """Electron child env + config-supplied extra flags. ``desktop.*`` config is bridged to env vars
-    Electron already reads; an explicit env var wins over config (and over keychain detection).
-    """
+    Electron already reads; an explicit env var wins over config (and over keychain detection)."""
     from hermes_constants import socket_safe_tmpdir, with_hermes_node_path
-
     # with_hermes_node_path() copies os.environ when called with no arg.
     env = with_hermes_node_path()
     tmpdir = env.get("TMPDIR", "")
-    if (
-        sys.platform == "linux"
-        and len(os.fsencode(tmpdir)) > _ELECTRON_TMPDIR_MAX_BYTES
-    ):
+    if sys.platform == "linux" and len(os.fsencode(tmpdir)) > _ELECTRON_TMPDIR_MAX_BYTES:
         # A longer TMPDIR hangs requestSingleInstanceLock(). Only Chromium's socket dir moves:
         # Electron main hands the real TMPDIR back to the backend and its other children.
         env[_DESKTOP_TMPDIR_ENV] = tmpdir
         env["TMPDIR"] = socket_safe_tmpdir()
     _prefer_wsl_d3d12(env)
     for attr, key in (
-        ("fake_boot", "HERMES_DESKTOP_BOOT_FAKE"),
-        ("ignore_existing", "HERMES_DESKTOP_IGNORE_EXISTING"),
-    ):
+        ("fake_boot", "HERMES_DESKTOP_BOOT_FAKE"), ("ignore_existing", "HERMES_DESKTOP_IGNORE_EXISTING")):
         if getattr(args, attr, False):
             env[key] = "1"
     if getattr(args, "hermes_root", None):
-        env["HERMES_DESKTOP_HERMES_ROOT"] = str(
-            Path(args.hermes_root).expanduser().resolve()
-        )
+        env["HERMES_DESKTOP_HERMES_ROOT"] = str(Path(args.hermes_root).expanduser().resolve())
     cwd = getattr(args, "cwd", None)
-    env["HERMES_DESKTOP_CWD"] = (
-        str(Path(cwd).expanduser().resolve()) if cwd else os.getcwd()
-    )
+    env["HERMES_DESKTOP_CWD"] = str(Path(cwd).expanduser().resolve()) if cwd else os.getcwd()
 
-    (
-        config_electron_flags,
-        config_disable_gpu,
-        config_password_store,
-        config_ozone_hint,
-        config_renderer_a11y,
-    ) = _desktop_launch_options()
+    config_electron_flags, config_disable_gpu, config_password_store, config_ozone_hint, config_renderer_a11y = (
+        _desktop_launch_options())
     if config_disable_gpu != "auto" and "HERMES_DESKTOP_DISABLE_GPU" not in os.environ:
         env["HERMES_DESKTOP_DISABLE_GPU"] = config_disable_gpu
     if config_ozone_hint != "auto" and "ELECTRON_OZONE_PLATFORM_HINT" not in os.environ:
@@ -1916,19 +1584,14 @@ def _desktop_launch_env(args: argparse.Namespace) -> tuple[dict, list[str]]:
     # Renderer accessibility tree (composer exposure to OS dictation/IME
     # tools, #118271/#92607) defaults to ON inside the app; bridge only the
     # explicit opt-out so the default never depends on the launcher path.
-    if (
-        not config_renderer_a11y
-        and "HERMES_DESKTOP_RENDERER_ACCESSIBILITY" not in os.environ
-    ):
+    if not config_renderer_a11y and "HERMES_DESKTOP_RENDERER_ACCESSIBILITY" not in os.environ:
         env["HERMES_DESKTOP_RENDERER_ACCESSIBILITY"] = "0"
 
     # Without --password-store safeStorage.isEncryptionAvailable() is often
     # false and the desktop app refuses to persist remote gateway tokens.
     if sys.platform == "linux" and "HERMES_DESKTOP_PASSWORD_STORE" not in os.environ:
         password_store = (
-            config_password_store
-            if config_password_store != "auto"
-            else _detect_linux_password_store()
+            config_password_store if config_password_store != "auto" else _detect_linux_password_store()
         )
         if password_store:
             env["HERMES_DESKTOP_PASSWORD_STORE"] = password_store
@@ -1936,48 +1599,28 @@ def _desktop_launch_env(args: argparse.Namespace) -> tuple[dict, list[str]]:
 
 
 def _check_desktop_skip_build(
-    desktop_dir: Path,
-    project_root: Path,
-    *,
-    source_mode: bool,
-    packaged_executable: Optional[Path],
+    desktop_dir: Path, project_root: Path, *, source_mode: bool, packaged_executable: Optional[Path]
 ) -> None:
     """Validate the pre-built artifact ``--skip-build`` promised; exit with a hint when it's missing."""
     if source_mode:
         if not _desktop_dist_exists(desktop_dir):
-            print(
-                f"✗ --skip-build --source was passed but no desktop dist found at: {desktop_dir / 'dist'}"
-            )
+            print(f"✗ --skip-build --source was passed but no desktop dist found at: {desktop_dir / 'dist'}")
             print("  Pre-build first:  cd apps/desktop && pnpm run build")
-            print(
-                "  Or drop --skip-build to install dependencies and build automatically."
-            )
+            print("  Or drop --skip-build to install dependencies and build automatically.")
             sys.exit(1)
         if not (_electron_dir(project_root) / "package.json").exists():
-            print(
-                "✗ --skip-build --source requires existing desktop workspace dependencies."
-            )
-            print(
-                f"  Install first:  cd {project_root} && pnpm install --frozen-lockfile"
-            )
-            print(
-                "  Or drop --skip-build to install dependencies and build automatically."
-            )
+            print("✗ --skip-build --source requires existing desktop workspace dependencies.")
+            print(f"  Install first:  cd {project_root} && pnpm install --frozen-lockfile")
+            print("  Or drop --skip-build to install dependencies and build automatically.")
             sys.exit(1)
-        print(
-            f"→ Skipping desktop source build (--skip-build --source); using dist at {desktop_dir / 'dist'}"
-        )
+        print(f"→ Skipping desktop source build (--skip-build --source); using dist at {desktop_dir / 'dist'}")
     elif packaged_executable is None:
-        print(
-            f"✗ --skip-build was passed but no packaged desktop app was found at: {desktop_dir / 'release'}"
-        )
+        print(f"✗ --skip-build was passed but no packaged desktop app was found at: {desktop_dir / 'release'}")
         print("  Pre-build first:  cd apps/desktop && pnpm run pack")
         print("  Or drop --skip-build to package automatically.")
         sys.exit(1)
     else:
-        desktop_launch_notice(
-            f"→ Skipping desktop package build (--skip-build); using {packaged_executable}"
-        )
+        desktop_launch_notice(f"→ Skipping desktop package build (--skip-build); using {packaged_executable}")
 
 
 def _packaged_desktop_launch_command(packaged_executable: Path) -> list[str]:
@@ -1986,10 +1629,7 @@ def _packaged_desktop_launch_command(packaged_executable: Path) -> list[str]:
 
     launch_command = [str(packaged_executable)]
     if not _desktop_linux_sandbox_fixup(packaged_executable):
-        if (
-            _desktop_linux_needs_no_sandbox()
-            and _desktop_linux_sandbox_helper_is_regular_file(packaged_executable)
-        ):
+        if _desktop_linux_needs_no_sandbox() and _desktop_linux_sandbox_helper_is_regular_file(packaged_executable):
             print_no_sandbox_fallback(packaged_executable)
             launch_command.append("--no-sandbox")
         else:
@@ -2023,40 +1663,34 @@ def _launch_installed_macos_desktop_app() -> bool:
     """
     if sys.platform != "darwin":
         return False
-    executable = Path("/Applications/Hermes.app/Contents/MacOS/Hasu")
+    executable = Path("/Applications/Hermes.app/Contents/MacOS/Hermes")
     if not executable.is_file():
         return False
     from hermes_cli.bundled_app import launch_detached
 
     pid = launch_detached([str(executable)], cwd=executable.parent)
-    print(f"→ Launched the installed Hasu Desktop app: {executable} (pid {pid})")
+    print(f"→ Launched the installed Haneka Agent Desktop app: {executable} (pid {pid})")
     return True
 
 
-def _run_desktop_one_shot(
-    args: argparse.Namespace, desktop_dir: Path, *, bundled: bool
-) -> None:
+def _run_desktop_one_shot(args: argparse.Namespace, desktop_dir: Path, *, bundled: bool) -> None:
     """Run a host-setup one-shot flag, then exit without building or launching."""
     # macOS: a self-signed code-signing identity so TCC grants survive rebuilds.
     if getattr(args, "setup_tcc_identity", False):
         from hermes_cli.main_desktop_tcc import _desktop_macos_setup_tcc_identity
-
-        identity = getattr(args, "identity", None) or "Hasu Local Signing"
+        identity = getattr(args, "identity", None) or "Haneka Agent Local Signing"
         sys.exit(0 if _desktop_macos_setup_tcc_identity(identity) else 1)
     # Linux: the per-binary AppArmor profile for Chromium's namespace sandbox (#130177).
     if getattr(args, "install_apparmor_profile", False):
         from hermes_cli.bundled_app import NotBundledApp, resolve_bundle_layout
         from hermes_cli.main import PROJECT_ROOT
         from hermes_cli.main_desktop_apparmor import install_profile
-
         exe = _desktop_packaged_executable(desktop_dir)
         if bundled:
             with contextlib.suppress(NotBundledApp):
                 exe = resolve_bundle_layout(PROJECT_ROOT).launcher
         if exe is None:
-            print(
-                f"✗ No packaged Hasu Desktop found under {desktop_dir / 'release'}; run `hermes desktop` first."
-            )
+            print(f"✗ No packaged Haneka Agent Desktop found under {desktop_dir / 'release'}; run `hermes desktop` first.")
         sys.exit(0 if exe is not None and install_profile(exe) else 1)
 
 
@@ -2064,7 +1698,6 @@ def cmd_gui(args: argparse.Namespace):
     """Build and launch the native Electron desktop GUI."""
     from hermes_cli.main import PROJECT_ROOT
     from hermes_cli.source_build import prepare_source_dependencies, source_build_env
-
     desktop_dir = PROJECT_ROOT / "apps" / "desktop"
     # A bundled install IS the app: no source tree, no build, and the
     # launcher is a sibling of this payload rather than something we
@@ -2084,7 +1717,7 @@ def cmd_gui(args: argparse.Namespace):
         print(f"Desktop GUI source not found at: {desktop_dir}")
         if install_kind == "homebrew":
             print(
-                "  This Hasu came from Homebrew, which does not ship the desktop app's\n"
+                "  This Haneka Agent came from Homebrew, which does not ship the desktop app's\n"
                 "  source tree, so it cannot be built from this install.\n"
                 "  Install the desktop app from https://hermes-agent.nousresearch.com,\n"
                 "  or run `hermes desktop` from a source checkout."
@@ -2093,7 +1726,6 @@ def cmd_gui(args: argparse.Namespace):
 
     with contextlib.suppress(Exception):
         from hermes_logging import setup_logging as _setup_logging_gui
-
         _setup_logging_gui(mode="gui")
 
     env, config_electron_flags = _desktop_launch_env(args)
@@ -2123,55 +1755,36 @@ def cmd_gui(args: argparse.Namespace):
             acquired = build_lock.acquire()
         except OSError as exc:
             print(f"✗ Could not create the desktop build lock: {exc}")
-            print(
-                "  Refusing to run pnpm without serialization; check the checkout permissions and retry."
-            )
+            print("  Refusing to run pnpm without serialization; check the checkout permissions and retry.")
             sys.exit(1)
         if not acquired:
-            print(
-                "✗ A Hasu update or another desktop dependency install or build is already running."
-            )
+            print("✗ A Haneka Agent update or another desktop dependency install or build is already running.")
             print("  Wait for it to finish, then retry.")
             sys.exit(2)
 
     needs_build = not skip_build and (
-        force_build
-        or _desktop_build_needed(desktop_dir, PROJECT_ROOT, source_mode=source_mode)
+        force_build or _desktop_build_needed(desktop_dir, PROJECT_ROOT, source_mode=source_mode)
     )
     pnpm = None
     try:
         if needs_build:
-            build_env = source_build_env(
-                env, explicit=force_build or getattr(args, "build_only", False)
-            )
+            build_env = source_build_env(env, explicit=force_build or getattr(args, "build_only", False))
             pnpm = shutil.which("pnpm", path=build_env["PATH"])
             env["PATH"] = build_env["PATH"]
         if skip_build:
             _check_desktop_skip_build(
-                desktop_dir,
-                PROJECT_ROOT,
-                source_mode=source_mode,
-                packaged_executable=packaged_executable,
+                desktop_dir, PROJECT_ROOT, source_mode=source_mode, packaged_executable=packaged_executable
             )
         elif needs_build:
-            prepare_source_dependencies(
-                PROJECT_ROOT,
-                ("ui-tui", "web", "apps/desktop"),
-                env=build_env,
-                explicit=force_build or getattr(args, "build_only", False),
-            )
-            built = build_prepared_desktop(
-                desktop_dir, source_mode=source_mode, pnpm=pnpm, env=build_env
-            )
+            prepare_source_dependencies(PROJECT_ROOT, ("ui-tui", "web", "apps/desktop"), env=build_env,
+                                        explicit=force_build or getattr(args, "build_only", False))
+            built = build_prepared_desktop(desktop_dir, source_mode=source_mode, pnpm=pnpm, env=build_env)
             if not source_mode:
                 # None only when the build was skipped under its own Desktop: reopen the app it kept.
                 packaged_executable = built or packaged_executable
         else:
             build_label = "source build" if source_mode else "packaged app"
-            desktop_launch_notice(
-                f"✓ Desktop {build_label} is up to date (content stamp matches)",
-                source_mode=source_mode,
-            )
+            desktop_launch_notice(f"✓ Desktop {build_label} is up to date (content stamp matches)", source_mode=source_mode)
     except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
         print(f"✗ Desktop GUI build failed: {exc}")
         if build_lock is not None:
@@ -2183,11 +1796,8 @@ def cmd_gui(args: argparse.Namespace):
     # shell still has the app in STARTING, so it defers the write until Electron
     # reports the window on screen (#111906). --build-only spawns no app: write now.
     from hermes_cli.linux_desktop_entry import launched_from_shell
-
     build_only = bool(getattr(args, "build_only", False))
-    deferred_entry = _register_linux_desktop_entry(
-        defer=launched_from_shell() and not build_only
-    )
+    deferred_entry = _register_linux_desktop_entry(defer=launched_from_shell() and not build_only)
 
     # --build-only: produce the artifact but do NOT launch. The installer's
     # --update flow drives the rebuild headlessly and launches the desktop
@@ -2197,57 +1807,40 @@ def cmd_gui(args: argparse.Namespace):
     if build_only:
         if source_mode:
             if not _desktop_dist_exists(desktop_dir):
-                print(
-                    f"✗ --build-only --source produced no dist at: {desktop_dir / 'dist'}"
-                )
+                print(f"✗ --build-only --source produced no dist at: {desktop_dir / 'dist'}")
                 sys.exit(1)
-            print(
-                f"✓ Desktop source build ready at {desktop_dir / 'dist'} (not launching; --build-only)"
-            )
+            print(f"✓ Desktop source build ready at {desktop_dir / 'dist'} (not launching; --build-only)")
         elif packaged_executable is None:
-            print(
-                f"✗ --build-only produced no launchable app at: {desktop_dir / 'release'}"
-            )
+            print(f"✗ --build-only produced no launchable app at: {desktop_dir / 'release'}")
             print("  Expected an unpacked Electron app for the current OS.")
             sys.exit(1)
         else:
-            print(
-                f"✓ Desktop packaged app ready: {packaged_executable} (not launching; --build-only)"
-            )
+            print(f"✓ Desktop packaged app ready: {packaged_executable} (not launching; --build-only)")
         if build_lock is not None:
             build_lock.release()
         return
 
     if source_mode:
-        print("→ Launching Hasu Desktop from source build...")
+        print("→ Launching Haneka Agent Desktop from source build...")
         # Launch only the prepared runtime, never through a package manager,
         # including when --skip-build was requested.
         electron = _electron_dir(PROJECT_ROOT)
         try:
-            executable = (
-                electron
-                / "dist"
-                / (electron / "path.txt").read_text(encoding="utf-8-sig").strip()
-            )
+            executable = electron / "dist" / (electron / "path.txt").read_text(encoding="utf-8-sig").strip()
             if not executable.is_file():
                 raise FileNotFoundError(executable)
         except OSError as exc:
             print(f"✗ Prepared Electron runtime is missing: {exc}")
-            print(
-                "  From the project root, run: node scripts/build/electron-runtime.mjs --source ."
-            )
+            print("  From the project root, run: node scripts/build/electron-runtime.mjs --source .")
             raise SystemExit(1) from exc
         launch_command = [str(executable), "."]
     else:
         if packaged_executable is None:
-            print(
-                f"✗ Desktop package build completed but no launchable app was found at: {desktop_dir / 'release'}"
-            )
+            print(f"✗ Desktop package build completed but no launchable app was found at: {desktop_dir / 'release'}")
             print("  Expected an unpacked Electron app for the current OS.")
             sys.exit(1)
         launch_command = _packaged_desktop_launch_command(
-            _installed_desktop_launch_target(desktop_dir, packaged_executable)
-        )
+            _installed_desktop_launch_target(desktop_dir, packaged_executable))
         launch_command.extend(config_electron_flags)
     if getattr(args, "local", False):
         launch_command.append("--local")
@@ -2259,9 +1852,7 @@ def cmd_gui(args: argparse.Namespace):
         launch_command.append("--close-preview")
     launch_command.extend(_explicit_profile_args())
     if not source_mode:
-        desktop_launch_notice(
-            f"→ Launching packaged Hasu Desktop: {' '.join(launch_command)}"
-        )
+        desktop_launch_notice(f"→ Launching packaged Haneka Agent Desktop: {' '.join(launch_command)}")
     # The launch target is ready; the fixups above finished mutating the
     # packaged tree. Electron is the long-lived handoff, so release the build
     # lock now — an open Desktop window must never block a future rebuild.
@@ -2281,58 +1872,27 @@ def cmd_gui(args: argparse.Namespace):
         # macOS/Linux keep the foreground run below: those launches are
         # expected to stay attached to the terminal, and the desktop_console
         # drain is a Windows-only concern.
-        from hermes_cli._subprocess_compat import (
-            windows_detach_flags,
-            windows_detach_flags_without_breakaway,
-        )
+        from hermes_cli._subprocess_compat import popen_detached
 
-        popen_kwargs = dict(
-            cwd=desktop_dir,
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            close_fds=True,
-        )
-        try:
-            subprocess.Popen(
-                launch_command, creationflags=windows_detach_flags(), **popen_kwargs
-            )
-        except OSError as exc:
-            # Only recover from a denied job breakaway (the parent's job object
-            # lacks JOB_OBJECT_LIMIT_BREAKAWAY_OK), which surfaces as
-            # ERROR_ACCESS_DENIED (winerror == 5). Re-raise every other spawn
-            # failure (bad argv/env, missing exe) so it stays a clear, single
-            # error instead of being masked by a doomed second attempt.
-            if getattr(exc, "winerror", None) != 5:
-                raise
-            subprocess.Popen(
-                launch_command,
-                creationflags=windows_detach_flags_without_breakaway(),
-                **popen_kwargs,
-            )
+        # A job that forbids breakaway is retried without it; any other refusal propagates.
+        # detached-spawn: ok — the Desktop launch outlives the shell that started it
+        popen_detached(launch_command, cwd=desktop_dir, env=env, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
         if deferred_entry is not None:
             deferred_entry.finish()
-        desktop_launch_notice(
-            "✓ Hasu Desktop launched in a detached window; you can close this shell."
-        )
+        desktop_launch_notice("✓ Haneka Agent Desktop launched in a detached window; you can close this shell.")
         sys.exit(0)
     with desktop_console_output(source_mode=source_mode) as streams:
         try:
             launch_result = subprocess.run(
-                launch_command,
-                cwd=desktop_dir,
-                env=env,
-                check=False,
-                pass_fds=pass_fds,
-                **streams,
+                launch_command, cwd=desktop_dir, env=env, check=False, pass_fds=pass_fds, **streams
             )
         except KeyboardInterrupt:
             # Ctrl-C in the terminal the launcher is attached to is the user
             # closing the Desktop, not a launcher crash. Exit cleanly instead
             # of dumping a KeyboardInterrupt traceback from subprocess.run
             # (#59848).
-            print("\n✓ Hasu Desktop closed.")
+            print("\n✓ Haneka Agent Desktop closed.")
             sys.exit(0)
     if deferred_entry is not None:
         deferred_entry.finish()
@@ -2365,11 +1925,7 @@ def _launch_bundled_desktop(
 
     Never returns.
     """
-    from hermes_cli.bundled_app import (
-        NotBundledApp,
-        launch_detached,
-        resolve_bundle_layout,
-    )
+    from hermes_cli.bundled_app import NotBundledApp, launch_detached, resolve_bundle_layout
     from hermes_cli.main import PROJECT_ROOT
 
     refused = [
@@ -2382,7 +1938,7 @@ def _launch_bundled_desktop(
         if getattr(args, name, False)
     ]
     if refused:
-        print(f"✗ {', '.join(refused)} cannot apply to a bundled Hasu install.")
+        print(f"✗ {', '.join(refused)} cannot apply to a bundled Haneka Agent install.")
         print("  This app ships prebuilt and has no desktop source tree to build.")
         sys.exit(2)
 
@@ -2392,18 +1948,20 @@ def _launch_bundled_desktop(
         # The stamp says bundled, so a tree that is not one is a damaged or
         # mispackaged install. Report it — degrading to the build ladder
         # would run pnpm inside the app's own resources.
-        print(f"✗ This Hasu is stamped as a bundled desktop install, but {exc}.")
-        print("  The install is damaged — reinstall Hasu from the website.")
+        print(f"✗ This Haneka Agent is stamped as a bundled desktop install, but {exc}.")
+        print("  The install is damaged — reinstall Haneka Agent from the website.")
         sys.exit(1)
 
     if layout.launcher is None:
-        print(f"✗ Found no Hasu Desktop launcher in {layout.app_root}.")
-        print("  The install is damaged — reinstall Hasu from the website.")
+        print(f"✗ Found no Haneka Agent Desktop launcher in {layout.app_root}.")
+        print("  The install is damaged — reinstall Haneka Agent from the website.")
         sys.exit(1)
 
     launch_command = _packaged_desktop_launch_command(layout.launcher)
     launch_command.extend(electron_flags)
     launch_command.extend(_explicit_profile_args())
     pid = launch_detached(launch_command, env=env, cwd=layout.app_root)
-    print(f"→ Launched Hasu Desktop: {' '.join(launch_command)} (pid {pid})")
+    print(f"→ Launched Haneka Agent Desktop: {' '.join(launch_command)} (pid {pid})")
     sys.exit(0)
+
+

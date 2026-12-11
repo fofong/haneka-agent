@@ -1,6 +1,6 @@
 """A host that mirrors the served profile into HERMES_HOME must not flip launch-home identity.
 
-Hasu WebUI serves several profiles from one process and, for legacy readers, mirrors the active
+Haneka WebUI serves several profiles from one process and, for legacy readers, mirrors the active
 turn's profile into ``os.environ["HERMES_HOME"]`` while also installing the context-local override.
 Every "is this task routed / is this the launch home" decision that compared the override with the
 live env var then saw the served home as the launch home: MCP connections were keyed by bare name
@@ -18,8 +18,8 @@ import pytest
 import hermes_constants
 from agent.secret_scope import _is_process_home, serves_routed_profile
 from hermes_cli.env_loader import _process_hermes_home
-from tools.environments.local import _is_routed_home
-from tools.mcp_tool_scope import _server_key
+from terminal_backends.local import _is_routed_home
+from tools.mcp.scope import _server_key
 
 
 def _under(home, fn):

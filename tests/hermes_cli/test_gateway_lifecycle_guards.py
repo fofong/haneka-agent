@@ -159,7 +159,7 @@ def test_restart_refuses_on_the_published_active_agents_of_an_older_gateway(monk
 
 def test_stop_all_leaves_another_homes_gateway_process_alone(monkeypatch, recorded, tmp_path):
     """``kill_gateway_processes(all_profiles=True)`` scans every gateway of this account; a scratch-home
-    ``stop --all`` must not SIGTERM a gateway running on another Hasu home."""
+    ``stop --all`` must not SIGTERM a gateway running on another Haneka home."""
     from hermes_cli import dashboard_procs
     own, other = str(gw.get_hermes_home()), str(tmp_path / "account" / ".hermes")
     monkeypatch.setattr(gw, "find_gateway_pids", lambda *a, **k: [111, 222])
@@ -266,7 +266,7 @@ def test_host_served_profile_refuses_before_unserving_its_live_turns(tmp_path, m
 def test_active_work_verb_scoped_to_a_profile_names_only_its_turns(monkeypatch):
     """The host's ``active-work`` verb with ``{"profile": "coder"}`` answers only what unserving coder stops."""
     from gateway.run_active_work_verb import active_work_verb
-    from tools import async_delegation
+    from agent.subagents import background as async_delegation
     monkeypatch.setattr(async_delegation, "list_async_delegations", list)
     units = [{"kind": "chat", "session": "agent:coder:telegram:dm:7", "pid": 1},
              {"kind": "chat", "session": "agent:main:telegram:dm:8", "pid": 1}]
@@ -285,7 +285,7 @@ def test_active_work_verb_counts_a_profiles_side_agent_and_reads_it_on_the_loop(
     """A profile whose only work is a running /bg side agent is not idle (unserving it interrupts the
     agent), and every live read happens inside the loop callback, never on the socket thread."""
     from gateway.run_active_work_verb import active_work_verb
-    from tools import async_delegation
+    from agent.subagents import background as async_delegation
     monkeypatch.setattr(async_delegation, "list_async_delegations", list)
     on_loop = []
     authority = SimpleNamespace(_managed_workers={}, _cron_cancellations={},

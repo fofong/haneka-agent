@@ -1,4 +1,4 @@
-"""Two Hasu installs on one Windows host: one install's ``hermes update`` leaves the other's
+"""Two Haneka installs on one Windows host: one install's ``hermes update`` leaves the other's
 gateway alone (#124659).
 
 Failure class: update blast radius. The updater's gateway discovery scans the whole process

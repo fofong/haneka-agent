@@ -30,20 +30,25 @@ _HAPPY_EYEBALLS_DELAY_SECONDS = 0.25
 _URLLIB3_CONNECTION_MODULE = "urllib3.util.connection"
 
 
-def materialize_hasu_home_env() -> None:
-    """Materialize a ``HASU_HOME`` pin as ``HERMES_HOME`` before anything reads the home.
+def materialize_haneka_home_env() -> None:
+    """Materialize a ``HANEKA_HOME`` pin as ``HERMES_HOME`` before anything reads the home.
 
-    HaSu ships as a distribution of Hasu agent; ``HASU_HOME`` is its data-home pin (the
-    ``hasu`` entry point defaults it to ``~/.hasu`` so a HaSu install never shares a
-    same-host Hasu install's ``~/.hermes``). Writing it into ``HERMES_HOME`` here makes
-    every existing reader — this process and every child that inherits the environment —
+    Haneka Agent ships as a distribution of Hermes Agent; ``HANEKA_HOME`` is its data-home
+    pin (the ``haneka`` entry point defaults it to ``~/.haneka`` so a Haneka install never
+    shares a same-host Hermes install's ``~/.hermes``). Writing it into ``HERMES_HOME`` here
+    makes every existing reader — this process and every child that inherits the environment —
     resolve the same home without knowing the alias exists. An explicit ``HERMES_HOME``
-    always wins. Stdlib only, like everything in this module.
+    always wins. ``HASU_HOME``/``HETU_HOME`` are retired aliases read for backward
+    compatibility. Stdlib only, like everything in this module.
     """
     if not os.environ.get("HERMES_HOME", "").strip():
-        hasu_home = os.environ.get("HETU_HOME", "").strip() or os.environ.get("HASU_HOME", "").strip()
-        if hasu_home:
-            os.environ["HERMES_HOME"] = hasu_home
+        haneka_home = (
+            os.environ.get("HANEKA_HOME", "").strip()
+            or os.environ.get("HASU_HOME", "").strip()
+            or os.environ.get("HETU_HOME", "").strip()
+        )
+        if haneka_home:
+            os.environ["HERMES_HOME"] = haneka_home
 
 
 def _interleave_addrinfos(addrinfos: list[tuple]) -> list[tuple]:
@@ -613,9 +618,10 @@ if not _pm_repair:
                 getattr(_main_spec, "name", None),
             )
             if os.name == "nt":
-                import subprocess
+                # Not a bare subprocess.call: the child must keep the launcher's job (see helper).
+                from hermes_cli.update_lock import call_relaunched
 
-                raise RelaunchExit(subprocess.call(_command))
+                raise RelaunchExit(call_relaunched(_command))
             os.execv(str(_launch_python), _command)
     except Exception as exc:
         if isinstance(exc, PermissionError) and (message := install_state_permission_message(_root, exc)):
@@ -638,6 +644,6 @@ if not _pm_repair:
         if command_argv(sys.argv[1:])[:1] != ["pm"]:
             print(f"hermes: {exc}; run `hermes pm repair`", file=sys.stderr)
             raise SystemExit(1) from None
-materialize_hasu_home_env()
+materialize_haneka_home_env()
 install_happy_eyeballs_socket_connect()
 export_scratch_tmp_env()

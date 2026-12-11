@@ -1,9 +1,10 @@
-"""Shared constants for Hasu agent.
+"""Shared constants for Haneka Agent.
 
 Import-safe, stdlib-only — importable from anywhere without circular-import risk.
 """
 
 import contextlib
+import errno
 import os
 import re
 import shutil
@@ -14,12 +15,12 @@ from pathlib import Path
 
 _profile_fallback_warned: bool = False
 
-# TUI busy-indicator styles (CLI /indicator, TUI gateway config, /help registry).
+# TUI busy-indicator styles (CLI /statusbar indicator, TUI gateway config, /help registry).
 # Keep in sync with INDICATOR_STYLES / DEFAULT_INDICATOR_STYLE in ui-tui/src/app/interfaces.ts.
 INDICATOR_STYLES: tuple[str, ...] = ("ascii", "emoji", "kaomoji", "unicode")
 DEFAULT_INDICATOR_STYLE: str = "kaomoji"
 
-# Browser-hosted attachments are staged on the Hasu host and then read back
+# Browser-hosted attachments are staged on the Haneka Agent host and then read back
 # as a base64 data URL for the normal remote attachment RPC. Keep the upload
 # and read-back boundaries identical so a successful picker/drop can always be
 # attached afterward.
@@ -27,7 +28,7 @@ WEBAPP_ATTACHMENT_MAX_BYTES: int = 16 * 1024 * 1024
 
 
 def set_hermes_home_override(path: str | Path | None):
-    """Set a context-local Hasu home override (``None``: the process home); returns a token for
+    """Set a context-local Haneka Agent home override (``None``: the process home); returns a token for
     :func:`reset_hermes_home_override`.
 
     Deliberately does not mutate ``os.environ`` (shared by every thread in the process). The
@@ -37,6 +38,7 @@ def set_hermes_home_override(path: str | Path | None):
     (``agent.runtime_scope.bind_profile_scope``).
     """
     from hermes_scope import current_scope, push_state
+    path = _expand_hermes_home(str(path)) if path else path
     if current_scope() is not None:
         from agent.runtime_scope import legacy_switch
         switched = legacy_switch(path)
@@ -51,7 +53,7 @@ def reset_hermes_home_override(token) -> None:
 
 
 def get_hermes_home_override() -> str | None:
-    """Return the active context-local Hasu home override, if any.
+    """Return the active context-local Haneka Agent home override, if any.
 
     Read through ``sys.modules``, not an import: this module is on the boot path (launchers,
     ``hermes_bootstrap``, ``pm``) and must work alone, including in a checkout an update left
@@ -62,21 +64,22 @@ def get_hermes_home_override() -> str | None:
 
 
 def _expand_hermes_home(path: str) -> Path:
-    """Expand environment and user-home syntax in a Hasu home path."""
+    """Expand environment and user-home syntax in a Haneka Agent home path."""
     return Path(os.path.expanduser(os.path.expandvars(path)))
 
 
 def _home_env_value(environ: Mapping[str, str]) -> str:
-    """The configured home from *environ*: ``HERMES_HOME`` first, then the HaSu alias ``HASU_HOME``.
+    """The configured home from *environ*: ``HERMES_HOME`` first, then the Haneka alias ``HANEKA_HOME``.
 
-    HaSu ships as a distribution of Hasu agent. ``HERMES_HOME`` keeps upstream priority so
-    existing pins (host runners, the HaSu desktop) resolve unchanged. ``HASU_HOME`` is the
-    HaSu-specific alias that keeps a HaSu install off a same-host Hasu install's default
-    home; ``hermes_bootstrap`` materializes it into ``HERMES_HOME`` for entry-point processes,
-    so this reader-side check is the backstop for direct library importers.
+    Haneka Agent ships as a distribution of Hermes Agent. ``HERMES_HOME`` keeps upstream
+    priority so existing pins (host runners, the Haneka desktop) resolve unchanged.
+    ``HANEKA_HOME`` is the Haneka-specific alias that keeps a Haneka install off a same-host
+    Hermes install's default home; ``hermes_bootstrap`` materializes it into ``HERMES_HOME``
+    for entry-point processes, so this reader-side check is the backstop for direct library
+    importers. ``HASU_HOME``/``HETU_HOME`` are retired aliases read for backward compatibility.
     """
-    return (environ.get("HERMES_HOME", "").strip() or environ.get("HETU_HOME", "").strip()
-            or environ.get("HASU_HOME", "").strip())
+    return (environ.get("HERMES_HOME", "").strip() or environ.get("HANEKA_HOME", "").strip()
+            or environ.get("HASU_HOME", "").strip() or environ.get("HETU_HOME", "").strip())
 
 
 def _platform_default_hermes_home(environ: Mapping[str, str], user_home: Callable[[], Path]) -> Path:
@@ -136,7 +139,7 @@ _ENV_REFERENCE = re.compile(r"%([^%]+)%|\$\{([^}]+)\}|\$([A-Za-z0-9_-]+)")
 
 
 def hermes_root_for_environment(environ: Mapping[str, str]) -> Path | None:
-    """The Hasu root that a process started with *environ* resolves, or None.
+    """The Haneka Agent root that a process started with *environ* resolves, or None.
 
     Applies the root rules of ``get_default_hermes_root`` to another process's
     environment. ``%NAME%``, ``${NAME}`` and ``$NAME`` references and a leading
@@ -152,7 +155,7 @@ def hermes_root_for_environment(environ: Mapping[str, str]) -> Path | None:
             raise LookupError("no user profile folder")
         return Path(profile)
 
-    raw = _home_env_value(names)
+    raw = names.get("HERMES_HOME", "").strip()
     try:
         native_home = _platform_default_hermes_home(names, user_home)
         if not raw:
@@ -216,42 +219,44 @@ def _warn_profile_fallback_once() -> None:
             sys.stderr.flush()
 
 
+def get_hermes_home() -> Path:
+    """Haneka Agent home: context-local override → ``HERMES_HOME`` env var → platform default."""
+    override = get_hermes_home_override()
+    if override:
+        return Path(override)  # Bound profile directories are literal; expand at the input boundary.
+    if not os.environ.get("HERMES_HOME", "").strip():
+        _warn_profile_fallback_once()
+    if not _home_env_value(os.environ):
+        _warn_default_home_fallback_once()
+    return get_process_hermes_home()
+
+
 _warned_default_home_fallback = False
 
 
 def _warn_default_home_fallback_once() -> None:
-    """Warn once when a HaSu process falls back to the platform default home with no pin.
+    """Warn once when a Haneka process falls back to the platform default home with no pin.
 
-    HaSu is a distribution of Hasu agent, and on a host that also runs a Hasu install the
-    default ``~/.hermes`` is that install's live state, not HaSu's. The ``hasu`` entry point
-    pins ``HASU_HOME`` (hosts such as the HaSu desktop pin ``HERMES_HOME``); a process that
-    reaches the default with neither set is almost always a misconfiguration writing into the
-    wrong agent's home. ``HASU_QUIET_HOME_FALLBACK=1`` silences a deliberate shared-home setup.
+    Haneka Agent is a distribution of Hermes Agent, and on a host that also runs a Hermes
+    install the default ``~/.hermes`` is that install's live state, not Haneka's. The
+    ``haneka`` entry point pins ``HANEKA_HOME`` (hosts such as the Haneka desktop pin
+    ``HERMES_HOME``); a process that reaches the default with neither set is almost always a
+    misconfiguration writing into the wrong agent's home. ``HANEKA_QUIET_HOME_FALLBACK=1``
+    silences a deliberate shared-home setup.
     """
     global _warned_default_home_fallback
-    if _warned_default_home_fallback or os.environ.get("HASU_QUIET_HOME_FALLBACK", "").strip():
+    if _warned_default_home_fallback or os.environ.get("HANEKA_QUIET_HOME_FALLBACK", "").strip() or os.environ.get("HASU_QUIET_HOME_FALLBACK", "").strip():
         return
     _warned_default_home_fallback = True
     msg = (
-        "[HaSu home fallback] neither HASU_HOME nor HERMES_HOME is set; this HaSu process "
+        "[Haneka home fallback] neither HANEKA_HOME nor HERMES_HOME is set; this Haneka process "
         f"writes to the platform default home {_get_platform_default_hermes_home()}, which is "
-        "shared with a same-host Hasu install. Set HASU_HOME (e.g. ~/.hasu) to isolate it, "
-        "or HASU_QUIET_HOME_FALLBACK=1 if sharing is intended."
+        "shared with a same-host Hermes install. Set HANEKA_HOME (e.g. ~/.haneka) to isolate it, "
+        "or HANEKA_QUIET_HOME_FALLBACK=1 if sharing is intended."
     )
     with contextlib.suppress(Exception):
         sys.stderr.write(msg + "\n")
         sys.stderr.flush()
-
-
-def get_hermes_home() -> Path:
-    """Hasu home: context-local override → ``HERMES_HOME``/``HASU_HOME`` env var → platform default."""
-    override = get_hermes_home_override()
-    if override:
-        return _expand_hermes_home(override)
-    if not _home_env_value(os.environ):
-        _warn_profile_fallback_once()
-        _warn_default_home_fallback_once()
-    return get_process_hermes_home()
 
 
 # Resolved keys, keyed by the path string that was handed in. Path.resolve()
@@ -263,7 +268,7 @@ _HOME_KEY_CACHE: dict[str, str] = {}
 
 
 def hermes_home_key(path: str | Path | None = None) -> str:
-    """Stable registry key for a Hasu home/profile dir.
+    """Stable registry key for a Haneka Agent home/profile dir.
 
     ``strict=False`` so profiles whose directories don't exist yet still get a key.
 
@@ -294,7 +299,7 @@ def reset_hermes_home_key_cache() -> None:
 
 
 def get_process_hermes_home() -> Path:
-    """Hasu home of the running process, ignoring task overrides.
+    """Haneka Agent home of the running process, ignoring task overrides.
 
     For process-level assets (theme YAML, dashboard plugin manifests) that must stay visible while a
     request is scoped to another profile (e.g. embedded ``/chat`` under ``--open-profile``). Follows
@@ -313,10 +318,10 @@ def pin_process_hermes_home(path: str | Path | None) -> None:
     """Pin the home this process serves as its own profile, for "is this task routed?" decisions.
 
     An embedding host that serves several profiles and mirrors the active turn's profile into
-    ``os.environ["HERMES_HOME"]`` for legacy readers (Hasu WebUI) otherwise makes every turn's own
+    ``os.environ["HERMES_HOME"]`` for legacy readers (Haneka Agent WebUI) otherwise makes every turn's own
     profile look like the launch profile: ``agent.secret_scope.serves_routed_profile()`` turns
     False and that turn's MCP connections fall back to bare, cross-profile names; the sibling
-    launch-home checks (``secret_scope._is_process_home``, ``tools.environments.local._is_routed_home``,
+    launch-home checks (``secret_scope._is_process_home``, ``terminal_backends.local._is_routed_home``,
     ``hermes_cli.env_loader._process_hermes_home``) misjudge the same way. ``None`` clears the pin.
 
     Process-global on purpose: it names the process's own identity, not a per-task value. It is NOT
@@ -369,7 +374,7 @@ def get_default_hermes_root(*, home: str | Path | None = None) -> Path:
 
 # Tombstone lives beside the profile dir (not inside) so a stale mkdir or rmtree cannot erase it.
 _DELETED_PROFILES_DIR = ".deleted"
-# Files marking a real Hasu home; arbitrary dirs with a ``profiles`` segment lack them.
+# Files marking a real Haneka Agent home; arbitrary dirs with a ``profiles`` segment lack them.
 _HERMES_HOME_MARKERS = ("config.yaml", ".env", "state.db")
 
 
@@ -380,7 +385,7 @@ def _is_hermes_profiles_root(profiles_dir: Path) -> bool:
     ``profiles/.deleted`` tombstone dir (only ``profile delete`` creates it), or the default root.
     """
     root = profiles_dir.parent
-    if root.name in (".hermes", ".hasu"):  # .hasu: HaSu's default home basename
+    if root.name == ".hermes":
         return True
     try:
         if (profiles_dir / _DELETED_PROFILES_DIR).is_dir() or any(
@@ -398,7 +403,7 @@ def _is_hermes_profiles_root(profiles_dir: Path) -> bool:
 def named_profile_home(path: str | Path) -> Path | None:
     """Return ``<root>/profiles/<name>`` when *path* is that home or under it.
 
-    Requires ``<name>`` not to start with ``.`` and the ``profiles`` parent to be a real Hasu home;
+    Requires ``<name>`` not to start with ``.`` and the ``profiles`` parent to be a real Haneka Agent home;
     a default home whose path merely contains a ``profiles`` segment is not a named profile.
     """
     current = Path(path)
@@ -406,7 +411,7 @@ def named_profile_home(path: str | Path) -> Path | None:
         if (candidate.parent.name == "profiles" and not candidate.name.startswith(".")
                 and _is_hermes_profiles_root(candidate.parent)):
             return candidate
-        if candidate.name in (".hermes", ".hasu"):  # default home: a coincidental profiles/ ancestor is not a root
+        if candidate.name == ".hermes":  # default home: a coincidental profiles/ ancestor is not a root
             return None
     return None
 
@@ -414,7 +419,7 @@ def named_profile_home(path: str | Path) -> Path | None:
 def profile_name_for_home(path: str | Path | None) -> str | None:
     """Return the canonical profile id owning *path*, or ``None`` when it is not a profile home.
 
-    The default home is the Hasu root itself, so its basename is an installation detail (``.hermes``
+    The default home is the Haneka Agent root itself, so its basename is an installation detail (``.hermes``
     on POSIX and commonly ``hermes`` on Windows), not the profile id ``default``.
     """
     if path is None or not str(path).strip():
@@ -491,36 +496,85 @@ def named_profile_is_live(profile_home: str | Path) -> bool:
     return home.is_dir() and named_profile_has_identity(home) and not named_profile_is_deleted(home)
 
 
-def mark_named_profile_deleted(profile_home: str | Path) -> None:
+# A tombstone's record: a delete still under way (or interrupted), or one whose rmtree finished.
+TOMBSTONE_INCOMPLETE = b"incomplete\n"
+TOMBSTONE_DELETED = b"deleted\n"
+
+
+def named_profile_delete_incomplete(profile_home: str | Path) -> bool:
+    """A tombstoned home left by a delete, even if rmtree already removed its identity files."""
+    home = Path(profile_home)
+    if not home.is_dir() or not named_profile_is_deleted(home):
+        return False
+    if named_profile_has_identity(home):  # legacy tombstones from before delete recorded its state
+        return True
+    try:  # only a record that reads as a finished delete may be replaced as a shell
+        return profile_tombstone_path(home).read_bytes().strip() != TOMBSTONE_DELETED.strip()
+    except OSError:
+        return True
+
+
+def mark_named_profile_deleted(profile_home: str | Path, *, incomplete: bool = False) -> None:
     marker = profile_tombstone_path(Path(profile_home))
     marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.write_text("deleted\n", encoding="utf-8")
+    marker.write_bytes(TOMBSTONE_INCOMPLETE if incomplete else TOMBSTONE_DELETED)
 
 
 def clear_named_profile_deleted(profile_home: str | Path) -> None:
     profile_tombstone_path(Path(profile_home)).unlink(missing_ok=True)
 
 
-def assert_named_profile_home_live(path: str | Path) -> None:
-    """Refuse missing or tombstoned named profile homes."""
+def assert_named_profile_home_live(path: str | Path) -> Path | None:
+    """Refuse missing or tombstoned named profile homes; return the named home owning *path*
+    (``None`` for a default or custom home), so a caller acting on it never classifies twice."""
     home = named_profile_home(path)
     if home is not None and (named_profile_is_deleted(home) or not home.exists()):
         raise FileNotFoundError(
             f"Named profile home does not exist: {home}. "
             "Create the profile explicitly before using it."
         )
+    return home
 
 
 def mkdir_under_hermes_home(path: str | Path) -> Path:
-    """Create *path*, but never materialize a deleted/missing named profile."""
+    """Create *path*, but never materialize a deleted/missing named profile.
+
+    A named home is never created, even when a delete or rename lands after the liveness check:
+    a descendant then raises ``FileNotFoundError``, and the home as *path* is left missing for the
+    caller's write to fail. Default and custom homes keep ``parents=True``.
+    """
     target = Path(path)
-    assert_named_profile_home_live(target)
+    home = assert_named_profile_home_live(target)
     # Lazy so this module still imports alone; hermes_dir_acl (stdlib only) ships beside it in every
     # closure that creates home dirs, and a missing copy fails loudly instead of silently skipping the
     # elevated grant (tests/pm/test_bootstrap_import_closure.py).
-    from hermes_dir_acl import make_user_dir
-    make_user_dir(target, parents=True, exist_ok=True)
+    from hermes_dir_acl import make_user_dir, repair_user_dir
+    if home is None:
+        make_user_dir(target, parents=True, exist_ok=True)
+    elif target != home:
+        _mkdir_below_home(home, target)
+    else:
+        try:
+            is_dir = stat.S_ISDIR(home.stat().st_mode)
+        except FileNotFoundError:
+            return target
+        if not is_dir:
+            raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(home))
+        repair_user_dir(home)
     return target
+
+
+def _mkdir_below_home(home: Path, path: Path) -> None:
+    """Create *path* leaf first, its missing parents likewise, never *home* itself."""
+    from hermes_dir_acl import make_user_dir
+    try:
+        make_user_dir(path, exist_ok=True)
+    except FileNotFoundError:
+        if path.parent == home:
+            raise
+        _mkdir_below_home(home, path.parent)
+        if path.name != "..":  # ``missing/..`` is the dir this walk just reached, already handled
+            make_user_dir(path, exist_ok=True)
 
 
 def _packaged_dir(env_var: str, default: Path | None, subdir: str) -> Path:
@@ -549,7 +603,7 @@ def get_bundled_skills_dir(default: Path | None = None) -> Path:
 
 
 def get_hermes_dir(new_subpath: str, old_name: str, *, home: Path | None = None) -> Path:
-    """Resolve a Hasu subdirectory, honouring a populated legacy ``<old_name>/`` (no migration).
+    """Resolve a Haneka Agent subdirectory, honouring a populated legacy ``<old_name>/`` (no migration).
 
     An empty legacy dir does NOT count (install scaffolds, manual mkdir) so it cannot shadow the new path.
 
@@ -714,11 +768,19 @@ def display_hermes_home(home: Path | None = None) -> str:
 
 def profile_cli_selector() -> str:
     """``-p <name> `` (trailing space) pinning copy-pasteable ``hermes ...`` guidance to the
-    active NAMED profile, else ``""``: a bare ``hermes`` follows the sticky ``active_profile``
-    file, which can name a different database than the one that failed (#105887). A custom
-    home outside the profile tree has no selector (only HERMES_HOME names it)."""
+    active profile: a bare ``hermes`` follows the sticky ``active_profile`` file, which can name a
+    different database than the one that failed (#105887). A named profile gets ``-p <name> ``;
+    the root home (``default``, including a custom HERMES_HOME root) gets ``-p default `` only
+    while another profile is sticky, else ``""``. A home outside any root's profile tree gets
+    ``""`` (only HERMES_HOME names it)."""
     name = profile_name_for_home(get_hermes_home())
-    return f"-p {name} " if name and name != "default" else ""
+    if name != "default":
+        return f"-p {name} " if name else ""
+    try:  # the file the CLI's own -p pre-parse reads (hermes_cli.main._apply_profile_override)
+        sticky = (get_default_hermes_root() / "active_profile").read_text(encoding="utf-8-sig").strip()
+    except (OSError, UnicodeDecodeError):
+        sticky = ""
+    return "-p default " if sticky and sticky != "default" else ""
 
 
 def secure_parent_dir(path: Path) -> None:
@@ -789,7 +851,7 @@ def _iter_real_home_candidates(env: dict[str, str] | None = None) -> list[str]:
 
 
 def get_real_home(env: dict[str, str] | None = None) -> str:
-    """The OS user's real home, avoiding the Hasu profile HOME.
+    """The OS user's real home, avoiding the Haneka Agent profile HOME.
 
     ``HOME`` belongs to the OS account and external CLIs keeping credentials under ``~``; a parent
     already running with ``HOME={HERMES_HOME}/home`` is repaired back when possible.
@@ -820,8 +882,8 @@ def _bound_terminal_home_mode() -> str | None:
     without the key: a session policy frozen before ``home_mode`` was projected keeps the process value
     it ran with, not ``auto``. A served profile's turn must not read the LAUNCH profile's bridged value
     from ``os.environ`` (#146103). Read through ``sys.modules`` for the same boot-path reason as
-    ``get_hermes_home_override``: no scope can be bound before ``tools.terminal_scope`` is imported."""
-    get_terminal_scope = getattr(sys.modules.get("tools.terminal_scope"), "get_terminal_scope", None)
+    ``get_hermes_home_override``: no scope can be bound before ``terminal_backends.terminal_scope`` is imported."""
+    get_terminal_scope = getattr(sys.modules.get("terminal_backends.terminal_scope"), "get_terminal_scope", None)
     policy = get_terminal_scope() if get_terminal_scope is not None else None
     mode = None if policy is None else policy.get("TERMINAL_HOME_MODE")
     return None if mode is None else str(mode).strip() or "auto"
@@ -854,7 +916,7 @@ def get_subprocess_home(env: dict[str, str] | None = None) -> str | None:
 
 
 def apply_subprocess_home_env(env: MutableMapping[str, str]) -> None:
-    """Apply Hasu' subprocess HOME contract to *env* in-place: ``HOME``/``HERMES_REAL_HOME``
+    """Apply Haneka Agent' subprocess HOME contract to *env* in-place: ``HOME``/``HERMES_REAL_HOME``
     per the home mode, and the temp vars re-pointed at ``env["HERMES_HOME"]``'s scratch dir."""
     real_home = get_real_home(env)
     if real_home:
@@ -865,7 +927,7 @@ def apply_subprocess_home_env(env: MutableMapping[str, str]) -> None:
     apply_scratch_tmp_env(env)
 
 
-# --- Scratch dir: Hasu' own temp space, never the system /tmp ---
+# --- Scratch dir: Haneka Agent' own temp space, never the system /tmp ---
 # System temp is tmpfs on most Linux distros and containers, so browser profiles, PTY probes,
 # download spools and every ``tempfile.mkdtemp()`` a Hermes-launched script performs eat RAM
 # and vanish on reboot. ``HERMES_HOME/cache/scratch`` is real storage with an IDLE retention:
@@ -903,16 +965,22 @@ def socket_safe_tmpdir() -> str:
 
 # ---- Launch-only env vars ----
 # Only the real launch environment (service unit ``Environment=``, container image, operator
-# export) may set these. Every Hasu user-writable layer skips them, so a user ``.env`` or a
+# export) may set these. Every Haneka Agent user-writable layer skips them, so a user ``.env`` or a
 # user-configured secret source cannot repoint a deployment bootstrap value. ``HERMES_MANAGED_DIR``
 # would void administrator policy at a directory the user controls (#135200); ``HERMES_HOME``
 # moves identity, policy and plugin scope wholesale — one write to ``~/.hermes/.env`` would
 # otherwise relocate SOUL.md, config.yaml, plugins, skills and cron on the next start (#144685).
+# ``GATEWAY_STATUS_REPORT_URL`` turns on gateway status reports to a URL the hosting deployment
+# chose (``gateway/status_report``): the launch stamp is its opt-in, so no user-writable layer may
+# turn reports on or point them somewhere else. ``HERMES_INSTALL_STATE_DIR`` names the folder a
+# launcher gave its process for install state (``pm.environments.named_install_state_dir``): a value
+# read from a file after start-up would move every later lock and marker somewhere else.
 # Skipped by ``hermes_cli.env_loader._load_dotenv_with_fallback``,
 # ``hermes_cli.config.reload_env``, ``agent.secret_sources.registry.apply_all`` (reported as
 # ``skipped_protected``) and ``onepassword.apply_onepassword_secrets``; refused by the ``.env``
 # writers (``validate_env_var_name_for_write``) and never mirrored by ``_publish_env_value``.
-LAUNCH_ONLY_ENV_KEYS = frozenset({"HERMES_MANAGED_DIR", "HERMES_HOME"})
+LAUNCH_ONLY_ENV_KEYS = frozenset({"HERMES_MANAGED_DIR", "HERMES_HOME", "GATEWAY_STATUS_REPORT_URL",
+                                  "HERMES_INSTALL_STATE_DIR"})
 
 
 def is_launch_only_env_key(name: str) -> bool:
@@ -978,7 +1046,7 @@ def _resolve_hermes_uid_gid() -> tuple[int | None, int | None]:
     The entrypoint chowns HERMES_HOME once, but subdirs created at runtime (``profiles/<name>/``)
     need the same chown or they land root:root and block later uid-mapped workers.
 
-    Docker containers running Hasu commonly set these to map the in-container user to a host user so
+    Docker containers running Haneka Agent commonly set these to map the in-container user to a host user so
     volume-mounted state files end up with the right ownership. See #34107.
     """
     if sys.platform == "win32":
@@ -1010,7 +1078,7 @@ def _chown_to_hermes_uid(path) -> None:
 
 
 def apply_secure_dir_policy(path, *, home: str | Path | None = None) -> None:
-    """Apply the canonical Hasu home-directory permission policy to *path*.
+    """Apply the canonical Haneka Agent home-directory permission policy to *path*.
 
     Owner-only ``0700`` by default, but the operator's explicit and managed sharing choices
     win (#117347): managed installs are left exactly as the package manager / activation
@@ -1069,9 +1137,9 @@ def ensure_private_store(path: str | Path, *, home: str | Path | None = None) ->
 
 
 def get_scratch_dir(home: str | Path | None = None, *, prune: bool = True) -> Path:
-    """``<home>/cache/scratch`` (created, owner-only); *home* defaults to the active Hasu home.
+    """``<home>/cache/scratch`` (created, owner-only); *home* defaults to the active Haneka Agent home.
 
-    Every Hasu process and child gets ``TMPDIR``/``TMP``/``TEMP`` pointed here at boot (see
+    Every Haneka Agent process and child gets ``TMPDIR``/``TMP``/``TEMP`` pointed here at boot (see
     :func:`export_scratch_tmp_env`), so ``tempfile`` defaults land here without call sites
     knowing. Entries idle for ``SCRATCH_MAX_IDLE_HOURS`` are pruned at most once per process
     and once per hour across processes (stamp file), so a fan-out of children stays cheap.
@@ -1145,7 +1213,7 @@ def apply_scratch_tmp_env(env: MutableMapping[str, str]) -> bool:
     """Point ``TMPDIR``/``TMP``/``TEMP`` in *env* at the scratch dir of ``env["HERMES_HOME"]``.
 
     A temp var the user (or the OS: macOS ``/var/folders``, Windows ``%TEMP%``) set is
-    respected and nothing changes. A value Hasu itself exported earlier — recognisable
+    respected and nothing changes. A value Haneka Agent itself exported earlier — recognisable
     because it equals ``HERMES_SCRATCH_DIR`` — is re-derived, so a child running under another
     profile's home gets that home's scratch dir rather than its parent's. Returns True when
     the vars were (re)written.
@@ -1362,7 +1430,7 @@ def wsl_unc_path_to_posix(path: str) -> str | None:
 
 
 def translate_cwd_for_wsl_backend(cwd: str) -> str:
-    """Map a Windows-host cwd (drive path or ``\\\\wsl.localhost\\`` UNC) to POSIX when Hasu runs in WSL.
+    """Map a Windows-host cwd (drive path or ``\\\\wsl.localhost\\`` UNC) to POSIX when Haneka Agent runs in WSL.
 
     No-op off WSL and for paths already POSIX.
     """
@@ -1542,12 +1610,12 @@ def venv_python_path(venv_dir, *, windows: bool | None = None) -> Path:
 # update post-probe shares this set so the guard that BLOCKS and the hint that EXPLAINS agree.
 FIRST_PARTY_MODULE_ROOTS = frozenset({
     "agent", "acp_adapter", "cli", "cron", "gateway", "model_tools", "plugins",
-    "providers", "tools", "toolsets", "run_agent", "tui_gateway", "utils", "hermes_agent",
+    "providers", "tools", "browser", "speech", "approval", "bots", "terminal_backends", "toolsets", "run_agent", "tui_gateway", "utils", "hermes_agent",
 })
 
 
 def is_first_party_module(name: str | None) -> bool:
-    """True when *name* ships with Hasu (exact first segment; ``startswith`` would claim ``agentops``)."""
+    """True when *name* ships with Haneka Agent (exact first segment; ``startswith`` would claim ``agentops``)."""
     root = str(name).split(".")[0] if name else ""
     return bool(root) and (root in FIRST_PARTY_MODULE_ROOTS or root.startswith("hermes_"))
 

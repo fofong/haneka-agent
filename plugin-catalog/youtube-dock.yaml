@@ -4,7 +4,7 @@ sha: 31d2635ed1ef49250dc89a5707281a5fa66dd76e
 title: YouTube Dock
 description: >-
   Open your signed-in YouTube Home recommendations and Shorts in the existing
-  Hasu Desktop Browser beside your conversation, without pasting video URLs
+  Haneka Desktop Browser beside your conversation, without pasting video URLs
   or launching an external browser. Desktop-only SDK launcher; no agent tools,
   hooks, middleware or API keys. Disclosure — explicit user clicks load YouTube
   and its normal service/CDN requests in the native Browser; this plugin does

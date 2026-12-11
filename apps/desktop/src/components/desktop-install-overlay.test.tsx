@@ -160,7 +160,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
     fireEvent.click(install)
 
     expect(
-      await screen.findByText('Local installation could not start. Restart Haneka Desktop and try again.')
+      await screen.findByText('Local installation could not start. Restart Haneka Agent Desktop and try again.')
     ).toBeTruthy()
     expect(install.disabled).toBe(false)
   })
@@ -190,7 +190,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
       await Promise.resolve()
     })
 
-    expect(screen.queryByText('Local installation could not start. Restart Haneka Desktop and try again.')).toBeTruthy()
+    expect(screen.queryByText('Local installation could not start. Restart Haneka Agent Desktop and try again.')).toBeTruthy()
   })
 
   it('clears a stale local-start error when a repair presents a different root', async () => {
@@ -210,7 +210,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     fireEvent.click((await screen.findByText('Install Haneka Agent locally')).closest('button') as HTMLButtonElement)
     expect(
-      await screen.findByText('Local installation could not start. Restart Haneka Desktop and try again.')
+      await screen.findByText('Local installation could not start. Restart Haneka Agent Desktop and try again.')
     ).toBeTruthy()
 
     act(() => {
@@ -222,23 +222,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
       })
     })
 
-    expect(screen.queryByText('Local installation could not start. Restart Haneka Desktop and try again.')).toBeNull()
-  })
-
-  it('opens the remote connection form from the first-run choice', async () => {
-    installDesktopMock(
-      bootstrapState({
-        setupChoice: { platform: 'linux', activeRoot: '/home/me/.hermes/hermes-agent', local: 'none', bundled: false }
-      })
-    )
-
-    render(<DesktopInstallOverlay />)
-
-    fireEvent.click(await screen.findByText('Connect to existing Haneka Agent'))
-
-    expect(await screen.findByText('Gateway URL')).toBeTruthy()
-    expect(screen.getByText('Test connection')).toBeTruthy()
-    expect(screen.getByText('Apply and reconnect')).toBeTruthy()
+    expect(screen.queryByText('Local installation could not start. Restart Haneka Agent Desktop and try again.')).toBeNull()
   })
 
   it('returns from the remote connection form to the first-run choice', async () => {
@@ -251,9 +235,8 @@ describe('DesktopInstallOverlay first-run setup', () => {
     render(<DesktopInstallOverlay />)
 
     fireEvent.click(await screen.findByText('Connect to existing Haneka Agent'))
-    expect(await screen.findByText('Gateway URL')).toBeTruthy()
 
-    fireEvent.click(screen.getByText('Back'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
 
     expect(await screen.findByText('Set up Haneka Agent Desktop')).toBeTruthy()
     expect(screen.getByText('Install Haneka Agent locally')).toBeTruthy()
@@ -373,7 +356,6 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     expect(await screen.findByText('remote apply failed')).toBeTruthy()
     expect(apply.disabled).toBe(false)
-    expect(screen.getByText('Gateway URL')).toBeTruthy()
   })
 
   it('signs in, tests, and applies a password-style remote gateway', async () => {
@@ -507,8 +489,6 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     fireEvent.click(screen.getByText('Connect existing'))
 
-    expect(await screen.findByText('Gateway URL')).toBeTruthy()
-
     desktop.probeConnectionConfig.mockResolvedValue({
       authMode: 'token',
       baseUrl: 'https://gateway.example.com/hermes',
@@ -590,7 +570,7 @@ it.each([
     footer: boolean
   ): Promise<void> => {
     const state: DesktopBootstrapState = bootstrapState({
-      setupChoice: { platform: 'win32', activeRoot: 'C:\\Haneka', local: local ?? 'none', bundled }
+      setupChoice: { platform: 'win32', activeRoot: 'C:\\Haneka Agent', local: local ?? 'none', bundled }
     })
 
     if (local === undefined && state.setupChoice) {

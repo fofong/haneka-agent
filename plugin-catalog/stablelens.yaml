@@ -11,7 +11,7 @@ description: >-
   each tool call sends JSON-RPC requests carrying the addresses, transaction hashes, token
   addresses and block numbers asked about to Arc's public RPC endpoints (rpc.mainnet.arc.io /
   rpc.testnet.arc.io and the Blockdaemon, dRPC and QuickNode endpoints Arc publishes), or
-  first to a private endpoint the user stores as a Hasu secret (STABLELENS_MAINNET_RPC_URL /
+  first to a private endpoint the user stores as a Haneka secret (STABLELENS_MAINNET_RPC_URL /
   STABLELENS_TESTNET_RPC_URL, read through the secret scope); registration makes no network
   calls, and there are no other network calls, file writes, shell commands or background
   processes.

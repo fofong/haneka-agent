@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from hermes_cli.web_server import _SESSION_TOKEN, app
 
 
-HEADERS = {"X-Hasu-Session-Token": _SESSION_TOKEN}
+HEADERS = {"X-Haneka-Session-Token": _SESSION_TOKEN}
 
 
 @pytest.fixture

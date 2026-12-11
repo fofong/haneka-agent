@@ -43,6 +43,8 @@ import { ConfirmDialog } from "@nous-research/ui/ui/components/confirm-dialog";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { HermesConsoleModal } from "@/components/HermesConsoleModal";
+import { BackendMigrationCard } from "@/components/BackendMigrationCard";
+import { MultiplexMigrateOffer } from "@/components/MultiplexMigrateOffer";
 import { cn, themedBody } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { api } from "@/lib/api";
@@ -246,7 +248,7 @@ function DebugShareButton({
       <ConfirmDialog
         open={open}
         title="Upload debug report to a public paste?"
-        description="Uploads a summary to a public paste service: Hasu, Python and OS versions, connected platform and toolset names, config key names (no values) and warning/error counts. It contains no log lines or message text. Pastes auto-delete after 6 hours; if paste.rs is unreachable, the dpaste.com fallback keeps them public for 1 day and they cannot be deleted early."
+        description="Uploads a summary to a public paste service: Haneka, Python and OS versions, connected platform and toolset names, config key names (no values) and warning/error counts. It contains no log lines or message text. Pastes auto-delete after 6 hours; if paste.rs is unreachable, the dpaste.com fallback keeps them public for 1 day and they cannot be deleted early."
         destructive
         confirmLabel="Upload"
         cancelLabel="Cancel"
@@ -664,7 +666,7 @@ export default function SystemPage() {
     setUpdateConfirmOpen(false);
     if (status?.can_update_hermes === false) {
       showToast(
-        "Hasu updates are managed outside this dashboard.",
+        "Haneka updates are managed outside this dashboard.",
         "success",
       );
       return;
@@ -789,7 +791,7 @@ export default function SystemPage() {
         open={canUpdateHermes && updateConfirmOpen}
         onCancel={() => setUpdateConfirmOpen(false)}
         onConfirm={() => void applyUpdate()}
-        title="Update Hasu?"
+        title="Update Haneka?"
         description={
           updateInfo && updateInfo.behind && updateInfo.behind > 0
             ? `This will run 'hermes update' (${updateInfo.update_command}) and pull ${updateInfo.behind} new commit${updateInfo.behind === 1 ? "" : "s"}. The gateway restarts when the update finishes; the current session keeps its prompt cache until then.`
@@ -973,7 +975,7 @@ export default function SystemPage() {
                 <div>{stats?.python_impl} {stats?.python_version}</div>
               </div>
               <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Hasu</div>
+                <div className="text-xs uppercase tracking-wider text-muted-foreground">Haneka</div>
                 <div className="flex items-center gap-2">
                   <span>v{stats?.hermes_version}</span>
                   {canUpdateHermes &&
@@ -1215,30 +1217,9 @@ export default function SystemPage() {
               {servedNotice ?? `Served by the shared gateway with ${sharedGateway!.join(", ")}.`}
             </CardContent>
           )}
-          {migratePlan && !migratePlan.already_multiplexed && migratePlan.profiles.length > 1 && (
-            migratePlan.eligible || migratePlan.blockers.length > 0
-          ) && (
-            <CardContent className="flex flex-col gap-2 border-t border-border py-4 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">
-                  Your profiles each run their own gateway. One multiplexed gateway serves every profile from a single process.
-                </span>
-                <Button
-                  size="sm"
-                  className="uppercase"
-                  onClick={migrateToMultiplex}
-                  disabled={!migratePlan.eligible}
-                  title={migratePlan.eligible ? undefined : "Fix the blockers below first"}
-                >
-                  Migrate to a single multiplexed gateway
-                </Button>
-              </div>
-              {migratePlan.blockers.map((b) => (
-                <div key={b} className="text-warning">• {b}</div>
-              ))}
-            </CardContent>
-          )}
+          {migratePlan && <MultiplexMigrateOffer plan={migratePlan} onMigrate={migrateToMultiplex} />}
         </Card>
+        <BackendMigrationCard />
       </section>
 
       {/* ── Memory ────────────────────────────────────────────────── */}
@@ -1429,8 +1410,8 @@ export default function SystemPage() {
             </div>
             <ConfirmDialog
               open={!!importConfirmTarget}
-              title="Restore full Hasu backup?"
-              description={`This will overwrite your current Hasu configuration, skills, sessions, and data with the contents of ${backupImportLabel(importConfirmTarget)}. This cannot be undone.`}
+              title="Restore full Haneka backup?"
+              description={`This will overwrite your current Haneka configuration, skills, sessions, and data with the contents of ${backupImportLabel(importConfirmTarget)}. This cannot be undone.`}
               destructive
               confirmLabel="Restore"
               cancelLabel="Cancel"
@@ -1456,7 +1437,7 @@ export default function SystemPage() {
                   <span className="text-sm font-medium">Share debug report</span>
                   <span className="text-xs text-muted-foreground max-w-prose">
                     Uploads a summary (versions, config key names, error counts; no log lines or message text)
-                    to a public paste and returns a link for the Hasu team. Pastes auto-delete after 6 hours.
+                    to a public paste and returns a link for the Haneka team. Pastes auto-delete after 6 hours.
                     Full logs go only to private storage via <code>hermes debug share --nous</code>.
                   </span>
                 </div>

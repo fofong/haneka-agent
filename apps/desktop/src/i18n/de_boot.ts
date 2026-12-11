@@ -13,6 +13,14 @@ export const deBoot = {
       startingDesktopConnection: 'Desktop-Verbindung wird gestartet',
       startingHermesDesktop: 'Haneka Agent Desktop wird gestartet…'
     },
+    // Die Boot-Texte der Webapp: ein Browser-Tab nennt nicht die Desktop-App (lib/boot-copy).
+    webapp: {
+      ready: 'Haneka Agent ist bereit',
+      steps: {
+        startingConnection: 'Verbindung wird gestartet',
+        startingHermes: 'Haneka Agent wird gestartet…'
+      }
+    },
     errors: {
       backgroundExited: 'Der Haneka Agent-Hintergrundprozess wurde beendet.',
       backgroundExitedDuringStartup: 'Der Haneka Agent-Hintergrundprozess wurde während des Starts beendet.',

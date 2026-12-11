@@ -5,9 +5,9 @@ headless browsers whose cwd was inside the tree (they survived for days with a `
 cwd), and a repo whose linked worktree lived in the tree keeps a dangling registration until
 someone runs ``git worktree prune``. Both are reaped here, right before ``rmtree``.
 
-A process Hasu itself started is never an orphan, though: an idle entry a registered live
+A process Haneka Agent itself started is never an orphan, though: an idle entry a registered live
 process still works inside is kept, not reaped (#132401). Ownership comes from the two
-registries Hasu writes, not from a marker file a lane must remember to drop.
+registries Haneka Agent writes, not from a marker file a lane must remember to drop.
 """
 from __future__ import annotations
 
@@ -160,7 +160,15 @@ def _under(path: str, root: str) -> bool:
     return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
 
 
-# The ancestry of the Hasu command that launched a detached pass (hermes_constants_scratch_detach),
+def _entry_gone(path: str, root: str) -> bool:
+    """Whether the top-level entry of *root* that holds *path* no longer exists. A deleted cwd
+    inside a live entry belongs to that entry's owner (a job may remove its own working dir;
+    the shared pytest root holds concurrent runs), so only a whole removed entry orphans it."""
+    top = os.path.relpath(path, root).split(os.sep, 1)[0]
+    return top != os.curdir and not os.path.lexists(os.path.join(root, top))
+
+
+# The ancestry of the Haneka Agent command that launched a detached pass (hermes_constants_scratch_detach),
 # as ``(pid, create_time)`` pairs the launcher computed before it spawned the pass: the pass is
 # reparented once that command exits, so its own ancestry no longer reaches the user's shell.
 # ``None``: the launcher could not compute it, so the pass signals nothing and keeps every entry
@@ -239,9 +247,9 @@ def _own_lineage() -> set[int] | None:
 
 
 def _registered_live_pids(home: Path) -> set[int]:
-    """Live pids Hasu registered for *home*: the machine spawn ledger (every long-lived entry
+    """Live pids Haneka Agent registered for *home*: the machine spawn ledger (every long-lived entry
     point and MCP helper, ``hermes_cli.process_identity``) and the background-process checkpoint
-    (``tools.process_registry``, ``processes.json``). A recorded start time that no longer
+    (``terminal_backends.process_registry``, ``processes.json``). A recorded start time that no longer
     matches is a reused pid, not ownership."""
     import psutil
 
@@ -289,7 +297,7 @@ def _owned_by_hermes(proc, registered: set[int]) -> bool:
     import psutil
 
     try:
-        # pid 1 is excluded as an ancestor: a Hasu running as a container init adopts every orphan.
+        # pid 1 is excluded as an ancestor: a Haneka Agent running as a container init adopts every orphan.
         return proc.pid in registered or any(p.pid in registered and p.pid != 1 for p in proc.parents())
     except (psutil.Error, OSError):
         return False
@@ -297,13 +305,13 @@ def _owned_by_hermes(proc, registered: set[int]) -> bool:
 
 def reap_processes_rooted_in(scratch_root: Path, doomed: list[Path], audit: logging.Logger = logger) -> int:
     """TERM (then KILL) same-user processes whose cwd is inside an entry about to be
-    pruned, or is a path under *scratch_root* that no longer exists. Returns the count.
+    pruned, or inside an entry of *scratch_root* that no longer exists. Returns the count.
 
     Only the cwd is consulted: a process merely holding a file open inside scratch (an
     editor, a log tail) is not ours to kill, but one *living* in a directory we are
     about to delete, or in one already gone, has nothing left to run for.
 
-    A process Hasu owns (:func:`_owned_by_hermes`) is never signalled; each doomed entry it
+    A process Haneka Agent owns (:func:`_owned_by_hermes`) is never signalled; each doomed entry it
     works inside is dropped from *doomed* in place and recorded as kept.
     """
     import psutil
@@ -314,7 +322,7 @@ def reap_processes_rooted_in(scratch_root: Path, doomed: list[Path], audit: logg
     uid = os.getuid() if hasattr(os, "getuid") else None
     victims: list[tuple[psutil.Process, str]] = []
     # The pruner's own lineage is never signalled, but its cwd still keeps an entry: a live
-    # session that launched this Hasu command may be working inside it.
+    # session that launched this Haneka Agent command may be working inside it.
     lineage: list[tuple[psutil.Process, str]] = []
     for proc in psutil.process_iter(["pid"]):
         try:
@@ -329,7 +337,8 @@ def reap_processes_rooted_in(scratch_root: Path, doomed: list[Path], audit: logg
         cwd_path = cwd[: -len(" (deleted)")] if deleted else cwd
         if not _under(cwd_path, root):
             continue
-        if deleted or not os.path.exists(cwd_path) or any(_under(cwd_path, t) for t in targets):
+        gone = (deleted or not os.path.exists(cwd_path)) and _entry_gone(cwd_path, root)
+        if gone or any(_under(cwd_path, t) for t in targets):
             (lineage if skip is None or proc.pid in skip else victims).append((proc, cwd_path))
     # The owning home comes from the scratch path as configured, not its resolved target:
     # a cache/scratch symlinked onto another disk still belongs to <home>.
@@ -342,12 +351,12 @@ def reap_processes_rooted_in(scratch_root: Path, doomed: list[Path], audit: logg
                 name = proc.name()
             except (psutil.Error, OSError):
                 name = "?"
-            audit.info("scratch prune: kept %r — live Hasu process pid=%d (%r) works inside",
+            audit.info("scratch prune: kept %r — live Haneka Agent process pid=%d (%r) works inside",
                        os.fspath(entry), proc.pid, name)
     # Re-filter against the shrunk *doomed*: an orphan in a kept entry is spared with it (the
-    # reap only exists to clear the way for rmtree); one whose cwd is already gone still goes.
+    # reap only exists to clear the way for rmtree); one whose entry is already gone still goes.
     victims = [(proc, cwd_path) for proc, cwd_path in victims if (proc, cwd_path) not in owned
-               and (not os.path.exists(cwd_path) or any(_under(cwd_path, os.path.realpath(str(e))) for e in doomed))]
+               and (_entry_gone(cwd_path, root) or any(_under(cwd_path, os.path.realpath(str(e))) for e in doomed))]
     if not victims:
         return 0
     for proc, cwd_path in victims:
@@ -450,8 +459,8 @@ def _prune_idle_entries(
             # A dir this user may not list (root-owned 0700) fails every idle scan: kept
             # (fail-closed) as before, but reported once and no longer re-scanned hourly.
             stuck.record(root, e, [denied_dir], audit)
-    # Runs even with nothing to delete: orphans whose cwd was removed by an earlier pass
-    # (or by hand) are found by the deleted-cwd rule, not by membership in ``doomed``.
+    # Runs even with nothing to delete: orphans whose entry was removed by an earlier pass
+    # (or by hand) are found by the gone-entry rule, not by membership in ``doomed``.
     try:
         reap_processes_rooted_in(root, doomed, audit)
     # health: allow BLE001 -- fail-closed boundary: any failure leaves who works inside unknown; audited below

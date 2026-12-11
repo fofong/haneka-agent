@@ -4,8 +4,7 @@ import { useI18n } from '@/i18n'
 import { capitalize, normalize } from '@/lib/text'
 
 import introCopyJsonl from './intro-copy.jsonl?raw'
-
-const assetPath = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
+import { Wing } from './wing'
 
 type IntroCopy = {
   headline: string
@@ -147,23 +146,6 @@ function pickCopy(copies: IntroCopy[], seed = 0): IntroCopy {
   return copies[Math.abs(seed) % copies.length] || FALLBACK_COPY[0]
 }
 
-const WORDMARK_IMG = (
-  <>
-    <img
-      alt="HongYun.dev"
-      className="mx-auto mb-2 block h-auto w-[55%] max-w-[420px] min-w-[180px] opacity-90 dark:hidden"
-      draggable={false}
-      src={assetPath('hongyun-wordmark.png')}
-    />
-    <img
-      alt="HongYun.dev"
-      className="mx-auto mb-2 hidden h-auto w-[55%] max-w-[420px] min-w-[180px] opacity-90 dark:block"
-      draggable={false}
-      src={assetPath('hongyun-wordmark-dark.png')}
-    />
-  </>
-)
-
 function resolveCopy(personality?: string, seed?: number): IntroCopy {
   const personalityKey = normalizeKey(personality)
 
@@ -192,7 +174,7 @@ export function Intro({ personality, seed }: IntroProps) {
       data-slot="aui_intro"
     >
       <div className="w-full min-w-0">
-        {WORDMARK_IMG}
+        <Wing className="mb-3" />
 
         <p className="m-0 text-center leading-normal tracking-tight">{body}</p>
       </div>

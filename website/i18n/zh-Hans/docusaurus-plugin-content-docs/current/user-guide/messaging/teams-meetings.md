@@ -6,7 +6,7 @@ description: "使用 Microsoft Graph webhook 配置 Microsoft Teams 会议摘要
 
 # Microsoft Teams 会议
 
-当你希望 Hasu 接收 Microsoft Graph 会议事件、优先获取转录文本、在无可用转录时回退到录音加 STT（语音转文字），并将结构化摘要输出到下游 sink 时，请使用 Teams 会议流水线。
+当你希望 Haneka 接收 Microsoft Graph 会议事件、优先获取转录文本、在无可用转录时回退到录音加 STT（语音转文字），并将结构化摘要输出到下游 sink 时，请使用 Teams 会议流水线。
 
 本页重点介绍配置与启用：
 - Graph 凭据
@@ -25,7 +25,15 @@ description: "使用 Microsoft Graph webhook 配置 Microsoft Teams 会议摘要
 4. 在本地存储持久化任务状态和 sink 记录
 5. 可将摘要写入 Notion、Linear 和 Microsoft Teams
 
-运维操作通过 CLI 完成（`teams-pipeline` 子命令由 `teams_pipeline` 插件注册——通过 `hermes plugins enable teams_pipeline` 启用，或在 `config.yaml` 中设置 `plugins.enabled: [teams_pipeline]`）：
+该流水线作为官方目录插件 [`teams-pipeline`](https://github.com/NousResearch/hermes-official-plugins/tree/main/teams-pipeline) 提供（需手动选择安装，默认不安装）。请先安装它；它会注册 `teams-pipeline` CLI，并将自身绑定到核心的 `msgraph_webhook` 适配器：
+
+```bash
+hermes plugins install teams-pipeline --enable
+```
+
+已启用原内置 `teams_pipeline` 插件的配置文件会在 `hermes update`（或下一次 agent / gateway 启动）时自动安装并启用该目录插件；`teams_pipeline` 在 `plugins.enabled` / `plugins.disabled` 中继续作为别名生效。
+
+运维操作通过 CLI 完成：
 
 ```bash
 hermes teams-pipeline validate
@@ -37,7 +45,7 @@ hermes teams-pipeline maintain-subscriptions
 
 启用会议流水线前，请确保已具备：
 
-- 可正常运行的 Hasu 安装
+- 可正常运行的 Haneka 安装
 - 若需要 Teams 出站投递，需完成现有的 [Microsoft Teams bot 配置](./teams.md)
 - 具备订阅所需会议资源权限的 Microsoft Graph 应用凭据
 - Microsoft Graph 可调用的公网 HTTPS URL，用于 webhook 投递
@@ -141,7 +149,7 @@ platforms:
 
 ### `graph`
 
-当你希望 Hasu 通过 Microsoft Graph 将摘要发送到 Teams 聊天或频道时，使用此模式。
+当你希望 Haneka 通过 Microsoft Graph 将摘要发送到 Teams 聊天或频道时，使用此模式。
 
 支持的目标：
 - `chat_id`
@@ -162,13 +170,13 @@ platforms:
 
 ## 第四步：启动 Gateway
 
-更新配置后正常启动 Hasu：
+更新配置后正常启动 Haneka：
 
 ```bash
 hermes gateway run
 ```
 
-若你在 Docker 中运行 Hasu，按现有部署方式启动 gateway 即可。
+若你在 Docker 中运行 Haneka，按现有部署方式启动 gateway 即可。
 
 检查监听器：
 
@@ -196,7 +204,7 @@ hermes teams-pipeline subscribe \
 
 :::warning Graph 订阅在 72 小时后过期
 
-Microsoft Graph 将 webhook 订阅上限设为 72 小时，且不会自动续期。你**必须**在上线前调度 `hermes teams-pipeline maintain-subscriptions`，否则通知将在手动创建订阅三天后静默停止。请参阅运维手册中的[自动化订阅续期](../../guides/operate-teams-meeting-pipeline.md#automating-subscription-renewal-required-for-production)——提供三种方案（Hasu cron、systemd timer、普通 crontab）。
+Microsoft Graph 将 webhook 订阅上限设为 72 小时，且不会自动续期。你**必须**在上线前调度 `hermes teams-pipeline maintain-subscriptions`，否则通知将在手动创建订阅三天后静默停止。请参阅运维手册中的[自动化订阅续期](../../guides/operate-teams-meeting-pipeline.md#automating-subscription-renewal-required-for-production)——提供三种方案（Haneka cron、systemd timer、普通 crontab）。
 
 :::
 

@@ -1,9 +1,9 @@
 """Anthropic credential sources, OAuth flows, and token resolution.
 
 ``resolve_anthropic_token()`` order: ``ANTHROPIC_TOKEN`` / ``CLAUDE_CODE_OAUTH_TOKEN``,
-``ANTHROPIC_API_KEY``, Hasu-owned OAuth grants in the ``auth.json`` credential
+``ANTHROPIC_API_KEY``, Haneka-owned OAuth grants in the ``auth.json`` credential
 pool, then ``~/.claude/.credentials.json`` / macOS Keychain as a borrowed fallback.
-``~/.hermes/.anthropic_oauth.json`` (Hasu PKCE) and
+``~/.hermes/.anthropic_oauth.json`` (Haneka PKCE) and
 the Claude Code file are *singletons*: ``credential_pool._seed_from_singletons()``
 re-reads them on every ``load_pool()``, so a failed write here is a failed refresh
 (``CredentialPersistError``), not a cache miss.
@@ -42,7 +42,7 @@ _OAUTH_TOKEN_URLS = [
 _OAUTH_TOKEN_USER_AGENT = "axios/1.7.9"
 _OAUTH_REDIRECT_URI = "https://console.anthropic.com/oauth/code/callback"
 _OAUTH_SCOPES = "org:create_api_key user:profile user:inference"
-# Claude Code's macOS Keychain entry (generic password). Hasu reads it
+# Claude Code's macOS Keychain entry (generic password). Haneka reads it
 # (_read_claude_code_credentials_from_keychain) and, since #98334, mirrors the
 # refresh write into it so the two stores stop diverging on a single-use rotation.
 _CLAUDE_CODE_KEYCHAIN_SERVICE = "Claude Code-credentials"
@@ -142,7 +142,7 @@ _SPENT_ROTATION_FINGERPRINTS: OrderedDict[str, None] = OrderedDict()
 _SPENT_ROTATION_MAX_TRACKED = 64
 _SPENT_ROTATION_SIDECAR_COMMENT = (
     "Non-secret one-way fingerprints of Anthropic OAuth credentials whose rotation was "
-    "consumed server-side but never durably committed. Written by Hasu so sibling "
+    "consumed server-side but never durably committed. Written by Haneka so sibling "
     "processes sharing this credential source fail closed instead of replaying a spent "
     "single-use refresh token."
 )
@@ -220,6 +220,13 @@ def is_rotation_consumed_uncommitted(secret: Any, *, source_path: Optional[Path]
         if fingerprint in _SPENT_ROTATION_FINGERPRINTS:
             return True
     return fingerprint in _read_spent_rotation_sidecar(source_path)
+
+
+def entry_rotation_is_spent(entry: Any) -> bool:
+    """True when *entry*'s access or refresh token belongs to a rotation that was spent but not committed."""
+    source_path = spent_rotation_source_path(getattr(entry, "source", None))
+    return any(is_rotation_consumed_uncommitted(secret, source_path=source_path)
+               for secret in (getattr(entry, "refresh_token", None), getattr(entry, "access_token", None)))
 
 
 # ── Claude Code credentials (Keychain / ~/.claude/.credentials.json) ──
@@ -508,8 +515,8 @@ def _refresh_oauth_token(creds: dict[str, Any]) -> Optional[str]:
                 if is_terminal_anthropic_refresh_error(e):
                     _DEAD_REFRESH_TOKEN_FINGERPRINTS.add(fingerprint)
                     logger.warning(
-                        "Claude Code OAuth refresh token is terminally invalid (%s); Hasu cannot use this "
-                        "login. Run 'hermes auth add anthropic' to give Hasu its own login.", e)
+                        "Claude Code OAuth refresh token is terminally invalid (%s); Haneka cannot use this "
+                        "login. Run 'hermes auth add anthropic' to give Haneka its own login.", e)
                 else:
                     logger.debug("Failed to refresh Claude Code token: %s", e)
                 return None
@@ -524,7 +531,7 @@ def _refresh_oauth_token(creds: dict[str, Any]) -> Optional[str]:
                 logger.error(
                     "Anthropic OAuth refresh rotated the single-use token but could not "
                     "commit it to %s (%s) — treating the refresh as failed; "
-                    "run 'hermes auth add anthropic' to give Hasu its own login",
+                    "run 'hermes auth add anthropic' to give Haneka its own login",
                     cred_path, e,
                 )
                 mark_rotation_consumed_uncommitted(
@@ -582,7 +589,7 @@ def _merge_keychain_credential_payload(
 def _mirror_claude_code_credentials_to_keychain(
     access_token: str, refresh_token: str, expires_at_ms: int, *, spent_refresh_token: str
 ) -> None:
-    """After a Hasu refresh, write the rotated pair into the Claude Code Keychain item too (#98334).
+    """After a Haneka refresh, write the rotated pair into the Claude Code Keychain item too (#98334).
 
     Claude Code on macOS reads the login Keychain first. Refresh tokens are single-use, so a refresh
     that only updates the file leaves the Keychain holding a spent token and Claude Code logs itself
@@ -632,12 +639,12 @@ def _resolve_claude_code_token_from_credentials(creds: Optional[dict[str, Any]] 
     logger.debug("Claude Code credentials expired — attempting refresh")
     refreshed = _refresh_oauth_token(creds)
     if not refreshed:
-        logger.debug("Token refresh failed — run 'hermes auth add anthropic' to give Hasu its own login")
+        logger.debug("Token refresh failed — run 'hermes auth add anthropic' to give Haneka its own login")
     return refreshed or None
 
 
 def _prefer_refreshable_claude_code_token(env_token: str, creds: Optional[dict[str, Any]]) -> Optional[str]:
-    """Prefer refreshable Claude Code creds over a static env OAuth token: Hasu historically persisted setup tokens
+    """Prefer refreshable Claude Code creds over a static env OAuth token: Haneka historically persisted setup tokens
     into ANTHROPIC_TOKEN, and that static token would otherwise win before the refreshable file is inspected."""
     if not (env_token and _is_oauth_token(env_token) and isinstance(creds, dict) and creds.get("refreshToken")):
         return None
@@ -667,11 +674,7 @@ def _resolve_anthropic_pool_token(*, skip_borrowed: bool = False) -> Optional[st
             continue
         # load_pool() re-seeds rows from the singleton files, so a spent-but-uncommitted rotation
         # (possibly from another process) looks healthy here.
-        entry_source_path = spent_rotation_source_path(getattr(entry, "source", None))
-        if any(
-            is_rotation_consumed_uncommitted(secret, source_path=entry_source_path)
-            for secret in (token, getattr(entry, "refresh_token", None))
-        ):
+        if entry_rotation_is_spent(entry):
             logger.debug("Skipping Anthropic pool entry %s: rotated-but-uncommitted credential", getattr(entry, "id", "?"))
             continue
         return token
@@ -780,7 +783,7 @@ def run_hermes_oauth_login_pure() -> Optional[dict[str, Any]]:
     }
     auth_url = f"https://claude.ai/oauth/authorize?{urlencode(params)}"
     print("\n".join([
-        "", "Authorize Hasu with your Claude Pro/Max subscription.", "",
+        "", "Authorize Haneka with your Claude Pro/Max subscription.", "",
         "╭─ Claude Pro/Max Authorization ────────────────────╮",
         "│                                                   │",
         "│  Open this link in your browser:                  │",
@@ -824,8 +827,8 @@ def run_hermes_oauth_login_pure() -> Optional[dict[str, Any]]:
 
 
 def read_hermes_oauth_credentials() -> Optional[dict[str, Any]]:
-    """Read Hasu-managed OAuth credentials from ~/.hermes/.anthropic_oauth.json."""
-    data = _load_json_if_exists(_get_hermes_oauth_file(), "Hasu OAuth credentials")
+    """Read Haneka-managed OAuth credentials from ~/.hermes/.anthropic_oauth.json."""
+    data = _load_json_if_exists(_get_hermes_oauth_file(), "Haneka OAuth credentials")
     return data if data is not None and data.get("accessToken") else None
 
 
@@ -839,5 +842,5 @@ def _write_hermes_oauth_credentials(
     _commit_private_json(
         target if target is not None else _get_hermes_oauth_file(),
         {"accessToken": access_token, "refreshToken": refresh_token, "expiresAt": expires_at_ms},
-        "Hasu OAuth credentials",
+        "Haneka OAuth credentials",
     )

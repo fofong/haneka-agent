@@ -2,10 +2,10 @@
 sidebar_position: 5
 ---
 
-# Connecting Desktop to Many Hasu Instances
+# Connecting Desktop to Many Haneka Agent Instances
 
-Register every Hasu backend you own — the local runtime, remote gateways on
-your LAN or VPS, SSH hosts, and Hasu Cloud instances — in one desktop app,
+Register every Haneka Agent backend you own — the local runtime, remote gateways on
+your LAN or VPS, SSH hosts, and Haneka Agent Cloud instances — in one desktop app,
 and use the agents on all of them side by side. Every registered gateway is
 connected all the time: Desktop dials each one when it starts, keeps its
 connection open, and redials it if it drops, so there is no switching cost and
@@ -26,7 +26,7 @@ redirect there). Three doors lead to it:
   **Gateways** in the settings nav). The connections registry is a section
   of that page, below the machine-level connection-mode controls.
 - **The sidebar profile rail** — the plug button at the right end of the rail
-  (tooltip: **"Connect another Hasu gateway…"**) deep-links straight to
+  (tooltip: **"Connect another Haneka Agent gateway…"**) deep-links straight to
   the Gateways page. It is always visible, even before you have created
   a second profile or a second connection.
 - **The command palette** — **Cmd/Ctrl+K**, then type *Gateways* (also
@@ -34,17 +34,17 @@ redirect there). Three doors lead to it:
 
 ## The gateway registry
 
-The **Registered gateways** section of **Settings → Gateways** manages a named
-list of Hasu gateways. Its intro says it plainly: *"Manage this device and
-every Hasu gateway it can reach through remote, SSH, or Cloud connections."*
+The **Saved connections** page of **Settings → Gateways** manages a named
+list of Haneka Agent gateways. Its intro says it plainly: *"Manage this device and
+every Haneka Agent gateway it can reach through remote, SSH, or Cloud connections."*
 Each entry is a *connection*:
 
 | Kind | What it is | Auth |
 |---|---|---|
-| **Local** | "The Hasu runtime managed by this app." | automatic |
-| **Remote gateway** | "A Hasu gateway reachable over HTTP(S) — LAN, Tailscale, or the internet." | session token or OAuth |
-| **SSH** | "A Hasu install reached over SSH." The app opens the tunnel and starts the dashboard for you | SSH key + adopted token |
-| **Hasu Cloud** | "A hosted instance discovered through your Hasu Cloud account." | portal sign-in |
+| **Local** | "The Haneka Agent runtime managed by this app." | automatic |
+| **Remote gateway** | "A Haneka Agent gateway reachable over HTTP(S) — LAN, Tailscale, or the internet." | session token or sign-in |
+| **SSH** | "A Haneka Agent install reached over SSH." The app opens the tunnel and starts the dashboard for you | SSH key + adopted token |
+| **Haneka Agent Cloud** | "A hosted instance discovered through your Haneka Agent Cloud account." | portal sign-in |
 
 Rules worth knowing:
 
@@ -78,8 +78,8 @@ Rules worth knowing:
   kinds, so a cloud entry and a remote entry can't point at the same URL);
   **SSH** entries are deduplicated on the normalized `user@host:port` plus
   remote profile.
-- Cloud entries normally come from the Hasu Cloud sign-in/discovery flow at
-  the top of the Gateways page — the **Hasu Cloud** kind in the add-connection
+- Cloud entries normally come from the Haneka Agent Cloud sign-in/discovery flow at
+  the top of the Gateways page — the **Haneka Agent Cloud** kind in the add-connection
   editor points you there.
 
 Every registered gateway stays connected, and the **Sessions** sidebar can
@@ -106,7 +106,7 @@ are remembered on this desktop. Collapsing a gateway preserves its profiles'
 individual collapse states. Each profile's new-session action targets that
 profile on its owning gateway.
 
-The Hasu Cloud panel also lists **Saved Cloud gateways** when portal discovery
+The Haneka Agent Cloud panel also lists **Saved Cloud gateways** when portal discovery
 is signed out. **Use gateway** selects an existing saved connection without
 changing the default gateway; **Active in this window** identifies the current
 one. Adding a new instance uses its friendly Cloud name, while existing custom
@@ -115,12 +115,12 @@ authentication; manage sign-in from the registered connection controls.
 
 ## Adding a connection, step by step
 
-1. Open **Settings → Gateways** and scroll to the connections registry (or
-   click the plug in the profile rail).
+1. Open **Settings → Gateways → Saved connections** (or click the plug in the
+   profile rail).
 2. Click **Add connection**.
-3. Pick the kind: **Local**, **Hasu Cloud**, **Remote gateway**, or **SSH**.
+3. Pick the kind: **Local**, **Haneka Agent Cloud**, **Remote gateway**, or **SSH**.
    (**Local** is disabled while the app-managed local entry exists — which is
-   almost always; **Hasu Cloud** directs you to the cloud sign-in/discovery
+   almost always; **Haneka Agent Cloud** directs you to the cloud sign-in/discovery
    flow above.)
 4. Fill the fields:
    - **Name** — required, unique; the "device name" shown everywhere this
@@ -128,12 +128,18 @@ authentication; manage sign-in from the registered connection controls.
    - *Remote gateway only:*
      - **Gateway URL** — the base URL of a running `hermes serve` backend,
        e.g. `http://homelab.lan:9119`. Reverse-proxy path prefixes work.
-     - **Authentication** — choose **Session token** or **OAuth**:
+     - **Authentication** — choose **Session token** (the default) or **Sign in**:
        - **Session token** — paste the dashboard session token from the
          remote gateway. When editing, *"Leave blank to keep the saved
          token."*
-       - **OAuth** — sign in through the Nous Portal browser flow; no token
-         to paste.
+       - **Sign in** (the OAuth path) — the common browser sign-in path, not
+         limited to Nous Portal. The app probes the entered gateway URL and
+         normally labels the action **Sign in with `<provider>`**. If all
+         advertised providers are password-based, it keeps the generic
+         **Sign in** label, which opens the backend's `/login` page in an app
+         window for the username and password. If probing fails or returns no
+         providers, the label remains **Sign in with your identity provider**.
+         The form itself never has username/password fields.
    - *SSH only:*
      - **SSH host** — one composite field in `user@host:22` form (user and
        port optional). Your SSH key is used; the app adopts a dashboard
@@ -141,10 +147,10 @@ authentication; manage sign-in from the registered connection controls.
        shell; on a `zsh` login shell the probe watchdog cannot kill the whole
        process group, so a hung probe's grandchildren may linger on the remote
        (bash/sh remotes reap them).
-     - **Hasu path (optional)** — full path to the `hermes` executable on
+     - **Haneka Agent path (optional)** — full path to the `hermes` executable on
        the remote (for example `/opt/hermes/bin/hermes`). Leave blank to
        auto-detect. Set it when the remote's non-interactive shell does not
-       have `hermes` on its `PATH` and **Test** reports *"Hasu is not
+       have `hermes` on its `PATH` and **Test** reports *"Haneka Agent is not
        installed on the remote host"*; clearing the field restores
        auto-detection.
 5. Click **Save connection** (or **Cancel**).
@@ -190,7 +196,7 @@ The union roster is what multi-gateway surfaces (and the built-in
   stays connected: its default profile holds one open connection for the life
   of the window and is redialed every 30 seconds while it is down. An
   unreachable gateway reports per-row instead of breaking the roster. With a
-  remote primary, **This device** is kept connected too when Hasu is
+  remote primary, **This device** is kept connected too when Haneka Agent is
   installed here, so its local gateway starts with Desktop. Terminals and
   running work on a gateway keep going when you pick another one.
 - Opening an agent dials **its own gateway** — chats, sessions, and memory
@@ -217,7 +223,7 @@ an obsolete backend.
 ### Gateways, profiles and scope
 
 The sidebar foot follows one hierarchy: **gateway → profile → sessions**.
-Gateways are machines or hosted backends; profiles are isolated Hasu agents
+Gateways are machines or hosted backends; profiles are isolated Haneka Agent agents
 that live on one gateway.
 
 - With one registered gateway, no gateway control is added. Local-only Desktop
@@ -249,7 +255,7 @@ that live on one gateway.
   square offers **Open**, **Color**, **Rename**, **Edit SOUL.md** and
   **Delete**, all executed on the square's own gateway; the delete
   confirmation names the machine. Picking **This device** asks for
-  confirmation only when Hasu is not installed on this computer yet.
+  confirmation only when Haneka Agent is not installed on this computer yet.
 - A gateway the last enumeration could not reach keeps its squares, marked
   with an amber dot on its glyph — a sleeping box is still yours. Two
   registrations of one backend collapse to a single group. Past thirteen
@@ -318,7 +324,7 @@ connection in parallel:
   Settings → Updates).
 - **Remote and SSH** connections are told to update themselves via their own
   backend — the update runs on *that* machine.
-- **Hasu Cloud** instances are skipped with a *"Managed by Hasu Cloud"*
+- **Haneka Agent Cloud** instances are skipped with a *"Managed by Haneka Agent Cloud"*
   note: the platform manages their versions.
 
 Each instance reports independently, so one unreachable box never wedges the
@@ -327,7 +333,7 @@ with their own message, per row.
 
 You rarely need the Settings button, though: once more than one update target
 exists, the app's regular update affordances (**Update now** on the About
-panel, ⌘K **Update Hasu**, the update-ready toast) run the same fan-out
+panel, ⌘K **Update Haneka Agent**, the update-ready toast) run the same fan-out
 automatically — active backend first, then every other eligible gateway, then
 the desktop app itself last. See
 [Updating](./desktop.md#updating) in the desktop guide.
@@ -335,7 +341,7 @@ the desktop app itself last. See
 ## Security notes
 
 - **Where connections and tokens live.** The saved list is
-  `gateway-connections.json` in your Hasu home (beside `ui-preferences.json`):
+  `gateway-connections.json` in your Haneka Agent home (beside `ui-preferences.json`):
   labels, URLs, SSH hosts, and each connection's session token and extra
   headers. Sign-in (OAuth) credentials, keyed by connection, are in
   `gateway-connection-tokens.json` next to it. Both are owner-only (0600)
@@ -386,7 +392,7 @@ multi-gateway roster is the reference consumer.
 - **A remote gateway is missing from the roster** — its backend is down or
   unreachable; the roster lists it under gateways with the error, and Desktop
   keeps redialing it in the background.
-- **"Update Hasu Desktop to chat with agents on other connections"** — the
+- **"Update Haneka Agent Desktop to chat with agents on other connections"** — the
   app predates the multi-connection stack; update the desktop app itself.
 - **Duplicate device names** — not possible; names are enforced unique at
   save time. If a migrated name collided, it was suffixed (`Homelab 2`).

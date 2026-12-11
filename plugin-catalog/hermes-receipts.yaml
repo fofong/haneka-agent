@@ -1,5 +1,5 @@
 name: hermes-receipts
-title: Hasu Receipts
+title: Haneka Receipts
 repo: https://github.com/iket72183-collab/hermes-receipts
 sha: ec4894ef57c4d344dd84d2343cf66f5772d4196c
 version: "0.1.0"
@@ -10,7 +10,7 @@ category: tools
 platforms: [linux, macos]
 readme: true
 docs_url: https://github.com/iket72183-collab/hermes-receipts#readme
-description: "Deterministic evidence for explicit file, native test-result, and website checks. Preserves immutable as-of receipts with failed, verified, or unverified outcomes. Disclosure — reads selected workspace files (refusing paths Hasu' read denylist blocks and workspaces inside the Hasu home), GETs explicitly scoped URLs, observes and stores armed matching native terminal command/output evidence, and writes local profile-scoped state and exports; receipt handlers never execute commands or bypass approvals; imports agent.file_safety.get_read_block_error (fails closed if unavailable); no credentials, telemetry, model calls or paid service; standalone opt-in offline scripts use Hasu dispatch internals and run synthetic test commands and are not imported by the plugin; not a sandbox or signed attestation."
+description: "Deterministic evidence for explicit file, native test-result, and website checks. Preserves immutable as-of receipts with failed, verified, or unverified outcomes. Disclosure — reads selected workspace files (refusing paths Haneka' read denylist blocks and workspaces inside the Haneka home), GETs explicitly scoped URLs, observes and stores armed matching native terminal command/output evidence, and writes local profile-scoped state and exports; receipt handlers never execute commands or bypass approvals; imports agent.file_safety.get_read_block_error (fails closed if unavailable); no credentials, telemetry, model calls or paid service; standalone opt-in offline scripts use Haneka dispatch internals and run synthetic test commands and are not imported by the plugin; not a sandbox or signed attestation."
 capabilities:
   provides_tools:
     - receipts_begin

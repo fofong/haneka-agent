@@ -1,4 +1,4 @@
-"""Behavior-contract compatibility tests for native Hasu plugins."""
+"""Behavior-contract compatibility tests for native Haneka plugins."""
 
 from pathlib import Path
 import shutil

@@ -4,14 +4,14 @@ repo: https://github.com/belivetech/hermes-belive-aihub
 sha: 6eeb45e5f212752ad941f32fc6de7f2bbeb757ca
 subdir: media
 description: >-
-  BeLive AI Hub backends for Hasu' image_generate, video_generate, text_to_speech and
+  BeLive AI Hub backends for Haneka' image_generate, video_generate, text_to_speech and
   speech-to-text (backend `belive-aihub` for image_gen.provider, video_gen.provider, tts.provider
   and stt.provider), with models from the live AI Hub catalogues. Disclosure: registers four
   backends and nothing else (no tools, hooks, commands or threads); when one is selected and its
   tool runs, the prompt, source images, text to speak or recording go to
   https://tokenhub-api.belive.sg/api/v1 (or the official staging base set in
-  BELIVE_TOKENHUB_BASE_URL) with BELIVE_TOKENHUB_API_KEY, read through Hasu' secret scope, and
-  each call is billed to that AI Hub workspace with no Hasu approval prompt; it reads the model
+  BELIVE_TOKENHUB_BASE_URL) with BELIVE_TOKENHUB_API_KEY, read through Haneka' secret scope, and
+  each call is billed to that AI Hub workspace with no Haneka approval prompt; it reads the model
   catalogues, polls video jobs (up to 15 minutes), stores a video job id and idempotency key under
   the profile's plugin-data, and reads a local image or recording only when the agent names one.
   Requests that can charge are sent once and never retried or redirected.

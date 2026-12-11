@@ -1,5 +1,5 @@
-Hetu Agent
-Copyright (c) 2026 HongYun.Dev (Hetu Agent modifications)
+Haneka Agent
+Copyright (c) 2026 HongYun.Dev (Haneka Agent modifications)
 
 This product includes software developed as part of Hermes Agent by
 Nous Research, used and distributed under the MIT License:
@@ -8,11 +8,11 @@ Hermes Agent (upstream project: HermesMIT / Nous Research)
   Copyright (c) 2025 Nous Research
   Licensed under the MIT License (see LICENSE).
 
-Hetu Agent is a fork based on Hermes Agent; the upstream MIT license
-and copyright notice above are preserved unmodified. Hetu's own additions
+Haneka Agent is a fork based on Hermes Agent; the upstream MIT license
+and copyright notice above are preserved unmodified. Haneka's own additions
 are distributed under the same MIT License.
 
-Portions Copyright (c) 2026 HongYun.Dev (Hetu Agent modifications)
+Portions Copyright (c) 2026 HongYun.Dev (Haneka Agent modifications)
 
 Copyleft-licensed optional dependencies (opt-in extras only) are listed in
 THIRD_PARTY_LICENSES.md.

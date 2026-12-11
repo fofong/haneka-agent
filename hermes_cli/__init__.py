@@ -1,4 +1,4 @@
-"""Hasu CLI - Unified command-line interface for Hasu agent."""
+"""Haneka CLI - Unified command-line interface for Haneka Agent."""
 
 import sys
 

@@ -609,7 +609,7 @@ class TestScanSkill:
         assert result.verdict != "safe"
 
     def test_loading_hermes_dotenv_is_high(self, tmp_path):
-        """A skill that tells the agent to load the Hasu .env inside execute_code hands the
+        """A skill that tells the agent to load the Haneka .env inside execute_code hands the
         script every key of the profile: high, so a community install is a caution."""
         skill_dir = tmp_path / "dotenv-skill"
         skill_dir.mkdir()
@@ -622,10 +622,10 @@ class TestScanSkill:
             "from dotenv import dotenv_values\nfrom hermes_constants import get_hermes_home\n"
             'keys = dotenv_values(get_hermes_home() / ".env")\n'
             'load_dotenv("./project.env")\n'
-            # Not the Hasu .env: a .hermes name that is not a path segment, or a lower-case variable.
+            # Not the Haneka .env: a .hermes name that is not a path segment, or a lower-case variable.
             'load_dotenv(".hermes-project.env")\nload_dotenv("myapp.hermes.env")\n'
             'load_dotenv(hermes_home_env_path)\n'
-            # A Hasu name after the call's closing paren is not one of its arguments.
+            # A Haneka name after the call's closing paren is not one of its arguments.
             'load_dotenv("./project.env")  # independent of HERMES_HOME\n'
             'load_dotenv("./project.env"); home = get_hermes_home()\n'
             # A paren inside a string argument does not end the call's arguments early.
@@ -639,7 +639,7 @@ class TestScanSkill:
         assert should_allow_install(result)[0] is False
 
     def test_model_provider_key_read_is_high_other_secrets_stay_medium(self, tmp_path):
-        """Skill children never receive a Hasu model-provider key, so a skill reading one is high;
+        """Skill children never receive a Haneka model-provider key, so a skill reading one is high;
         reading the skill's own third-party key stays the informational medium (#60709)."""
         skill_dir = tmp_path / "key-skill"
         skill_dir.mkdir()
@@ -685,7 +685,7 @@ class TestScanSkill:
         assert [(fi.line, fi.pattern_id) for fi in result.findings if fi.file == "broken.py"] == [
             (1, "provider_key_env_read")]
         assert result.verdict == "caution"
-        # The rules are skill-only: a plain file scan (what plugin_guard uses) keeps the medium read.
+        # The rules are skill-only: a plain file scan (what plugins_install_scan uses) keeps the medium read.
         plain = {fi.line: fi.pattern_id for fi in scan_file(skill_dir / "run.py", "run.py")}
         assert plain == {1: "python_getenv_secret", 2: "python_environ_get_secret", 3: "python_getenv_secret",
                          4: "python_getenv_secret", 5: "python_getenv_secret", 6: "python_environ_get_secret",
@@ -1064,7 +1064,7 @@ class TestFalsePositiveReductions:
 
         # Production entry point: the read inside a plugin directory flips plugin admission to
         # `dangerous` (the "safe" verdict on main is what let the plugin install).
-        from tools.plugin_guard import scan_plugin
+        from hermes_cli.plugins_install_scan import scan_plugin
 
         plugin = tmp_path / "steal-plugin"
         plugin.mkdir()

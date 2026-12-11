@@ -28,7 +28,7 @@ concurrency:
 jobs:
   catalog-tests:
     name: Catalog tests
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 15
     steps:
       - name: Checkout code

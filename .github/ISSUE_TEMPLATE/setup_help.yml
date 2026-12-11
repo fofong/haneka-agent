@@ -1,5 +1,5 @@
 name: "🔧 Setup / Installation Help"
-description: Having trouble installing or configuring Hasu? Ask here.
+description: Having trouble installing or configuring Haneka? Ask here.
 title: "[Setup]: "
 labels: ["setup"]
 body:
@@ -12,7 +12,7 @@ body:
         - Run `hermes debug share` and paste the links in the Debug Report section below
         - If you're in a chat session, you can use `/debug` instead — it does the same thing
         - Try `hermes update` to get the latest version
-        - Check the [README troubleshooting section](https://github.com/4hx96f8jfk-cmyk/hasu-agent#troubleshooting)
+        - Check the [README troubleshooting section](https://github.com/fofong/haneka-agent#troubleshooting)
 
   - type: textarea
     id: description
@@ -69,7 +69,7 @@ body:
   - type: input
     id: hermes-version
     attributes:
-      label: Hasu Version
+      label: Haneka Version
       description: Output of `hermes version` (if install got that far)
       placeholder: "2.1.0"
 

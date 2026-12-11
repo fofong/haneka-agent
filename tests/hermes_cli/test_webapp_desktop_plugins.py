@@ -26,7 +26,7 @@ def _client(monkeypatch, surface):
 
 @pytest.fixture
 def hermes_root(monkeypatch, tmp_path):
-    """A custom Hasu root, served through one of its named profiles."""
+    """A custom Haneka root, served through one of its named profiles."""
     root = tmp_path / "hermes"
     (root / "profiles" / "work").mkdir(parents=True)
     monkeypatch.setenv("HERMES_HOME", str(root / "profiles" / "work"))

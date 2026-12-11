@@ -44,9 +44,12 @@ ANCHORS: dict[str, str | tuple[str, ...]] = {
     "discord": "discord",
     "slack": "slack_bolt",
     "matrix": ("mautrix", "asyncpg", "aiosqlite", "markdown", "aiohttp_socks"),
-    "dingtalk": "dingtalk_stream",
+    # Encryption closure, installed only when MATRIX_E2EE_MODE is on: every
+    # package `mautrix[encryption]` adds, since `mautrix.crypto` (OlmMachine)
+    # imports them all. python-olm alone (kept from an older venv beside plain
+    # mautrix) does not import OlmMachine. `matrix` already proves mautrix.
+    "matrix-e2ee": ("olm", "unpaddedbase64", "Crypto", "base58"),
     "feishu": "lark_oapi",
-    "wecom": "defusedxml",
     "keychain": "keyring",
     "teams": "microsoft_teams.apps",
     "modal": "modal",
@@ -54,7 +57,6 @@ ANCHORS: dict[str, str | tuple[str, ...]] = {
     "vercel": "vercel",
     "google": ("googleapiclient", "google.auth", "google_auth_oauthlib.flow", "google_auth_httplib2"),
     "google-chat": "google.cloud.pubsub_v1",
-    "google-meet": ("playwright.sync_api", "websockets"),
     "youtube": "youtube_transcript_api",
     "acp": "acp",
     "web": "fastapi",
@@ -245,7 +247,7 @@ def ensure_import(extra: str) -> None:
         app_running = True
     if not app_running and sys.stdin.isatty() and sys.stdout.isatty():
         try:
-            answer = input(f"\nThis needs Hasu' optional {extra!r} feature, which isn't installed yet.\n"
+            answer = input(f"\nThis needs Haneka' optional {extra!r} feature, which isn't installed yet.\n"
                            "Install it now? [Y/n] ").strip().lower()
         except (EOFError, KeyboardInterrupt):
             answer = "n"
@@ -270,7 +272,7 @@ def ensure_import(extra: str) -> None:
         if selected not in {Path(entry).resolve() for entry in sys.path}:
             reason = restart_needed(root) or "this process does not run from the install's dependency environment"
             note_restart_pending(f"{extra} installed ({reason})")
-            raise InstallError("venv", f"{extra} installed; restart Hasu to activate it ({reason})")
+            raise InstallError("venv", f"{extra} installed; restart Haneka to activate it ({reason})")
 
 
 def ensure_and_bind(extra, importer, target_globals) -> bool:
@@ -414,9 +416,9 @@ def droppable_extras(project_root: Path) -> list[str]:
 def _pre_pm_site_packages(root: Path) -> list[Path]:
     """The site-packages of the checkout's own main-era ``venv/`` or ``.venv/`` (POSIX or Windows layout).
 
-    A venv counts when Hasu is installed in it and PM did not build it. What Hasu was installed
+    A venv counts when Haneka is installed in it and PM did not build it. What Haneka was installed
     from says nothing: a pre-PM updater reinstalls the checkout into the old venv from the tree it
-    just pulled, PM included. A bare ``uv venv`` holds no Hasu, and an environment PM built
+    just pulled, PM included. A bare ``uv venv`` holds no Haneka, and an environment PM built
     (``pm.build_env --out .venv``) is no install's old state: reading either would union its
     contents into every sync of a data root with no recorded selection.
     """

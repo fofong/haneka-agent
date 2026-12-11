@@ -79,7 +79,8 @@ def unavailable_reason(backend: str, target: str | None = None) -> str | None:
     if name is None:
         return f"unknown backend {backend}"
     target = target or pm.current_target()
-    reason = pm.get_package(name).missing_reason(target)
+    package = pm.get_package(name)
+    reason = package.missing_reason(target) or package.native_abi_reason(target)
     if reason:
         return reason
     lock = pm.Lockfile(pm.paths.lockfile_path())
@@ -127,7 +128,7 @@ def installed_engine(backend: str = "auto", *, allow_outdated: bool = True) -> E
     return engine
 
 
-# Before PM owned binaries, Hasu installed each engine to runtimes/llamacpp/b<tag>/<backend>/
+# Before PM owned binaries, Haneka installed each engine to runtimes/llamacpp/b<tag>/<backend>/
 # and wrote a manifest.json with the archive digests and the llama-server --version it saw.
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _ADOPTION_LOCK = threading.Lock()

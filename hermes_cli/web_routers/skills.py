@@ -30,7 +30,7 @@ load_config = late("load_config", "hermes_cli.config")
 # sync with create_source_router()'s source list.
 _SKILL_HUB_SOURCE_LABELS = {
     "official": "Official catalog",
-    "hermes-index": "Hasu Index",
+    "hermes-index": "Haneka Index",
     "skills-sh": "skills.sh",
     "well-known": "Well-Known",
     "url": "Direct URL",

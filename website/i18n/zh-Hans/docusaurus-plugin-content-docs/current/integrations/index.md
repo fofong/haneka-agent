@@ -6,19 +6,19 @@ sidebar_position: 0
 
 # 集成
 
-Hasu agent 可连接外部系统，用于 AI 推理、工具服务器、IDE 工作流、程序化访问等。这些集成扩展了 Hasu 的能力边界与运行环境。
+Haneka Agent 可连接外部系统，用于 AI 推理、工具服务器、IDE 工作流、程序化访问等。这些集成扩展了 Haneka 的能力边界与运行环境。
 
 ## AI 提供商与路由
 
-Hasu 开箱即支持多个 AI 推理提供商。使用 `hermes model` 进行交互式配置，或在 `config.yaml` 中直接设置。
+Haneka 开箱即支持多个 AI 推理提供商。使用 `hermes model` 进行交互式配置，或在 `config.yaml` 中直接设置。
 
-- **[AI 提供商](../user-guide/features/provider-routing.md)** — OpenRouter、Anthropic、OpenAI、Google 以及任何兼容 OpenAI 的端点。Hasu 会自动检测每个提供商的能力，包括视觉、流式传输和工具调用。
+- **[AI 提供商](../user-guide/features/provider-routing.md)** — OpenRouter、Anthropic、OpenAI、Google 以及任何兼容 OpenAI 的端点。Haneka 会自动检测每个提供商的能力，包括视觉、流式传输和工具调用。
 - **[提供商路由](../user-guide/features/provider-routing.md)** — 精细控制哪些底层提供商处理你的 OpenRouter 请求。通过排序、白名单、黑名单和显式优先级排序，在成本、速度或质量之间优化。
 - **[备用提供商](../user-guide/features/fallback-providers.md)** — 当主模型遇到错误时，自动故障转移到备用 LLM 提供商。包括主模型回退，以及用于视觉、压缩和标题生成等辅助任务的独立回退。
 
 ## 工具服务器（MCP）
 
-- **[MCP 服务器](../user-guide/features/mcp.md)** — 通过 Model Context Protocol 将 Hasu 连接到外部工具服务器。无需编写原生 Hasu 工具，即可访问来自 GitHub、数据库、文件系统、浏览器栈、内部 API 等的工具。支持 stdio 和 SSE 两种传输方式、按服务器过滤工具，以及具备能力感知的资源/prompt 注册。
+- **[MCP 服务器](../user-guide/features/mcp.md)** — 通过 Model Context Protocol 将 Haneka 连接到外部工具服务器。无需编写原生 Haneka 工具，即可访问来自 GitHub、数据库、文件系统、浏览器栈、内部 API 等的工具。支持 stdio 和 SSE 两种传输方式、按服务器过滤工具，以及具备能力感知的资源/prompt 注册。
 
 ## 网页搜索后端
 
@@ -42,12 +42,12 @@ web:
 
 ## 浏览器自动化
 
-Hasu 通过 `browser_exec`（基于 CDP 的 Python）提供完整的浏览器自动化功能，用于网站导航、表单填写和信息提取，浏览器可运行在以下位置：
+Haneka 通过 `browser_exec`（基于 CDP 的 Python）提供完整的浏览器自动化功能，用于网站导航、表单填写和信息提取，浏览器可运行在以下位置：
 
 - **Browserbase** — 托管云端浏览器，具备反机器人工具、CAPTCHA 解决和住宅代理
 - **Browser Use** — 备选云端浏览器提供商
 - **本地 Chromium 系 CDP** — 使用 `/browser connect` 连接正在运行的 Chrome、Brave、Chromium 或 Edge 浏览器
-- **本地 Chromium** — 由 Hasu 自行启动的无头本地 Chromium（默认）
+- **本地 Chromium** — 由 Haneka 自行启动的无头本地 Chromium（默认）
 
 Camofox 反检测浏览器以目录插件形式提供：`hermes plugins install camofox`。
 
@@ -69,20 +69,20 @@ Camofox 反检测浏览器以目录插件形式提供：`hermes plugins install 
 
 ## IDE 与编辑器集成
 
-- **[IDE 集成（ACP）](../user-guide/features/acp.md)** — 在兼容 ACP 的编辑器（如 VS Code、Zed 和 JetBrains）中使用 Hasu agent。Hasu 作为 ACP 服务器运行，在编辑器内渲染聊天消息、工具活动、文件差异和终端命令。
+- **[IDE 集成（ACP）](../user-guide/features/acp.md)** — 在兼容 ACP 的编辑器（如 VS Code、Zed 和 JetBrains）中使用 Haneka Agent。Haneka 作为 ACP 服务器运行，在编辑器内渲染聊天消息、工具活动、文件差异和终端命令。
 
 ## 程序化访问
 
-- **[API 服务器](../user-guide/features/api-server.md)** — 将 Hasu 暴露为兼容 OpenAI 的 HTTP 端点。任何支持 OpenAI 格式的前端——Open WebUI、LobeChat、LibreChat、NextChat、ChatBox——均可连接并将 Hasu 作为后端使用，享有其完整工具集。
+- **[API 服务器](../user-guide/features/api-server.md)** — 将 Haneka 暴露为兼容 OpenAI 的 HTTP 端点。任何支持 OpenAI 格式的前端——Open WebUI、LobeChat、LibreChat、NextChat、ChatBox——均可连接并将 Haneka 作为后端使用，享有其完整工具集。
 
 ## 记忆与个性化
 
 - **[内置记忆](../user-guide/features/memory.md)** — 通过 `MEMORY.md` 和 `USER.md` 文件实现持久化、精选记忆。Agent 维护有界的个人笔记和用户画像数据存储，跨会话保留。
-- **[记忆提供商](../user-guide/features/memory-providers.md)** — 接入外部记忆后端以实现更深度的个性化。支持八个提供商：Honcho（辩证推理）、OpenViking（分层检索）、Mem0（云端提取）、Hindsight（知识图谱）、Holographic（本地 SQLite）、RetainDB（混合搜索）、ByteRover（基于 CLI）和 Supermemory。
+- **[记忆提供商](../user-guide/features/memory-providers.md)** — 接入外部记忆后端以实现更深度的个性化。支持的提供商：Honcho（辩证推理）、OpenViking（分层检索）、Mem0（云端提取）、Hindsight（知识图谱）、Holographic（本地 SQLite）和 Supermemory。
 
 ## 消息平台
 
-Hasu 可作为 gateway（网关）机器人运行于 19+ 个消息平台，均通过同一 `gateway` 子系统配置：
+Haneka 可作为 gateway（网关）机器人运行于 19+ 个消息平台，均通过同一 `gateway` 子系统配置：
 
 - **[Telegram](../user-guide/messaging/telegram.md)**、**[Discord](../user-guide/messaging/discord.md)**、**[Slack](../user-guide/messaging/slack.md)**、**[WhatsApp](../user-guide/messaging/whatsapp.md)**、**[Signal](../user-guide/messaging/signal.md)**、**[Matrix](../user-guide/messaging/matrix.md)**、**[Mattermost](../user-guide/messaging/mattermost.md)**、**[Email](../user-guide/messaging/email.md)**、**[SMS](../user-guide/messaging/sms.md)**、**[DingTalk](../user-guide/messaging/dingtalk.md)**、**[Feishu/Lark](../user-guide/messaging/feishu.md)**、**[WeCom](../user-guide/messaging/wecom.md)**、**[WeCom Callback](../user-guide/messaging/wecom-callback.md)**、**[Weixin](../user-guide/messaging/weixin.md)**、**[BlueBubbles](../user-guide/messaging/bluebubbles.md)**、**[QQ Bot](../user-guide/messaging/qqbot.md)**、**[Yuanbao](../user-guide/messaging/yuanbao.md)**、**[Home Assistant](../user-guide/messaging/homeassistant.md)**（插件）、**[Microsoft Teams](../user-guide/messaging/teams.md)**、**[Webhooks](../user-guide/messaging/webhooks.md)**
 
@@ -94,8 +94,8 @@ Hasu 可作为 gateway（网关）机器人运行于 19+ 个消息平台，均�
 
 ## 插件
 
-- **[插件系统](../user-guide/features/plugins.md)** — 无需修改核心代码，通过自定义工具、生命周期 hook（钩子）和 CLI 命令扩展 Hasu。插件从 `~/.hermes/plugins/`、项目本地 `.hermes/plugins/` 以及通过 pip 安装的入口点自动发现。
-- **[构建插件](../developer-guide/plugins/index.md)** — 创建包含工具、hook 和 CLI 命令的 Hasu 插件的分步指南。
+- **[插件系统](../user-guide/features/plugins.md)** — 无需修改核心代码，通过自定义工具、生命周期 hook（钩子）和 CLI 命令扩展 Haneka。插件从 `~/.hermes/plugins/`、项目本地 `.hermes/plugins/` 以及通过 pip 安装的入口点自动发现。
+- **[构建插件](../developer-guide/plugins/index.md)** — 创建包含工具、hook 和 CLI 命令的 Haneka 插件的分步指南。
 
 ## 训练与评估
 

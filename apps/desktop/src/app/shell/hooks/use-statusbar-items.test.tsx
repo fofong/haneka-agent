@@ -58,6 +58,11 @@ vi.mock('@/store/session-focus', async () => {
   const TILE_PANE_PREFIX = 'session-tile:'
 
   return {
+    isApprovalContentPane: (paneId?: string) =>
+      paneId === 'workspace' ||
+      Boolean(paneId?.startsWith(TILE_PANE_PREFIX) || paneId?.startsWith('plugin-workspace:')),
+    TILE_PANE_PREFIX,
+    $lastApprovalContentPane: $focusedTreePaneId,
     $focusedTreePaneId,
     $focusedSessionIsTile: computed($focusedTreePaneId, active => Boolean(active?.startsWith(TILE_PANE_PREFIX))),
     $focusedStoredSessionId: computed([$focusedTreePaneId, $selectedStoredSessionId], (active, selected) =>
@@ -388,10 +393,10 @@ describe('useStatusbarItems session timer — runtime cache anchor', () => {
   })
 })
 
-// The statusbar chip is a free-tier user's standing way in to a sign-in, and
-// an interface mode decides whether the bar is mounted at all. Whatever a mode
-// rests, a signed-out free-tier user keeps one visible Sign in.
-describe('free-tier Sign in in every interface mode', () => {
+// Haneka retires the upstream Nous free-tier "Sign in" chip: the product does
+// not sell the upstream free tier, so no interface mode may paint it. The
+// bar-visibility coupling stays — Simple mode still rests the bar per mode.
+describe('free-tier Sign in chip is removed from the statusbar', () => {
   const freeTier = (available: boolean): FreeTierStatus => ({
     available,
     enabled: true,
@@ -401,11 +406,9 @@ describe('free-tier Sign in in every interface mode', () => {
     notice_pending: false
   })
 
-  function signInChipVisible(): boolean {
+  function freeTierChipPresent(): boolean {
     const { leftStatusbarItems, statusbarItems } = renderStatusbarItems()
-    const chip = [...leftStatusbarItems, ...statusbarItems].find(item => item.id === 'free-tier')
-
-    return $statusbarVisible.get() && chip !== undefined && !chip.hidden
+    return [...leftStatusbarItems, ...statusbarItems].some(item => item.id === 'free-tier')
   }
 
   beforeEach(() => markOnboardingDecided())
@@ -416,11 +419,26 @@ describe('free-tier Sign in in every interface mode', () => {
     setInterfaceMode('advanced')
   })
 
-  it.each(INTERFACE_MODES)('shows the Sign in chip to a signed-out free-tier user in %s mode', mode => {
+  it.each(INTERFACE_MODES)('paints no free-tier chip in %s mode even for a signed-out free-tier user', mode => {
     setInterfaceMode(mode)
     $freeTierStatus.set(freeTier(true))
 
-    expect(signInChipVisible()).toBe(true)
+    expect(freeTierChipPresent()).toBe(false)
+  })
+
+  it('paints no free-tier chip for a guest with connected apps but no trial', () => {
+    $freeTierStatus.set({ ...freeTier(false), has_guest: true })
+
+    expect(freeTierChipPresent()).toBe(false)
+  })
+
+  it('paints no free-tier chip while onboarding is open or closed', () => {
+    $freeTierStatus.set(freeTier(true))
+    setOnboardingSurfaceActive('onboarding', true)
+    expect(freeTierChipPresent()).toBe(false)
+
+    setOnboardingSurfaceActive('onboarding', false)
+    expect(freeTierChipPresent()).toBe(false)
   })
 
   it('lets Simple rest the bar again once the user has signed in', () => {
@@ -430,25 +448,6 @@ describe('free-tier Sign in in every interface mode', () => {
 
     $freeTierStatus.set(freeTier(false))
     expect($statusbarVisible.get()).toBe(false)
-  })
-
-  it('shows the chip to a guest with connected apps but no trial, without the free model', () => {
-    $freeTierStatus.set({ ...freeTier(false), has_guest: true })
-
-    const { leftStatusbarItems, statusbarItems } = renderStatusbarItems()
-    const chip = [...leftStatusbarItems, ...statusbarItems].find(item => item.id === 'free-tier')
-
-    expect(signInChipVisible()).toBe(true)
-    expect(chip?.title).toBe('Nous')
-  })
-
-  it('holds the chip while onboarding is open and brings it back after', () => {
-    $freeTierStatus.set(freeTier(true))
-    setOnboardingSurfaceActive('onboarding', true)
-    expect(signInChipVisible()).toBe(false)
-
-    setOnboardingSurfaceActive('onboarding', false)
-    expect(signInChipVisible()).toBe(true)
   })
 })
 

@@ -17,7 +17,7 @@ Stock quotes, history, search, compare, crypto via Yahoo.
 | Source | Optional — install with `hermes skills install official/finance/stocks` |
 | Path | `optional-skills/finance/stocks` |
 | Version | `0.1.0` |
-| Author | Mibay (Mibayy), Hasu agent |
+| Author | Mibay (Mibayy), Haneka Agent |
 | License | MIT |
 | Platforms | linux, macos, windows |
 | Tags | `Stocks`, `Finance`, `Market`, `Crypto`, `Investing` |
@@ -26,7 +26,7 @@ Stock quotes, history, search, compare, crypto via Yahoo.
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Hasu loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Haneka loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # Stocks Skill

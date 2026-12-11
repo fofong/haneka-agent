@@ -1,12 +1,12 @@
 ---
 sidebar_position: 4
 title: "Provider 运行时解析"
-description: "Hasu 如何在运行时解析 provider、凭据、API 模式及辅助模型"
+description: "Haneka 如何在运行时解析 provider、凭据、API 模式及辅助模型"
 ---
 
 # Provider 运行时解析
 
-Hasu 拥有一个共享的 provider 运行时解析器，用于以下场景：
+Haneka 拥有一个共享的 provider 运行时解析器，用于以下场景：
 
 - CLI
 - gateway
@@ -36,7 +36,7 @@ Hasu 拥有一个共享的 provider 运行时解析器，用于以下场景：
 3. 环境变量
 4. provider 特定的默认值或自动解析
 
-该顺序很重要，因为 Hasu 将已保存的模型/provider 选择视为正常运行的真实来源。这可以防止过时的 shell 导出变量悄悄覆盖用户在 `hermes model` 中最后选择的端点。
+该顺序很重要，因为 Haneka 将已保存的模型/provider 选择视为正常运行的真实来源。这可以防止过时的 shell 导出变量悄悄覆盖用户在 `hermes model` 中最后选择的端点。
 
 ## Provider
 
@@ -84,7 +84,7 @@ Hasu 拥有一个共享的 provider 运行时解析器，用于以下场景：
 
 ## 为什么这很重要
 
-该解析器是 Hasu 能够在以下场景之间共享认证/运行时逻辑的主要原因：
+该解析器是 Haneka 能够在以下场景之间共享认证/运行时逻辑的主要原因：
 
 - `hermes chat`
 - gateway 消息处理
@@ -94,11 +94,11 @@ Hasu 拥有一个共享的 provider 运行时解析器，用于以下场景：
 
 ## AI Gateway
 
-在 `~/.hermes/.env` 中设置 `AI_GATEWAY_API_KEY`，并使用 `--provider ai-gateway` 运行。Hasu 从 gateway 的 `/models` 端点获取可用模型，筛选出支持工具调用的语言模型。
+在 `~/.hermes/.env` 中设置 `AI_GATEWAY_API_KEY`，并使用 `--provider ai-gateway` 运行。Haneka 从 gateway 的 `/models` 端点获取可用模型，筛选出支持工具调用的语言模型。
 
 ## OpenRouter、AI Gateway 与自定义 OpenAI 兼容 base URL
 
-Hasu 包含相关逻辑，以避免在存在多个 provider 密钥时（例如同时存在 `OPENROUTER_API_KEY`、`AI_GATEWAY_API_KEY` 和 `OPENAI_API_KEY`）将错误的 API key 泄露给自定义端点。
+Haneka 包含相关逻辑，以避免在存在多个 provider 密钥时（例如同时存在 `OPENROUTER_API_KEY`、`AI_GATEWAY_API_KEY` 和 `OPENAI_API_KEY`）将错误的 API key 泄露给自定义端点。
 
 每个 provider 的 API key 仅作用于其自身的 base URL：
 
@@ -106,7 +106,7 @@ Hasu 包含相关逻辑，以避免在存在多个 provider 密钥时（例如�
 - `AI_GATEWAY_API_KEY` 仅发送至 `ai-gateway.vercel.sh` 端点
 - `OPENAI_API_KEY` 仅发送至 OpenAI 主机（`*.openai.com`、`*.openai.azure.com`）或与之精确配对的 `OPENAI_BASE_URL`
 
-Hasu 还区分以下两种情况：
+Haneka 还区分以下两种情况：
 
 - 用户主动选择的真实自定义端点
 - 未配置自定义端点时使用的 OpenRouter 回退路径
@@ -122,7 +122,7 @@ Hasu 还区分以下两种情况：
 
 Anthropic 不再仅限于"通过 OpenRouter"访问。
 
-当 provider 解析选择 `anthropic` 时，Hasu 使用：
+当 provider 解析选择 `anthropic` 时，Haneka 使用：
 
 - `api_mode = anthropic_messages`
 - 原生 Anthropic Messages API
@@ -132,8 +132,8 @@ Anthropic 不再仅限于"通过 OpenRouter"访问。
 
 - 包含可刷新认证的 Claude Code 凭据文件被视为首选来源
 - 手动设置的 `ANTHROPIC_TOKEN` / `CLAUDE_CODE_OAUTH_TOKEN` 值仍可作为显式覆盖
-- Hasu 在调用原生 Messages API 前会预检 Anthropic 凭据刷新
-- Hasu 在重建 Anthropic 客户端后，仍会在收到 401 时重试一次，作为回退路径
+- Haneka 在调用原生 Messages API 前会预检 Anthropic 凭据刷新
+- Haneka 在重建 Anthropic 客户端后，仍会在收到 401 时重试一次，作为回退路径
 
 ## OpenAI Codex 路径
 
@@ -153,7 +153,7 @@ Codex 使用独立的 Responses API 路径：
 
 这些任务可以使用各自独立的 provider/模型路由，而非主对话模型。
 
-当辅助任务配置的 provider 为 `main` 时，Hasu 通过与普通对话相同的共享运行时路径进行解析。实际效果为：
+当辅助任务配置的 provider 为 `main` 时，Haneka 通过与普通对话相同的共享运行时路径进行解析。实际效果为：
 
 - 环境变量驱动的自定义端点仍然有效
 - 通过 `hermes model` / `config.yaml` 保存的自定义端点同样有效
@@ -161,7 +161,7 @@ Codex 使用独立的 Responses API 路径：
 
 ## 回退模型
 
-Hasu 支持配置回退 provider 链——一个按顺序尝试的 `(provider, model)` 条目列表，当主模型遇到错误时依次尝试。旧版单对 `fallback_model` 字典仍被接受以保持向后兼容（并在首次写入时迁移）。
+Haneka 支持配置回退 provider 链——一个按顺序尝试的 `(provider, model)` 条目列表，当主模型遇到错误时依次尝试。旧版单对 `fallback_model` 字典仍被接受以保持向后兼容（并在首次写入时迁移）。
 
 ### 内部工作原理
 
@@ -189,7 +189,7 @@ Hasu 支持配置回退 provider 链——一个按顺序尝试的 `(provider, m
 
 ### 不支持回退的场景
 
-- **子代理委托**（`tools/delegate_tool.py`）：子代理继承父代理的 provider，但不继承回退配置
+- **子代理委托**（`agent/subagents/spawn.py`）：子代理继承父代理的 provider，但不继承回退配置
 - **辅助任务**：使用各自独立的 provider 自动检测链（见上方辅助模型路由）
 
 Cron 任务**支持**回退：`run_job()` 从 `config.yaml` 读取 `fallback_providers`（或旧版 `fallback_model`）并传递给 `AIAgent(fallback_model=...)`，与 gateway 的 `_load_fallback_model()` 模式一致。参见 [Cron 内部机制](./cron-internals.md)。

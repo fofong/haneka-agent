@@ -52,6 +52,45 @@ def test_headers_resolve_from_env_not_value(monkeypatch):
     assert resolved == {"DD-API-KEY": "secret-value"}
 
 
+def _trace_record(name, trace_id, span_id, parent="", status="ok", error_type=""):
+    return {
+        "event": "trace_span", "name": name, "trace_id": trace_id, "span_id": span_id,
+        "parent_span_id": parent, "start_ns": 1_700_000_000_000_000_000, "duration_ms": 12.5,
+        "status": status, "error_type": error_type, "attrs": {"tool": "terminal"},
+    }
+
+
+def test_trace_span_rebuilds_parent_linked_tree():
+    provider, mem = _mem_provider()
+    trace_id = "0" * 31 + "1"
+    root_id, child_id = "a" * 16, "b" * 16
+    n = OE.export_batch(provider, [
+        _trace_record("agent.turn", trace_id, root_id),
+        _trace_record("tool.call", trace_id, child_id, parent=root_id),
+    ])
+    assert n == 2
+    by_name = {s.name: s for s in mem.get_finished_spans()}
+    turn, tool = by_name["hermes.agent.turn"], by_name["hermes.tool.call"]
+    assert tool.parent is not None and tool.parent.span_id == int(root_id, 16)
+    assert tool.context.trace_id == int(trace_id, 16)
+    assert turn.parent is None
+    assert dict(tool.attributes)["hermes.tool"] == "terminal"
+    # start/end times survive the round trip (duration_ms -> ns).
+    assert tool.end_time - tool.start_time == 12_500_000
+
+
+def test_trace_span_error_status_maps_to_otel_error():
+    provider, mem = _mem_provider()
+    OE.export_batch(provider, [
+        _trace_record("llm.call", "c" * 32, "d" * 16, status="error", error_type="TimeoutError"),
+    ])
+    (span,) = mem.get_finished_spans()
+    from opentelemetry.trace import StatusCode
+
+    assert span.status.status_code is StatusCode.ERROR
+    assert dict(span.attributes)["hermes.error_type"] == "TimeoutError"
+
+
 
 
 def test_trace_resource_includes_stable_hashed_instance():

@@ -57,7 +57,7 @@ _ACCESS_DENIED_PATTERN = re.compile(rf"({_ACCESS_DENIED_WORDS})", re.IGNORECASE)
 _LAST_SPAWN_BREAKAWAY_FALLBACK: dict = {"fallback": False}
 
 _TASK_NAME_DEFAULT = "Hermes_Gateway"
-_TASK_DESCRIPTION = "Hasu agent Gateway - Messaging Platform Integration"
+_TASK_DESCRIPTION = "Haneka Agent Gateway - Messaging Platform Integration"
 _TASK_LOGON_DELAY = "PT30S"
 _TASK_RESTART_INTERVAL = "PT1M"
 _TASK_RESTART_COUNT = 999
@@ -139,7 +139,7 @@ def _hermes_home() -> Path:
 
 
 def hermes_service_roots() -> tuple[str, ...]:
-    """Directories a Hasu-owned SCM service binary lives under: the checkout (its ``venv`` included),
+    """Directories a Haneka-owned SCM service binary lives under: the checkout (its ``venv`` included),
     the running interpreter's ``Scripts`` dir (``hermes.exe`` shim) and the ``gateway-service`` launcher dir."""
     project_root = Path(project_root_str())
     return (str(project_root), str(Path(sys.executable).parent), str(_hermes_home() / "gateway-service"))
@@ -150,8 +150,8 @@ def _normalize_windows_path(value: str) -> str:
 
 
 def hermes_owns_windows_service(name: str, binpath: str, hermes_roots: tuple[str, ...]) -> bool:
-    """Positive ownership of an SCM service: Hasu-named (``hermes*``) or its binary path starts under a
-    Hasu root. Pure so it is testable off-Windows. A Scheduled-Task-launched gateway descends from
+    """Positive ownership of an SCM service: Haneka-named (``hermes*``) or its binary path starts under a
+    Haneka root. Pure so it is testable off-Windows. A Scheduled-Task-launched gateway descends from
     ``svchost.exe`` hosting ``Schedule``; without this gate the updater took Task Scheduler for the
     gateway's supervisor and ``sc.exe stop Schedule`` aborted every update (#97208)."""
     normalized_name = "".join(char for char in name.casefold() if char.isalnum())
@@ -162,7 +162,7 @@ def hermes_owns_windows_service(name: str, binpath: str, hermes_roots: tuple[str
 
 
 def _preserve_hermes_home_path(path: str | Path) -> str:
-    r"""Render Hasu-owned paths under the configured HERMES_HOME spelling.
+    r"""Render Haneka-owned paths under the configured HERMES_HOME spelling.
 
     ``%LOCALAPPDATA%\hermes`` may be a symlink/junction to another drive; launcher files must not
     bake in the resolved target for paths under HERMES_HOME.
@@ -248,7 +248,7 @@ def _is_running_as_admin() -> bool:
 
 
 def _current_profile_cli_args() -> list[str]:
-    """Return CLI args that preserve the current Hasu profile."""
+    """Return CLI args that preserve the current Haneka profile."""
     from hermes_cli.gateway import _profile_arg
 
     profile_arg = _profile_arg()
@@ -869,11 +869,11 @@ def _spawn_detached(script_path: Path | None = None, home: Path | None = None) -
     """
     _assert_windows()
     argv, working_dir, env_overlay = _build_gateway_argv(home)
-    from tools.environments.local import served_profile_child_env
+    from terminal_backends.local import gateway_child_env
     # home=None is this process's own gateway, not a forced jump to the default root.
-    # served_profile_child_env overlays that home's secrets instead of os.environ.copy().
+    # gateway_child_env overlays that home's secrets instead of os.environ.copy().
     target = home if home is not None else _hermes_home()
-    env = {**served_profile_child_env(target_home=target, inherit_credentials=True), **env_overlay}
+    env = {**gateway_child_env(target), **env_overlay}
 
     # Stray print()/native stderr goes to a sidecar log; real gateway logs still land in gateway.log
     # via the logging FileHandler.
@@ -1008,7 +1008,7 @@ def _offer_elevated_install(headline: str, force: bool, start_now: bool, start_o
     print("  UAC is Windows' admin approval prompt; it is needed to create/update the Scheduled Task.")
     if prompt_yes_no("  Open the UAC prompt now?", False):
         if _launch_elevated_install(force=force, start_now=start_now, start_on_login=start_on_login):
-            print("✓ Launched elevated Hasu gateway install prompt.")
+            print("✓ Launched elevated Haneka gateway install prompt.")
             if start_now:
                 print("  Approve the Windows UAC prompt; the elevated install will start the gateway afterwards.")
             else:
@@ -1436,7 +1436,7 @@ def uninstall() -> None:
             print("  UAC is Windows' admin approval prompt; it is needed to remove the Scheduled Task.")
             if prompt_yes_no("  Open the UAC prompt now?", False):
                 if _launch_elevated_gateway_command("uninstall"):
-                    print("✓ Launched elevated Hasu gateway uninstall prompt.")
+                    print("✓ Launched elevated Haneka gateway uninstall prompt.")
                     print("  Approve the Windows UAC prompt, then run: hermes gateway status")
                     return
                 print("⚠ Elevated uninstall prompt was unavailable or cancelled.")

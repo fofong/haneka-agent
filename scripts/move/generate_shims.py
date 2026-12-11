@@ -64,6 +64,8 @@ TEMPLATE = '''try:  {header}
 
     def _forward():
         if __name__ == "__main__" or sys.argv[:1] == ["-m"] or importlib.util.find_spec("hermes_agent") is None:
+            if __name__ == "__main__" and Path(sys.path[0]).resolve() == Path(__file__).resolve().parent:
+                del sys.path[0]  # run as a path: a folder here named like an installed package would be imported in its place
             sys.path.insert(0, str(Path(__file__).resolve().parents[{depth}]))
         from hermes_agent.compat import install
 
@@ -89,7 +91,7 @@ finally:
 '''
 MARKER = '''try:  {header}
     """``{old}`` moved to ``{new}``. A release checks that this file exists; nothing loads it."""
-    raise ImportError("{old} moved to {new} when this checkout was updated; restart Hasu to load it")
+    raise ImportError("{old} moved to {new} when this checkout was updated; restart Haneka to load it")
 finally:
     pass
 '''

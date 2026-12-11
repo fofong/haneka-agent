@@ -3,7 +3,7 @@ title: Autom
 repo: https://github.com/automdev/hermes-plugin-autom
 sha: 78109c9c8c40451cc5a6753115c122b70407918a
 version: "1.1.0"
-description: "Live search engine results for Hasu through the Autom SERP API: tools for Google Search, News, Images, Videos, Shopping, Maps and Autocomplete, Bing, Brave web, images and videos, DuckDuckGo and Yahoo, a search that falls back across engines, Google locations and account usage. Also a backend for the built-in web_search tool (Google organic results). Disclosure — sends each search query and the tool arguments to api.autom.dev with your AUTOM_API_KEY, and calls use Autom credits (1 per search; locations and usage are free). Reads the key only through Hasu's secret scope. Registers 17 tools and a web_search backend, no hooks or middleware, writes no files, starts no processes, has no telemetry or self-updater, and uses only the Python standard library."
+description: "Live search engine results for Haneka through the Autom SERP API: tools for Google Search, News, Images, Videos, Shopping, Maps and Autocomplete, Bing, Brave web, images and videos, DuckDuckGo and Yahoo, a search that falls back across engines, Google locations and account usage. Also a backend for the built-in web_search tool (Google organic results). Disclosure — sends each search query and the tool arguments to api.autom.dev with your AUTOM_API_KEY, and calls use Autom credits (1 per search; locations and usage are free). Reads the key only through Haneka's secret scope. Registers 17 tools and a web_search backend, no hooks or middleware, writes no files, starts no processes, has no telemetry or self-updater, and uses only the Python standard library."
 maintainer: automdev
 tier: community
 category: web

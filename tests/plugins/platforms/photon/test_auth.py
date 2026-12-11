@@ -89,7 +89,7 @@ def test_store_project_credentials_round_trip(
         spectrum_project_id="sp-123",
         project_secret="secret-key",
         dashboard_project_id="dash-456",
-        name="Hasu agent",
+        name="Haneka Agent",
     )
     for key in _PHOTON_ENV:
         monkeypatch.delenv(key, raising=False)
@@ -219,7 +219,7 @@ def test_poll_for_token_body_access_token(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_list_projects_unwraps_list(monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_get(url: str, **kwargs: Any) -> _FakeResponse:
-        return _FakeResponse(json_body=[{"id": "p1", "name": "Hasu agent"}])
+        return _FakeResponse(json_body=[{"id": "p1", "name": "Haneka Agent"}])
 
     monkeypatch.setattr(photon_auth.httpx, "get", fake_get)
     projects = photon_auth.list_projects("tok")
@@ -234,7 +234,7 @@ def test_find_project_by_name_case_insensitive(monkeypatch: pytest.MonkeyPatch) 
         ]})
 
     monkeypatch.setattr(photon_auth.httpx, "get", fake_get)
-    proj = photon_auth.find_project_by_name("tok", "Hasu agent")
+    proj = photon_auth.find_project_by_name("tok", "Haneka Agent")
     assert proj is not None and proj["id"] == "p2"
 
 
@@ -248,12 +248,12 @@ def test_create_project_omits_spectrum_flag(monkeypatch: pytest.MonkeyPatch) -> 
         return _FakeResponse(json_body={"success": True, "id": "new-proj"})
 
     monkeypatch.setattr(photon_auth.httpx, "post", fake_post)
-    data = photon_auth.create_project("tok", name="Hasu agent")
+    data = photon_auth.create_project("tok", name="Haneka Agent")
     assert data["id"] == "new-proj"
     # Spectrum is always provisioned at create-time; the field was dropped
     # from the API schema, so we must not send it.
     assert "spectrum" not in captured["body"]
-    assert captured["body"]["name"] == "Hasu agent"
+    assert captured["body"]["name"] == "Haneka Agent"
     assert captured["headers"]["Authorization"] == "Bearer tok"
     assert captured["url"].endswith("/api/projects")
 
@@ -497,3 +497,18 @@ def test_login_device_flow_validates_before_persisting(
     assert photon_auth.load_photon_token() == "good-token"
 
 
+@pytest.mark.parametrize("move", ("delete", "rename"))
+def test_save_auth_refuses_a_deleted_or_renamed_profile_home(tmp_path, monkeypatch, move):
+    """A late token write fails instead of recreating the profile with only auth.json (#155595 U3)."""
+    import hermes_constants
+    from tests.fixtures.dead_profile_home import dead_named_home
+
+    home = dead_named_home(tmp_path, move)
+    monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
+    monkeypatch.setattr(photon_auth, "get_hermes_home", lambda: home)
+    monkeypatch.setattr("hermes_cli.auth._auth_file_path", lambda: home / "auth.json")
+    with pytest.raises(FileNotFoundError, match="Named profile home does not exist"):
+        photon_auth._store_pool_record("photon", {"access_token": "t"})  # takes the auth lock first
+    with pytest.raises(FileNotFoundError, match="Named profile home does not exist"):
+        photon_auth._save_auth({"photon": {}})
+    assert not home.exists()

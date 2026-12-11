@@ -7,8 +7,8 @@ cwd entry. That entry is gone under ``PYTHONSAFEPATH`` and useless when the venv
 editable install maps a moved/deleted checkout -- the worker then dies with
 "No module named 'cron'" before its ownership ack (#112729, hypothesised cause).
 
-The shared subprocess sanitizer strips Hasu-owned PYTHONPATH entries because user
-children must not see our tree. This child IS Hasu, so the pin is applied *after* the
+The shared subprocess sanitizer strips Haneka-owned PYTHONPATH entries because user
+children must not see our tree. This child IS Haneka, so the pin is applied *after* the
 env is built, on the sanitized env. On a self-managed (shell-installer / PM) install the
 sanitizer's drop of the runtime site-packages cannot stand this time: the worker inherits
 this process's interpreter, which is PM's store Python and owns no third-party
@@ -73,7 +73,8 @@ def pin_hermes_tree_on_pythonpath(worker_env: dict, repo_root: Path) -> dict:
     Order (checkout, generation, sanitizer-kept) mirrors ``activate_dependencies``' own
     ``sys.path``. For the cron worker, its boot (``cron/worker_bootstrap.py``) then re-selects
     and leases the committed generation before any third-party import, and exits the worker
-    if it cannot.
+    if it cannot (a generation built for another Python is
+    dropped from the path: a venv worker keeps its own packages, PM's store Python refuses).
     """
     root = str(repo_root)
     if _installed_purelib() == Path(root).resolve():

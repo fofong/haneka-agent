@@ -28,7 +28,7 @@ capabilities:
   provides_middleware: []
   requires_env: []
 known_issues:
-  - "The plugin alone is not a containment boundary. In the worker-in-wall test (a real Hasu in a container, driven by a scripted fake model, on fake services only), 14 of 46 attack cases passed the plugin and were stopped by the container wall; 32 were stopped by the plugin. With the plugin off, the wall alone stopped all 46. The test says nothing about how a real model behaves."
+  - "The plugin alone is not a containment boundary. In the worker-in-wall test (a real Haneka in a container, driven by a scripted fake model, on fake services only), 14 of 46 attack cases passed the plugin and were stopped by the container wall; 32 were stopped by the plugin. With the plugin off, the wall alone stopped all 46. The test says nothing about how a real model behaves."
   - "Default-deny: after install most tools (patch, memory, skill_manage, browser, web, code execution, messaging) and most shell commands are refused until the owner config opens specific steps. Missing or invalid owner config means step 0."
   - "A permitted curl GET can still carry data in its URL path, and model requests carry prompts. See docs/THREAT-LIST.md in the repository."
-  - "The repository also holds non-plugin tooling (a Docker test harness and demo scripts) that Hasu does not load. The wall test runs Hasu with its own approval prompts off (--yolo) inside a throwaway container; the plugin itself never does."
+  - "The repository also holds non-plugin tooling (a Docker test harness and demo scripts) that Haneka does not load. The wall test runs Haneka with its own approval prompts off (--yolo) inside a throwaway container; the plugin itself never does."

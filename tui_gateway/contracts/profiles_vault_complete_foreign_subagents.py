@@ -367,16 +367,17 @@ method("profiles.get_asset", params=ProfilesGetAssetParams, result=ProfilesGetAs
 # ── onboarding (methods_onboarding) ───────────────────────────────────────────────────────────
 
 
-class OnboardingStateParams(Params):
+class OnboardingStateParams(ProfileParams):
     """``assume_fresh``: the unpackaged desktop's ``--fresh-install`` launch; the backend treats this
-    machine as one that never used Hermes. Packaged builds never send it."""
+    machine as one that never used Haneka Agent. Packaged builds never send it."""
 
     assume_fresh: bool = False
+    sessionless: bool = False
 
 
 class OnboardingRunStateResult(Result):
     """``run``: onboarding opens on this launch (root config ``onboarding.run``, else a machine that
-    never used Hasu). ``eligible``: this is the desktop's local backend and the welcome trial or a
+    never used Haneka). ``eligible``: this is the desktop's local backend and the welcome trial or a
     configured provider can carry the first chat.
     ``session_id``: the stored id of the onboarding chat still in progress, so a relaunch reopens it;
     ``run_id``: that run's id, which ``onboarding.ended`` names."""
@@ -385,18 +386,23 @@ class OnboardingRunStateResult(Result):
     eligible: bool
     session_id: str | None = None
     run_id: str | None = None
+    step: Literal["preferences", "model"] = "preferences"
+    started: bool = False
 
 
 method("onboarding.state", params=OnboardingStateParams, result=OnboardingRunStateResult,
        doc="Whether desktop first-run onboarding is due, and the chat in progress; reads the root profile's config.")
 
 
-class OnboardingSetRunParams(Params):
+class OnboardingSetRunParams(ProfileParams):
     """``mark_profile_offered`` also latches ``onboarding.seen.profile_build_offered`` in the root config,
     so the first chat after onboarding gets the plain intro instead of the profile offer."""
 
     run: bool
     mark_profile_offered: bool = False
+    sessionless: bool = False
+    step: Literal["preferences", "model"] | None = None
+    restart: bool = False
 
 
 method("onboarding.set_run", params=OnboardingSetRunParams, result=OnboardingRunStateResult,
@@ -688,7 +694,7 @@ class SubagentSnapshot(Result):
 
 
 class FailedDelegation(Result):
-    """``async_delegation.failed_delegations_for_session`` row: one failed task of an async delegation."""
+    """``agent.subagents.background.failed_delegations_for_session`` row: one failed task of an async delegation."""
 
     delegation_id: str
     task_index: int = 0

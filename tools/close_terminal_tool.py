@@ -1,11 +1,11 @@
-"""Close a read-only agent terminal tab in the Hasu desktop GUI WITHOUT killing
+"""Close a read-only agent terminal tab in the Haneka desktop GUI WITHOUT killing
 the mirrored ``terminal(background=true)`` process (output keeps buffering; the user
 can reopen it). Routes through the process registry's ``on_close`` sink, which the
 desktop gateway wires to a ``terminal.close`` event. ``desktop_ui`` toolset only."""
 
 import json
 
-from tools.process_registry import process_registry
+from terminal_backends.process_registry import process_registry
 from tools.registry import registry, tool_error
 
 

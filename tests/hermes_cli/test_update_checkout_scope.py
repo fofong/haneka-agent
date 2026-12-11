@@ -15,12 +15,14 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import psutil
 import pytest
 
 import hermes_cli.gateway as gateway_cli
 from hermes_cli import update_cmd_fleet as fleet
 from hermes_cli import update_launch_files
 from hermes_cli.update_receipt import _updater_code_root as _maybe_root
+from tests.waiting import wait_until
 
 
 def _updater_code_root() -> Path:
@@ -78,16 +80,16 @@ def test_scratch_home_update_never_rewrites_the_account_unit_or_another_checkout
     # published-launcher form and the ``python -c "sys.path.insert(0, '<root>')"`` form, whose
     # checkout path may contain spaces.
     monkeypatch.setenv("HERMES_HOME", str(root))
-    spaced = _checkout(tmp_path / "Hasu Live")
+    spaced = _checkout(tmp_path / "Haneka Live")
     unit = _unit(tmp_path, other, root)
     update_launch_files.refresh_launch_files()
     assert unit.read_text(encoding="utf-8").endswith(STALE) and events == []
-    assert f"another Hasu checkout ({other.resolve()})" in capsys.readouterr().out
+    assert f"another Haneka checkout ({other.resolve()})" in capsys.readouterr().out
     unit.write_text(f'[Service]\nExecStart="/usr/bin/python3" "-I" "-c" "import sys; sys.path.insert(0, \'{spaced}\')" '
                     f'"gateway" "run"\nEnvironment="HERMES_HOME={root}"\n{STALE}', encoding="utf-8")
     update_launch_files.refresh_launch_files()
     assert unit.read_text(encoding="utf-8").endswith(STALE) and events == []
-    assert f"another Hasu checkout ({spaced.resolve()})" in capsys.readouterr().out
+    assert f"another Haneka checkout ({spaced.resolve()})" in capsys.readouterr().out
 
     # The launchd restart applies the same checkout rule before ``launchd_restart`` refreshes the plist.
     import plistlib
@@ -98,7 +100,7 @@ def test_scratch_home_update_never_rewrites_the_account_unit_or_another_checkout
     monkeypatch.setattr(gateway_cli, "get_launchd_plist_path", lambda: plist)
     monkeypatch.setattr(gateway_cli, "launchd_restart", lambda: events.append(("launchd_restart",)))
     assert fleet._restart_launchd_gateway_after_update(supervision_verify=False) == ([], [])
-    assert events == [] and "launchd job of another Hasu checkout" in capsys.readouterr().out
+    assert events == [] and "launchd job of another Haneka checkout" in capsys.readouterr().out
 
     # Control: this checkout's own stale unit is still rewritten and reloaded.
     unit = _unit(tmp_path, _updater_code_root(), root)
@@ -118,6 +120,10 @@ def test_ancestor_gateway_of_another_checkout_is_never_signalled(tmp_path, monke
                                 str(code_root / "hermes_cli" / "main.py")], executable=sys.executable)
     real_kill = os.kill  # the test records os.kill below; the stand-in gateway still has to die
     try:
+        # Popen returns at fork; until exec the child still shows pytest's argv, which names no
+        # checkout, so the scope check would read the stand-in as this update's own gateway.
+        wait_until(lambda: str(code_root / "hermes_cli" / "main.py") in psutil.Process(gateway.pid).cmdline(),
+                   what="the stand-in gateway to exec its argv")
         signalled: list[int] = []
         monkeypatch.setattr(gateway_cli, "_is_pid_ancestor_of_current_process", lambda pid: pid == gateway.pid)
         monkeypatch.setattr(gateway_cli, "_request_gateway_self_restart", lambda pid: signalled.append(pid) or True)

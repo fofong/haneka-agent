@@ -8,7 +8,7 @@ therefore reaches the assignee's turns, and an overlay can replace a value but n
 scrub of the dispatcher's environment only catches the names it knows (provider keys, the
 dispatcher's ``terminal.env_passthrough``); a token systemd or ``op run`` injected under any other
 name went through. So the dispatcher's environment is reduced to host process plumbing and
-Hasu' own location before the dispatcher adds the claim.
+Haneka' own location before the dispatcher adds the claim.
 """
 
 from __future__ import annotations
@@ -32,13 +32,14 @@ _HOST_NAMES = frozenset({
     "NUMBER_OF_PROCESSORS", "PUBLIC", "ALLUSERSPROFILE", "PROGRAMDATA", "PROGRAMFILES",
     "PROGRAMFILES(X86)", "PROGRAMW6432", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "USERDOMAIN",
     "USERNAME", "HOMEDRIVE", "HOMEPATH", "COMPUTERNAME", "PROCESSOR_ARCHITEW6432",
-    # Hasu' own location, install and host policy, read before any profile config loads: the
+    # Haneka' own location, install and host policy, read before any profile config loads: the
     # host-wide gateway lock directory (else a cold-started gateway takes a different "host" lock),
-    # the no-install policy, and the shared board root and its lock's busy timeout.
+    # the no-install policy, the state folder a launcher named, and the shared board root and its
+    # lock's busy timeout.
     "HERMES_HOME", "HERMES_REAL_HOME", "HERMES_SCRATCH_DIR", "HERMES_RUNTIME_DIR", "HERMES_INSTALL_ROOT",
     "HERMES_PYTHON_SRC_ROOT", "HERMES_DATA_DIR_SUFFIX", "HERMES_HOME_MODE", "HERMES_MANAGED",
     "HERMES_CONTAINER", "HERMES_SKIP_CHMOD", "HERMES_GATEWAY_LOCK_DIR", "HERMES_DISABLE_LAZY_INSTALLS",
-    "HERMES_KANBAN_HOME", "HERMES_KANBAN_BUSY_TIMEOUT_MS",
+    "HERMES_INSTALL_STATE_DIR", "HERMES_KANBAN_HOME", "HERMES_KANBAN_BUSY_TIMEOUT_MS",
     # The administrator-managed scope directory (an IT bootstrap override, never in any profile's
     # ``.env``): without it a cold-started gateway loses the managed overlay stored elsewhere.
     "HERMES_MANAGED_DIR",
@@ -57,7 +58,7 @@ def worker_client_env(env: Mapping[str, str], assignee_home: str | Path) -> dict
     from the host. The launch profile's ``.env`` / source residue goes first: an allowlisted name it
     defines (an ``HTTPS_PROXY`` with credentials in the URL) is that profile's, not the host's."""
     from hermes_cli.config_backend import deployment_env_names
-    from tools.environments.local import strip_launch_profile_env
+    from terminal_backends.local import strip_launch_profile_env
     host = strip_launch_profile_env(dict(env), assignee_home)
     # The config backend's deployment (which backend, plane and instance) is the instance's, not a
     # profile's; without it the assignee's gateway reads its config from the file backend. Its

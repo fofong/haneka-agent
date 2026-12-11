@@ -1,4 +1,4 @@
-"""Read-only recovery timeline for the desktop ops card (HASU B4 views / D3).
+"""Read-only recovery timeline for the desktop ops card (HANEKA B4 views / D3).
 
 Direct SQLite reads against the shared ``cron/executions.db`` the cron ledger owns
 (writers: :mod:`cron.executions`, :mod:`cron.incidents`, :mod:`cron.job_lease`):

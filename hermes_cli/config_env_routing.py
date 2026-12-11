@@ -8,7 +8,7 @@ the name and one-shot CLI readers never bridge, so the two copies diverged silen
 
 The routing rule is the key's SHAPE, not a registry: a bare ``UPPER_SNAKE`` name is an environment
 setting and goes to ``.env`` — the file every runtime reader (``os.getenv``, the gateway's
-``platform_gate_env``) resolves against — whether or not Hasu enumerates it anywhere. Roughly 290
+``platform_gate_env``) resolves against — whether or not Haneka enumerates it anywhere. Roughly 290
 of the ~700 documented variables (``TELEGRAM_GROUP_ALLOWED_USERS``, ``HERMES_TIMEZONE``, ...) are
 read straight from the environment without being registered in ``OPTIONAL_ENV_VARS``, so a registry
 check alone kept landing them in ``config.yaml``. Provider credentials keep their own rotation
@@ -20,12 +20,35 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from hermes_constants import hermes_home_key
+
 # Environment-variable shape: what every shell and ``os.getenv`` caller treats as a variable name.
 # Case-sensitive on purpose: a lowercase bare name (``my_flag``) stays a config.yaml top-level key.
 _ENV_SHAPE_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 
+# Env names the platform plugins loaded in this process declare (``requires_env`` / ``optional_env``),
+# per profile home: ``reload_env`` drops a removed ``.env`` line for the reloading profile's names, as
+# for core's own, including a plugin installed after ``hermes_cli.config`` read the manifests on disk
+# at import (an in-process install). Another profile's plugin names are not this profile's to drop.
+_LOADED_PLUGIN_ENV: dict[str, set[str]] = {}
+
+
+def note_loaded_plugin_env(manifest) -> None:
+    """Record a loading platform plugin's declared env names for the profile loading it."""
+    names = _LOADED_PLUGIN_ENV.setdefault(hermes_home_key(), set())
+    for entry in (*manifest.requires_env, *manifest.optional_env):
+        name = entry.get("name") if isinstance(entry, dict) else entry
+        if isinstance(name, str) and name:
+            names.add(name)
+
+
+def loaded_plugin_env() -> frozenset[str]:
+    """Env names the active profile's loaded platform plugins declare."""
+    return frozenset(_LOADED_PLUGIN_ENV.get(hermes_home_key(), ()))
+
+
 def is_registered_env_name(name: str) -> bool:
-    """True when Hasu itself enumerates ``name``: ``OPTIONAL_ENV_VARS`` / ``_EXTRA_ENV_KEYS``, or a
+    """True when Haneka itself enumerates ``name``: ``OPTIONAL_ENV_VARS`` / ``_EXTRA_ENV_KEYS``, or a
     self-configuring platform suffix so plugin adapters nobody listed (``IRC_HOME_CHANNEL``) count."""
     from hermes_cli.config import _EXTRA_ENV_KEYS, OPTIONAL_ENV_VARS
     from hermes_cli.setup_hidden_env import is_setup_hidden_env

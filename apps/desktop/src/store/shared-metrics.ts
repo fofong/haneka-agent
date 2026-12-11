@@ -1,7 +1,7 @@
 import type { SharedMetricsConsentResult } from '@hermes/shared'
 import { atom } from 'nanostores'
 
-import { recordOnboarding, setDesktopMetricsGate } from './desktop-metrics'
+import { captureDesktopMetricsGate, recordOnboarding } from './desktop-metrics'
 
 /** Public page describing exactly what shared metrics contain and how consent windows work. */
 export const SHARED_METRICS_DOCS_URL = 'https://hermes-agent.nousresearch.com/docs/developer-guide/relay-shared-metrics'
@@ -78,29 +78,46 @@ export const $sharedMetricsConsent = atom<SharedMetricsConsent | null>(null)
 /** The "What is collected" details dialog, opened only by the user from the strip. */
 export const $sharedMetricsDetailsOpen = atom(false)
 
+/** Close the details without answering: the offer stays where it was. */
+export function closeSharedMetricsDetails(): void {
+  $sharedMetricsDetailsOpen.set(false)
+}
+
 /** The first-run offer is still unanswered for the focused profile. */
 export function sharedMetricsOfferPending(consent: SharedMetricsConsent | null): boolean {
-  // Fork policy (沣锅 2026-12-02): Haneka Agent never asks to share usage
+  // Fork policy (maintainer 2026-12-02): Haneka Agent never asks to share usage
   // stats with Nous — the composer strip and the first-run dialog are retired
   // at the single gate both read. The store and Settings entry stay so an
   // existing backend answer keeps round-tripping unchanged.
   void consent
+
   return false
 }
 
 /** Record a first-run answer; the strip and the dialog retire as soon as the backend reports it decided. */
 export async function answerSharedMetricsOffer(
   request: SharedMetricsRequester,
-  choice: SharedMetricsChoice
+  choice: SharedMetricsChoice,
+  profileScope: string
 ): Promise<void> {
-  const consent = await saveSharedMetricsConsent(request, SHARED_METRICS_CHOICES[choice], { firstRun: true })
+  const applyGate = await captureDesktopMetricsGate(profileScope)
+  let consent = await saveSharedMetricsConsent(request, SHARED_METRICS_CHOICES[choice], { firstRun: true })
 
-  if (consent) {
-    // Gate first: the consent answer is itself a first-run step, counted only when it opted in.
-    setDesktopMetricsGate(consent.enabled ? 'on' : 'off')
-    recordOnboarding('consent', 'completed')
+  // A late answer still withdraws its original cohort, but cannot answer another profile's offer.
+  if (!(await applyGate(consent.enabled ? 'on' : 'off'))) {
+    // A focus refresh may retire this cohort mid-save. Re-read under a fresh capture:
+    // replaying the saved answer instead could resurrect a newer withdrawal.
+    const applyCurrent = await captureDesktopMetricsGate(profileScope)
+    const current = await readSharedMetricsConsent(request)
+
+    if (!current?.decided || !(await applyCurrent(current.enabled ? 'on' : 'off', current.decided))) {
+      return
+    }
+
+    consent = current
   }
 
+  recordOnboarding('consent', 'completed')
   $sharedMetricsConsent.set(consent)
   $sharedMetricsDetailsOpen.set(false)
 }

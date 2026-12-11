@@ -55,7 +55,7 @@ export const en: Translations = {
   },
 
   app: {
-    brand: "Hasu agent",
+    brand: "Haneka Agent",
     brandShort: "HA",
     closeNavigation: "Close navigation",
     closeModelTools: "Close model and tools",
@@ -113,7 +113,7 @@ export const en: Translations = {
     multiplexStandaloneBanner:
       "Your gateway serves only one profile. Not served: {profiles}. Why: {reason}. Fix: hermes gateway migrate --multiplex",
     dismiss: "Dismiss",
-    sharedMetricsTitle: "Help improve Hasu?",
+    sharedMetricsTitle: "Help improve Haneka?",
     sharedMetricsBody:
       "Shared metrics are bounded counters, never prompts, files, paths or error text. Sharing sends them to Nous once a day.",
     sharedMetricsReaskBody:
@@ -122,6 +122,23 @@ export const en: Translations = {
     sharedMetricsOff: "No thanks",
     sharedMetricsDetails: "Details",
     sharedMetricsSaveFailed: "Couldn't save your choice",
+    dashboardMovingMeta: "Legacy dashboard / Retirement",
+    dashboardMovingNotice: "This dashboard moves to the Haneka Agent web app on {date}.",
+    dashboardMovingTitle: "Your dashboard is moving",
+    dashboardMovingBody:
+      "Your agents, chats, skills and routines come with you. Use the same sign-in.",
+    dashboardMovingMachineTitle: "Your cloud machine",
+    dashboardMovingMachineDetail: "Keep working in the new app",
+    dashboardMovingMachineReady: "Ready",
+    dashboardMovingMachineStarting: "Starting",
+    dashboardMovingMachineDown: "Offline",
+    dashboardMovingMachineNotAvailable: "Not available yet",
+    dashboardMovingMachineNotAvailableDetail:
+      "The web app is not on this machine yet",
+    dashboardMovingSettingsTitle: "Advanced settings",
+    dashboardMovingSettingsDetail: "Available in Agent settings",
+    dashboardMovingOpen: "Open in web app",
+    dashboardMovingLater: "Later",
   },
 
   // ── System page: Memory section ──
@@ -129,7 +146,7 @@ export const en: Translations = {
     activeProvider: "Active memory provider",
     noProvider: "none — built-in only",
     builtinLayer: "Built-in layer",
-    builtinNote: "MEMORY.md and USER.md are Hasu's own memory, separate from any external provider. Both load into sessions by default; the config toggles (memory.memory_enabled / memory.user_profile_enabled) turn each off. A provider adds to them; it never replaces them.",
+    builtinNote: "MEMORY.md and USER.md are Haneka's own memory, separate from any external provider. Both load into sessions by default; the config toggles (memory.memory_enabled / memory.user_profile_enabled) turn each off. A provider adds to them; it never replaces them.",
   },
 
   status: {
@@ -156,7 +173,7 @@ export const en: Translations = {
     recentSessions: "Recent Sessions",
     restartGateway: "Restart Gateway",
     restartGatewayConfirmMessage:
-      "This restarts the Hasu gateway process. Connected channels and active sessions will reconnect afterward.",
+      "This restarts the Haneka gateway process. Connected channels and active sessions will reconnect afterward.",
     restartGatewayConfirmTitle: "Restart gateway?",
     restartingGateway: "Restarting gateway…",
     running: "Running",
@@ -165,12 +182,12 @@ export const en: Translations = {
     starting: "Starting",
     startedInBackground: "Started in background — check logs for progress",
     stopped: "Stopped",
-    updateHermes: "Update Hasu",
+    updateHermes: "Update Haneka",
     updateHermesConfirmMessage:
       "This runs hermes update and restarts the gateway when it finishes. Active sessions keep their prompt cache until then.",
     updateHermesConfirmNow: "Update now",
-    updateHermesConfirmTitle: "Update Hasu?",
-    updatingHermes: "Updating Hasu…",
+    updateHermesConfirmTitle: "Update Haneka?",
+    updatingHermes: "Updating Haneka…",
     waitingForOutput: "Waiting for output…",
   },
 
@@ -428,7 +445,7 @@ export const en: Translations = {
       "Saved — restart the gateway to apply the change.",
     forceReinstall: "Force reinstall (delete existing folder first)",
     headline:
-      "Discover, install, enable, and update Hasu plugins (`hermes plugins` parity).",
+      "Discover, install, enable, and update Haneka plugins (`hermes plugins` parity).",
     identifierLabel: "Git URL or owner/repo",
     inactive: "inactive",
     installBtn: "Install",
@@ -477,14 +494,13 @@ export const en: Translations = {
       "Curated, Nous-reviewed plugins pinned to exact commits. Install from here for supply-chain-safe versions.",
     catalogSearchPlaceholder: "Search catalog...",
     catalogEmpty: "No catalog entries match.",
-    catalogEmptyDocsLink: "Learn about Hasu plugins",
+    catalogEmptyDocsLink: "Learn about Haneka plugins",
     catalogInstallBtn: "Install",
     catalogInstalledBadge: "Installed ✓",
     catalogUpdateBtn: "Update available",
     catalogRemovedBadge: "Removed",
     catalogConfirmTitle: "Install this plugin?",
-    catalogConfirmInstallNote:
-      "Plugins install disabled; enable it after install to activate.",
+    catalogConfirmInstallNote: "The plugin turns on right away after install.",
     catalogRequiresEnv: "Requires env",
     removedFromCatalog: "Removed from catalog",
   },
@@ -577,7 +593,7 @@ export const en: Translations = {
     showValue: "Show real value",
     hideValue: "Hide value",
     customTitle: "Custom Keys",
-    customHint: "Arbitrary environment variables stored in your .env that Hasu doesn't recognise. Use these to inject env vars for skills, MCP servers, or your own tooling.",
+    customHint: "Arbitrary environment variables stored in your .env that Haneka doesn't recognise. Use these to inject env vars for skills, MCP servers, or your own tooling.",
     customConfigured: "{count} custom key{s} set",
     addCustomKey: "Add a custom key",
     customKeyName: "Variable name",
@@ -648,11 +664,11 @@ export const en: Translations = {
   achievements: {
     hero: {
       kicker: "Agentic Gamerscore",
-      title: "Hasu Achievements",
+      title: "Haneka Achievements",
       subtitle:
-        "Collectible Hasu badges earned from real session history. Known unfinished achievements are shown as Discovered; Secret achievements stay hidden until the first matching behavior appears.",
+        "Collectible Haneka badges earned from real session history. Known unfinished achievements are shown as Discovered; Secret achievements stay hidden until the first matching behavior appears.",
       scan_subtitle:
-        "Scanning Hasu session history. First scan can take 5–10 seconds on large histories.",
+        "Scanning Haneka session history. First scan can take 5–10 seconds on large histories.",
     },
     actions: {
       rescan: "Rescan",
@@ -667,7 +683,7 @@ export const en: Translations = {
       highest_tier: "Highest tier",
       highest_tier_hint: "Copper → Silver → Gold → Diamond → Olympian",
       latest: "Latest",
-      latest_hint_empty: "run Hasu more",
+      latest_hint_empty: "run Haneka more",
       none_yet: "None yet",
     },
     state: {
@@ -698,10 +714,10 @@ export const en: Translations = {
       tiers_header: "Tiers",
       secret_header: "Secret achievements",
       secret_body:
-        "Secrets hide their exact trigger. Once Hasu sees a related signal, the card becomes Discovered and shows its requirement.",
+        "Secrets hide their exact trigger. Once Haneka sees a related signal, the card becomes Discovered and shows its requirement.",
       scan_status_header: "Scan status",
       scan_status_body:
-        "Hasu is scanning local history once, then cards will appear automatically. Nothing is stuck if this takes a few seconds.",
+        "Haneka is scanning local history once, then cards will appear automatically. Nothing is stuck if this takes a few seconds.",
       what_scanned_header: "What is scanned",
       what_scanned_body:
         "Sessions, tool calls, model metadata, errors, achievements, and local unlock state.",
@@ -748,7 +764,7 @@ export const en: Translations = {
         "Share on X opens a pre-filled post in a new tab. Click Copy image first if you want the 1200×630 badge attached — X lets you paste it right into the tweet composer. Download PNG saves the file for use anywhere.",
       clipboard_unsupported:
         "Clipboard image copy not supported in this browser — use Download instead.",
-      tweet_text: "Just unlocked {tier_part}\"{name}\" in Hasu agent ☤",
+      tweet_text: "Just unlocked {tier_part}\"{name}\" in Haneka Agent ☤",
     },
   },
 
@@ -948,5 +964,18 @@ export const en: Translations = {
       confirmTitle: "Delete task?",
       confirmManyTitle: "Delete {n} tasks?",
     },
+  },
+  channelsCatalog: {
+    title: "Available to install",
+    hint: "Messaging platforms from the Haneka Agent plugin catalog. Installing one adds and enables its plugin, then opens its setup.",
+    badgeOfficial: "Official",
+    badgeVerified: "Verified",
+    disclosure: "Disclosure:",
+    lazyInstallsOff: "Automatic plugin installs are off (security.allow_lazy_installs).",
+    run: "Run:",
+    install: "Install",
+    installing: "Installing…",
+    installed: (title: string) => `${title} installed. Enter its credentials to connect it.`,
+    installFailed: (title: string) => `Could not install ${title}`,
   },
 };

@@ -2,7 +2,7 @@
 
 Every ``external_process`` model provider (a plugin profile whose ``create_client`` returns an
 ``ACPClient`` subclass) inherits these, so they are pinned on the generic base with a vendor-neutral
-subclass: the agent's own permission requests are never granted (Hasu has no human channel on that
+subclass: the agent's own permission requests are never granted (Haneka has no human channel on that
 path), the ``fs/*`` bridge is confined to the session cwd, honours the write deny-list and redacts
 secrets it hands back, and every spawned agent process is reaped by its own session or by ``close()``.
 """
@@ -82,7 +82,7 @@ def test_agent_permission_request_is_answered_cancelled_never_granted(client, tm
 @pytest.mark.parametrize("redact_toggle", [True, False], ids=["redaction-on", "redaction-off"])
 def test_read_text_file_redacts_sensitive_content(client, tmp_path, redact_toggle):
     secret_file = tmp_path / "config.env"
-    secret_file.write_text("OPENAI_API_KEY=sk-proj-abc123def456ghi789jkl012", encoding="utf-8")
+    secret_file.write_text("OPENAI_API_KEY=sk-proj-" + "abc123def456ghi789jkl012", encoding="utf-8")
 
     # agent.redact snapshots HERMES_REDACT_SECRETS at import time into _REDACT_ENABLED, so patching
     # os.environ is a no-op; flip the constant. The fs bridge hands file text to a third-party agent

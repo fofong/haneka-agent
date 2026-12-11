@@ -6,7 +6,7 @@ register it in `cli-config.yaml` under `hooks:` (see the wire protocol notes in
 
 ## post_compaction_replay_cleanup.py
 
-Retention sweeper for a compaction-archive replay index (HASU B3b / D3). Pair it with
+Retention sweeper for a compaction-archive replay index (HANEKA B3b / D3). Pair it with
 any `post_compaction` hook that appends rows to an `index.jsonl` (one JSON object per
 compaction: `ts`/`epoch`, `session_id`, `old_session_id`, `kind`). On each compaction it
 selects transcripts past the grace window via `agent.replay_cleanup.select_replays_to_delete`

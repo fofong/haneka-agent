@@ -1,8 +1,8 @@
 name: spotify-desktop
 repo: https://github.com/cruzlxyz/hermes-spotify-desktop
 sha: 1dab8e6e333a6d872fa5b85ec25d5bb0f96431f9
-description: 'Spotify Connect remote for Hasu Desktop — status-bar mini player (now playing,
-  transport, volume, devices, search, playlists, queue) reusing the Hasu Spotify login
+description: 'Spotify Connect remote for Haneka Desktop — status-bar mini player (now playing,
+  transport, volume, devices, search, playlists, queue) reusing the Haneka Spotify login
   (Spotify Premium required for playback control). Unified agent+desktop
   package: Electron status-bar player plus a dashboard-API backend (desktop-focused, no web UI).
   No agent tools; config via plugins.entries.spotify-desktop.settings (poll intervals).'
@@ -19,4 +19,4 @@ capabilities:
   provides_middleware: []
   requires_env: []
 known_issues:
-  - "On Hasu releases where Spotify moved out of core, install the official spotify plugin and run `hermes spotify login`. This pin includes that client switch (cruzlxyz/hermes-spotify-desktop#2)."
+  - "On Haneka releases where Spotify moved out of core, install the official spotify plugin and run `hermes spotify login`. This pin includes that client switch (cruzlxyz/hermes-spotify-desktop#2)."

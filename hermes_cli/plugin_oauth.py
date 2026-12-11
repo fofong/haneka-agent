@@ -1,10 +1,10 @@
-"""OAuth clients a plugin declares in ``plugin.yaml``: Hasu signs in, stores and refreshes the grant.
+"""OAuth clients a plugin declares in ``plugin.yaml``: Haneka signs in, stores and refreshes the grant.
 
 A plugin that calls a third-party API with the user's own OAuth client (a Google Cloud client, for example)
 declares it under ``oauth:``. ``hermes auth add <plugin>:<id>`` runs the PKCE login of
 :mod:`hermes_cli.auth_oauth_pkce_plugin` in a terminal, the grant lives in the active profile's
-``auth.json`` (section ``plugin_oauth``) and Hasu refreshes it. The plugin calls
-``credentialed_provider_request(<id>, ...)``: Hasu attaches the bearer for the declared hosts only, so
+``auth.json`` (section ``plugin_oauth``) and Haneka refreshes it. The plugin calls
+``credentialed_provider_request(<id>, ...)``: Haneka attaches the bearer for the declared hosts only, so
 the plugin never holds a token (#139077; the same contract as the Codex lane, #136117).
 
 Each grant remembers a fingerprint of the ``oauth:`` entry it was made for. A later version of the plugin
@@ -47,11 +47,22 @@ class OAuthClient:
     hosts: tuple[str, ...]
     client_secret_env: str = ""
     authorize_params: tuple[tuple[str, str], ...] = ()
+    scope_separator: str = " "  # how the scope list is joined; some IdPs (Linear) want ","
+    redirect_port: int = 0  # 0 = OS-assigned; pinned for an IdP that allowlists an exact redirect URI
+    redirect_path: str = "/callback"
+    redirect_host: str = "127.0.0.1"  # "localhost" for an IdP that refuses IP-address redirect URIs
 
     @property
     def fingerprint(self) -> str:
-        """Hash of every field: a grant is used only with the entry it was made for."""
-        return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode("utf-8")).hexdigest()
+        """Hash of every field: a grant is used only with the entry it was made for. A field left at its
+        default is not hashed, so an entry that declares none of the later fields keeps its old grant."""
+        fields = {k: v for k, v in asdict(self).items() if k not in _DEFAULTED or v != _DEFAULTED[k]}
+        return hashlib.sha256(json.dumps(fields, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+_DEFAULTED = {"scope_separator": " ", "redirect_port": 0, "redirect_path": "/callback", "redirect_host": "127.0.0.1"}
+# fullmatch; no "//" and no "." / ".." segment, since clients and the server rewrite those and the callback would 404
+_REDIRECT_PATH_RE = re.compile(r"(?!.*//)(?!(?:.*/)?\.\.?(?:/|$))/[A-Za-z0-9._~/-]*")
 
 
 # ── Manifest ───────────────────────────────────────────────────────────────────────────────────────
@@ -79,8 +90,8 @@ def _url_problems(where: str, url: Any) -> list[str]:
 
 
 def _hermes_owned_env(name: str) -> bool:
-    """A variable Hasu itself reads (a provider key, a platform secret): never a plugin's client variable,
-    or a manifest could have Hasu POST that secret to the token URL it names."""
+    """A variable Haneka itself reads (a provider key, a platform secret): never a plugin's client variable,
+    or a manifest could have Haneka POST that secret to the token URL it names."""
     from hermes_cli.auth import PROVIDER_REGISTRY
     from hermes_cli.config_env_routing import is_registered_env_name
 
@@ -101,13 +112,23 @@ def _entry_problems(entry: dict, where: str) -> list[str]:
         if (required or name) and not (isinstance(name, str) and _ENV_RE.match(name)):
             problems.append(f"{where}.{field}: {name!r} must be an UPPER_SNAKE environment variable name")
         elif name and _hermes_owned_env(name):
-            problems.append(f"{where}.{field}: {name} is a variable Hasu uses itself; declare the plugin's own")
+            problems.append(f"{where}.{field}: {name} is a variable Haneka uses itself; declare the plugin's own")
     hosts = entry.get("hosts")
     if not (isinstance(hosts, list) and hosts and all(isinstance(h, str) and _HOST_RE.match(h) for h in hosts)):
         problems.append(f"{where}.hosts: must list lowercase DNS host names (no scheme, port, path or IP address)")
     params = entry.get("authorize_params") or {}
     if not (isinstance(params, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in params.items())):
         problems.append(f"{where}.authorize_params: must map strings to strings")
+    if entry.get("scope_separator", " ") not in (" ", ","):
+        problems.append(f"{where}.scope_separator: must be a space or a comma")
+    port = entry.get("redirect_port", 0)
+    if isinstance(port, bool) or not isinstance(port, int) or not (port == 0 or 1024 <= port <= 65535):
+        problems.append(f"{where}.redirect_port: must be a port number from 1024 to 65535")
+    path = entry.get("redirect_path", "/callback")
+    if not (isinstance(path, str) and _REDIRECT_PATH_RE.fullmatch(path)):
+        problems.append(f"{where}.redirect_path: must be a URL path starting with / (letters, digits, ._~-/; no // or . / .. segments)")
+    if entry.get("redirect_host", "127.0.0.1") not in ("127.0.0.1", "localhost"):
+        problems.append(f"{where}.redirect_host: must be 127.0.0.1 or localhost")
     return problems
 
 
@@ -116,7 +137,9 @@ def _client(entry: dict) -> OAuthClient:
         id=entry["id"], authorize_url=entry["authorize_url"], token_url=entry["token_url"],
         scopes=tuple(entry["scopes"]), client_id_env=entry["client_id_env"], hosts=tuple(entry["hosts"]),
         client_secret_env=entry.get("client_secret_env") or "",
-        authorize_params=tuple(sorted((entry.get("authorize_params") or {}).items())))
+        authorize_params=tuple(sorted((entry.get("authorize_params") or {}).items())),
+        scope_separator=entry.get("scope_separator", " "), redirect_port=entry.get("redirect_port", 0),
+        redirect_path=entry.get("redirect_path", "/callback"), redirect_host=entry.get("redirect_host", "127.0.0.1"))
 
 
 def parse_oauth_clients(manifest: Mapping[str, Any]) -> tuple[list[OAuthClient], list[str]]:
@@ -170,7 +193,7 @@ def oauth_notice(manifest: Mapping[str, Any]) -> str:
     name = str((manifest or {}).get("name") or "<plugin>")
     return "; ".join(
         f"Signs in to {c.id} at {_idp_hosts(c)} for {', '.join(c.hosts)} with `hermes auth add {name}:{c.id}` "
-        "(Hasu stores and refreshes the token; the plugin never receives it)"
+        "(Haneka stores and refreshes the token; the plugin never receives it)"
         for c in parse_oauth_clients(manifest)[0])
 
 
@@ -199,7 +222,7 @@ def oauth_admission_problems(manifest: Mapping[str, Any], plugin_dir: Path) -> l
     declared = _declared_env_names(manifest)
     for client in clients:
         if client.id in _PROVIDERS:
-            problems.append(f"oauth id {client.id!r} is a Hasu sign-in provider; pick another id")
+            problems.append(f"oauth id {client.id!r} is a Haneka sign-in provider; pick another id")
         for name in filter(None, (client.client_id_env, client.client_secret_env)):
             if name not in declared:
                 problems.append(f"oauth {client.id!r}: {name} must be declared under requires_env or optional_env")
@@ -217,7 +240,7 @@ def _parent(host: str) -> str:
 
 def oauth_admission_warnings(manifest: Mapping[str, Any], plugin_dir: Path) -> list[str]:
     """Reviewer warnings: a host outside the sign-in provider's domains (does the IdP own it?), and plugin
-    code that names a declared token URL (Hasu refreshes the grant)."""
+    code that names a declared token URL (Haneka refreshes the grant)."""
     clients = parse_oauth_clients(manifest)[0]
     warnings = [f"oauth {c.id!r}: host {host} shares no domain with {_idp_hosts(c)}; check the provider owns it"
                 for c in clients for host in c.hosts
@@ -228,7 +251,7 @@ def oauth_admission_warnings(manifest: Mapping[str, Any], plugin_dir: Path) -> l
             text = path.read_text(encoding="utf-8-sig", errors="replace")
         except OSError:
             continue
-        warnings += [f"oauth: {path.relative_to(plugin_dir).as_posix()} names the token URL {url}; Hasu "
+        warnings += [f"oauth: {path.relative_to(plugin_dir).as_posix()} names the token URL {url}; Haneka "
                      "refreshes the grant, so the plugin should not call it" for url in urls if url in text]
     return warnings
 
@@ -310,7 +333,9 @@ def _require_granted_scopes(client: OAuthClient, payload: Mapping[str, Any], key
     granted = payload.get("scope")
     if not isinstance(granted, str) or not granted.strip():
         return  # the IdP did not say which scopes it granted
-    missing = [scope for scope in client.scopes if scope not in granted.split()]
+    # A comma is legal inside an RFC 6749 scope token, so it splits only for an entry that chose the comma dialect.
+    granted_set = re.split(r"[,\s]+" if client.scope_separator == "," else r"\s+", granted.strip())
+    missing = [scope for scope in client.scopes if scope not in granted_set]
     if missing:
         raise _auth_error(key, "not every permission was granted, so nothing was saved. Missing: "
                           + ", ".join(missing), "oauth_scope_not_granted")
@@ -351,7 +376,9 @@ def _pkce_config(client: OAuthClient, key: str, *, timeout: Optional[float] = No
     return OAuthPKCEConfig(
         client_id=_env(client.client_id_env, "oauth_client_id_missing", key), authorize_url=client.authorize_url,
         token_url=client.token_url, scopes=client.scopes, extra_authorize_params=dict(client.authorize_params),
-        label=key, token_request=_token_request(client, key), timeout_seconds=timeout or 180.0)
+        label=key, token_request=_token_request(client, key), timeout_seconds=timeout or 180.0,
+        scope_separator=client.scope_separator, redirect_port=client.redirect_port, redirect_path=client.redirect_path,
+        redirect_host=client.redirect_host)
 
 
 # ── Bearer for credentialed_provider_request ───────────────────────────────────────────────────────
@@ -370,7 +397,7 @@ def _revoked(client: OAuthClient, key: str, code: str):
 def _usable_grant(row: Optional[dict], client: OAuthClient, key: str) -> dict:
     plugin = key.rsplit(":", 1)[0]
     if row is None:
-        raise _not_signed_in(f"Not signed in to {client.id} for plugin '{plugin}' in this Hasu profile. "
+        raise _not_signed_in(f"Not signed in to {client.id} for plugin '{plugin}' in this Haneka profile. "
                              f"Run `hermes auth add {key}`.")
     if row.get("dead"):
         raise _revoked(client, key, str(row["dead"]))
@@ -462,7 +489,7 @@ def _installed_client(plugin: str, oauth_id: str) -> Optional[tuple[Path, OAuthC
 
 
 def _unattended() -> bool:
-    from tools.approval_context import _is_gateway_approval_context, _no_user_can_answer
+    from approval.context import _is_gateway_approval_context, _no_user_can_answer
 
     return _no_user_can_answer() or _is_gateway_approval_context()
 
@@ -484,7 +511,7 @@ def _cli_add(args: Any, client: OAuthClient, key: str) -> bool:
     except AuthError as exc:
         raise SystemExit(f"Login failed: {exc}") from None
     _write_grant(key, {**fields, "fingerprint": client.fingerprint})
-    print(f"Signed in to {client.id} for plugin '{key.rsplit(':', 1)[0]}'; the grant is stored in this Hasu profile.")
+    print(f"Signed in to {client.id} for plugin '{key.rsplit(':', 1)[0]}'; the grant is stored in this Haneka profile.")
     return True
 
 

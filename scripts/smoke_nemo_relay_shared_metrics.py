@@ -1,4 +1,4 @@
-"""Run a real Hasu CLI turn and validate the Relay shared-metrics output."""
+"""Run a real Haneka CLI turn and validate the Relay shared-metrics output."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _resolve_hermes_executable(hermes_repo: Path) -> Path:
     if discovered:
         return Path(discovered)
     raise SystemExit(
-        "Hasu executable not found in the repository virtual environment "
+        "Haneka executable not found in the repository virtual environment "
         "or on PATH"
     )
 
@@ -239,7 +239,7 @@ def _arguments() -> argparse.Namespace:
         "--hermes-repo",
         type=Path,
         default=Path.cwd(),
-        help="Hasu source checkout containing .venv/bin/hermes",
+        help="Haneka source checkout containing .venv/bin/hermes",
     )
     parser.add_argument(
         "--relay-python",
@@ -354,7 +354,7 @@ def _validate_failure_rows(rows: dict[str, list[dict[str, Any]]]) -> None:
 
 # One interactive turn (2 model calls, 1 read_file) on the canary custom model: the v5 per-turn,
 # per-conversation rows it must produce, identical in SQLite and in the export. The agent-created
-# skill is Hasu' own work, so it records no feature_adoption row (the exact name sets assert that).
+# skill is Haneka' own work, so it records no feature_adoption row (the exact name sets assert that).
 V5_EXPECTED_DIMENSIONS = {
     "hermes.task_cost.count": {
         "api_calls_bucket": "2", "model": "custom", "outcome": "completed", "provider": "custom",
@@ -561,6 +561,8 @@ def _validate_store(database_path: Path) -> list[dict[str, Any]]:
         snapshot["value"] != 1 or snapshot["dimensions"]["memory_provider"] != "builtin"
         # The smoke config leaves compression.prepare_ahead at its default.
         or snapshot["dimensions"]["compression_prepare_ahead"] != "off"
+        # The smoke home is a root profile with no group chats yet.
+        or snapshot["dimensions"]["group_chat_count_bucket"] != "0"
     ):
         raise AssertionError(f"Unexpected install snapshot: {snapshot}")
     [session] = by_name["hermes.session.count"]
@@ -653,7 +655,7 @@ def _validate_packages(
         import jsonschema
     except ImportError as exc:
         raise RuntimeError(
-            "The Hasu development environment requires jsonschema"
+            "The Haneka development environment requires jsonschema"
         ) from exc
     schema = json.loads(schema_path.read_text(encoding="utf-8-sig"))
     packages = [
@@ -866,7 +868,7 @@ def main() -> int:
     (root / "hermes.stderr.txt").write_text(result.stderr, encoding="utf-8")
     if result.returncode != 0:
         raise AssertionError(
-            f"Hasu exited with {result.returncode}\n"
+            f"Haneka exited with {result.returncode}\n"
             f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
         )
     if len(_ModelHandler.requests) != 2:
@@ -877,12 +879,12 @@ def main() -> int:
     if request.get("model") != MODEL_CANARY:
         raise AssertionError(f"Unexpected model request: {request.get('model')!r}")
     if PROMPT_CANARY not in json.dumps(request.get("messages", [])):
-        raise AssertionError("Hasu model request did not contain the prompt canary")
+        raise AssertionError("Haneka model request did not contain the prompt canary")
     follow_up = json.dumps(_ModelHandler.requests[1].get("messages", []))
     if TOOL_CALL_CANARY not in follow_up or TOOL_RESULT_CANARY not in follow_up:
-        raise AssertionError("Hasu did not return the tool result to the model")
+        raise AssertionError("Haneka did not return the tool result to the model")
     if RESPONSE_CANARY not in result.stdout:
-        raise AssertionError("Hasu did not print the mock model response")
+        raise AssertionError("Haneka did not print the mock model response")
 
     skill_result = subprocess.run(
         [
@@ -961,7 +963,7 @@ def main() -> int:
         / "hermes.shared_metrics.v4.schema.json",
     )
 
-    print("Hasu -> NeMo Relay shared-metrics smoke test passed")
+    print("Haneka -> NeMo Relay shared-metrics smoke test passed")
     print(f"Artifact directory: {root}")
     print(f"Model requests: {len(_ModelHandler.requests)}")
     print(f"SQLite counters: {json.dumps(counters, indent=2)}")

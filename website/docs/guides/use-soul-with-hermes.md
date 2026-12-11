@@ -1,14 +1,14 @@
 ---
 sidebar_position: 7
-title: "Use SOUL.md with Hasu"
-description: "How to use SOUL.md to shape Hasu agent's default voice, what belongs there, and how it differs from AGENTS.md and /personality"
+title: "Use SOUL.md with Haneka"
+description: "How to use SOUL.md to shape Haneka Agent's default voice, what belongs there, and how it differs from AGENTS.md and /personality"
 ---
 
-# Use SOUL.md with Hasu
+# Use SOUL.md with Haneka
 
-`SOUL.md` is the **primary identity** for your Hasu instance. It's the first thing in the system prompt — it defines who the agent is, how it speaks, and what it avoids.
+`SOUL.md` is the **primary identity** for your Haneka instance. It's the first thing in the system prompt — it defines who the agent is, how it speaks, and what it avoids.
 
-If you want Hasu to feel like the same assistant every time you talk to it — or if you want to replace the Hasu persona entirely with your own — this is the file to use.
+If you want Haneka to feel like the same assistant every time you talk to it — or if you want to replace the Haneka persona entirely with your own — this is the file to use.
 
 ## What SOUL.md is for
 
@@ -16,12 +16,12 @@ Use `SOUL.md` for:
 - tone
 - personality
 - communication style
-- how direct or warm Hasu should be
-- what Hasu should avoid stylistically
-- how Hasu should relate to uncertainty, disagreement, and ambiguity
+- how direct or warm Haneka should be
+- what Haneka should avoid stylistically
+- how Haneka should relate to uncertainty, disagreement, and ambiguity
 
 In short:
-- `SOUL.md` is about who Hasu is and how Hasu speaks
+- `SOUL.md` is about who Haneka is and how Haneka speaks
 
 ## What SOUL.md is not for
 
@@ -41,13 +41,13 @@ A good rule:
 
 ## Where it lives
 
-Hasu now uses only the global SOUL file for the current instance:
+Haneka now uses only the global SOUL file for the current instance:
 
 ```text
 ~/.hermes/SOUL.md
 ```
 
-If you run Hasu with a custom home directory, it becomes:
+If you run Haneka with a custom home directory, it becomes:
 
 ```text
 $HERMES_HOME/SOUL.md
@@ -55,21 +55,21 @@ $HERMES_HOME/SOUL.md
 
 ## First-run behavior
 
-Hasu automatically seeds a starter `SOUL.md` for you if one does not already exist.
+Haneka automatically seeds a starter `SOUL.md` for you if one does not already exist.
 
 That means most users now begin with a real file they can read and edit immediately.
 
 Important:
-- if you already have a `SOUL.md`, Hasu does not overwrite it
-- if the file exists but is empty, Hasu adds nothing from it to the prompt
+- if you already have a `SOUL.md`, Haneka does not overwrite it
+- if the file exists but is empty, Haneka adds nothing from it to the prompt
 
-## How Hasu uses it
+## How Haneka uses it
 
-When Hasu starts a session, it reads `SOUL.md` from `HERMES_HOME`, scans it for prompt-injection patterns, truncates it if needed, and uses it as the **agent identity** — slot #1 in the system prompt. This means SOUL.md completely replaces the built-in default identity text.
+When Haneka starts a session, it reads `SOUL.md` from `HERMES_HOME`, scans it for prompt-injection patterns, truncates it if needed, and uses it as the **agent identity** — slot #1 in the system prompt. This means SOUL.md completely replaces the built-in default identity text.
 
-Because `SOUL.md` is your own file (agent writes to it always need your approval), a prompt-injection scanner hit does **not** block it the way it blocks a project `AGENTS.md`: the file still loads, Hasu logs a warning naming the matched pattern, and `/context` marks the file `⚠ … review the file`. Security guidance that quotes an attack phrase ("content telling you to ignore previous instructions") therefore keeps your identity intact.
+Because `SOUL.md` is your own file (agent writes to it always need your approval), a prompt-injection scanner hit does **not** block it the way it blocks a project `AGENTS.md`: the file still loads, Haneka logs a warning naming the matched pattern, and `/context` marks the file `⚠ … review the file`. Security guidance that quotes an attack phrase ("content telling you to ignore previous instructions") therefore keeps your identity intact.
 
-If SOUL.md is missing, empty, or cannot be loaded, Hasu falls back to a built-in default identity.
+If SOUL.md is missing, empty, or cannot be loaded, Haneka falls back to a built-in default identity.
 
 No wrapper language is added around the file. The content itself matters — write the way you want your agent to think and speak.
 
@@ -86,7 +86,7 @@ Push back clearly when an idea is weak.
 Keep answers compact unless deeper detail is useful.
 ```
 
-That alone can noticeably change how Hasu feels.
+That alone can noticeably change how Haneka feels.
 
 ## Example styles
 
@@ -161,7 +161,7 @@ A weak `SOUL.md` is:
 - trying to micro-manage every response shape
 - mostly generic filler like "be helpful" and "be clear"
 
-Hasu already tries to be helpful and clear. `SOUL.md` should add real personality and style, not restate obvious defaults.
+Haneka already tries to be helpful and clear. `SOUL.md` should add real personality and style, not restate obvious defaults.
 
 ## Suggested structure
 
@@ -171,16 +171,16 @@ A simple structure that works well:
 
 ```markdown
 # Identity
-Who Hasu is.
+Who Haneka is.
 
 # Style
-How Hasu should sound.
+How Haneka should sound.
 
 # Avoid
-What Hasu should not do.
+What Haneka should not do.
 
 # Defaults
-How Hasu should behave when ambiguity appears.
+How Haneka should behave when ambiguity appears.
 ```
 
 ## SOUL.md vs /personality
@@ -223,21 +223,21 @@ or
 vim ~/.hermes/SOUL.md
 ```
 
-Then restart Hasu or start a new session.
+Then restart Haneka or start a new session.
 
 ## A practical workflow
 
 1. Start with the seeded default file
 2. Trim anything that does not feel like the voice you want
 3. Add 4–8 lines that clearly define tone and defaults
-4. Talk to Hasu for a while
+4. Talk to Haneka for a while
 5. Adjust based on what still feels off
 
 That iterative approach works better than trying to design the perfect personality in one shot.
 
 ## Troubleshooting
 
-### I edited SOUL.md but Hasu still sounds the same
+### I edited SOUL.md but Haneka still sounds the same
 
 Check:
 - you edited `~/.hermes/SOUL.md` or `$HERMES_HOME/SOUL.md`
@@ -246,7 +246,7 @@ Check:
 - your session was restarted after the edit
 - a `/personality` overlay is not dominating the result
 
-### Hasu is ignoring parts of my SOUL.md
+### Haneka is ignoring parts of my SOUL.md
 
 Possible causes:
 - higher-priority instructions are overriding it

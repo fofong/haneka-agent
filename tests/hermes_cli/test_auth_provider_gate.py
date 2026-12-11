@@ -54,7 +54,7 @@ def test_ambient_pool_source_does_not_count_as_explicit(tmp_path, monkeypatch):
 
 def test_vertex_adc_counts_as_explicit_when_config_present(tmp_path, monkeypatch):
     """A keyless Vertex provider is explicitly configured when the user pointed
-    Hasu at it (VERTEX_PROJECT_ID / vertex.project_id / VERTEX_CREDENTIALS_PATH),
+    Haneka at it (VERTEX_PROJECT_ID / vertex.project_id / VERTEX_CREDENTIALS_PATH),
     even when it is NOT the current provider — otherwise it silently vanishes
     from explicit-only pickers (desktop chat model menu) unless already selected."""
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes"))
@@ -308,7 +308,7 @@ def test_bedrock_access_key_without_secret_is_not_explicit(tmp_path, monkeypatch
 
 def test_bedrock_ambient_aws_profile_is_not_explicit(tmp_path, monkeypatch, _clean_aws_env):
     """AWS_PROFILE is ambient machine state (SSO / shared credentials file),
-    not an explicit Hasu provider choice — same principle as gh_cli-seeded
+    not an explicit Haneka provider choice — same principle as gh_cli-seeded
     Copilot pool entries (#56974)."""
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes"))
     (tmp_path / "hermes").mkdir(parents=True, exist_ok=True)

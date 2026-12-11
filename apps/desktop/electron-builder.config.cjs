@@ -52,46 +52,38 @@ function mustStoreMsix(value) {
 // The out-of-store MSIX publisher (ATS cert subject) — single source, shared
 // with the .appinstaller generator so the manifest and the App Installer can
 // never drift (see scripts/msix-shared.mjs).
-const { OUT_OF_STORE_PUBLISHER, channelBuildRequest, stageChannelManifest } = require('../../scripts/msix-shared.mjs')
+const {
+  OUT_OF_STORE_PUBLISHER,
+  channelBuildRequest,
+  sideloadAutoUpdateFeed,
+  stageChannelManifest
+} = require('../../scripts/msix-shared.mjs')
 const { macIconResource } = require('./scripts/mac-icon.cjs')
 const channelRequest = channelBuildRequest()
 
 /** @typedef {import("app-builder-lib").Configuration} Configuration */
 
+const [owner, repo] = (process.env.GITHUB_REPOSITORY || 'NousResearch/hermes-agent').split('/')
+if (!owner || !repo) {
+  throw new Error(`invalid GITHUB_REPOSITORY ${process.env.GITHUB_REPOSITORY}`)
+}
 const electronVersion = require('./package.json').devDependencies.electron
 if (!/^\d+\.\d+\.\d+$/.test(electronVersion)) {
   throw new Error(`invalid electron version ${electronVersion} in package.json`)
 }
 
-const macFeed = channelRequest ? null : feedContract.darwinFeed(channel === 'canary' || channel === 'light-canary' ? 'canary' : 'stable', light)
+const feedChannel = channel === 'canary' || channel === 'light-canary' ? 'canary' : 'stable'
+const macFeed = channelRequest ? null : feedContract.darwinFeed(feedChannel, light)
 const publicUrl = feedContract.feedBaseUrl(process.env.CLOUDFLARE_R2_PUBLIC_URL)
-
-// The electron-updater feed. hasu releases publish ONLY to our own feed
-// (CLOUDFLARE_R2_PUBLIC_URL — the R2 public bucket / custom domain): the feed
-// yml, blockmaps and installers all live in the same flat R2 bucket, and
-// electron-updater resolves the yml's relative artifact paths against it.
-// The former github-provider fallback hardcoded the upstream
-// NousResearch/hermes-agent repo, so a hasu variant built without the R2 vars
-// would have shipped its releases into the upstream repository. That fallback
-// is gone: a channel build without R2 configuration fails the build here
-// instead of publishing somewhere else. The store build has no feed at all
-// (the Store owns its distribution and updates).
-function resolvePublish() {
-  if (channelRequest || !channel) {
-    return null
-  }
-  // Re-read the env at call time (not the require-time capture): tests that
-  // spread this config set the placeholder after module import, and a real
-  // build always has it set before electron-builder touches `publish`.
-  const url = feedContract.feedBaseUrl(process.env.CLOUDFLARE_R2_PUBLIC_URL) || publicUrl
-  if (!url) {
-    throw new Error(
-      'CLOUDFLARE_R2_PUBLIC_URL is required for a hasu release build: hasu must publish to its own feed. ' +
-      'The removed github-provider fallback pointed at the upstream repo and must not be restored.'
-    )
-  }
-  return [{ provider: 'generic', url, channel }]
-}
+const linuxFeed = channelRequest || light ? null : feedContract.linuxFeed(feedChannel, 'x64')
+const autoUpdateFeed = sideloadAutoUpdateFeed({
+  tag: process.env.HERMES_PAYLOAD_TAG,
+  store,
+  light,
+  channelRequest,
+  publicUrl,
+  variant: process.env.HERMES_DESKTOP_VARIANT || ''
+})
 
 /** @satisfies {Configuration} */
 module.exports = {
@@ -110,13 +102,20 @@ module.exports = {
   // the release pipeline can keep the two apart.
   artifactName: `${store ? 'Store-' : ''}${artifactNamePascal}-\${version}-\${os}-\${arch}.\${ext}`,
   icon: 'assets/icon',
-  // The electron-updater feed — see resolvePublish() above: hasu releases
-  // publish only to the hasu R2 feed. Resolved lazily so importing this config
-  // for tests/typecheck never throws; a real build that reads publish without
-  // R2 configuration fails the build here.
-  get publish() {
-    return resolvePublish()
-  },
+  // The electron-updater feed. CI builds set CLOUDFLARE_R2_PUBLIC_URL (the R2
+  // public bucket / custom domain) and publish there — the feed yml, blockmaps
+  // and installers all live in the same flat R2 bucket, and electron-updater
+  // resolves the yml's relative artifact paths against it. Builds without the
+  // var (local, or a fork without the R2 vars) keep the github provider, which
+  // is exactly today's behavior. The store build has no feed at all (the Store
+  // owns its distribution and updates).
+  publish: channelRequest ? null : !channel
+    ? null
+    : [
+        publicUrl
+          ? { provider: 'generic', url: publicUrl, channel }
+          : { provider: 'github', owner, repo, channel }
+      ],
   extraMetadata: {
     name: appNamePascal,
     // Electron bootstrap reads package.productName before main.ts. Keep the
@@ -140,7 +139,10 @@ module.exports = {
   // rewritten file (#105629). afterPack keeps the signing/payload work.
   afterExtract: 'scripts/after-extract.mjs',
   afterPack: 'scripts/after-pack.mjs',
-  ...(process.platform === 'darwin' ? { afterSign: 'scripts/notarize.mjs' } : {}),
+  // dmg-builder's dmg.sign omits --timestamp and pre-dates stapling; artifactBuildCompleted signs, notarizes, staples, and refreshes blockmap/feed bytes before artifactCreated fires.
+  ...(process.platform === 'darwin'
+    ? { afterSign: 'scripts/notarize.mjs', artifactBuildCompleted: 'scripts/notarize-dmg.mjs' }
+    : {}),
   extraResources: [
     { from: '../../LICENSE', to: 'LICENSE' },
     { from: '../../NOTICE', to: 'NOTICE' },
@@ -263,7 +265,10 @@ module.exports = {
     // The updaters' relaunch waiter is PowerShell run outside the package. The
     // sealed payload's snapshot omits scripts/, so it ships as a resource
     // (RELAUNCH_WAITER_SCRIPT in electron/updater/relaunch-waiter.ts).
-    extraResources: [{ from: 'scripts/update-relaunch-waiter.ps1', to: 'update-relaunch-waiter.ps1' }],
+    extraResources: [
+      { from: 'scripts/update-relaunch-waiter.ps1', to: 'update-relaunch-waiter.ps1' },
+      ...(autoUpdateFeed ? [{ from: 'build/Update.appinstaller', to: 'Update.appinstaller' }] : [])
+    ],
     ...windowsSigning()
   },
   msix: {
@@ -296,7 +301,7 @@ module.exports = {
     customManifestPath: store ? 'build/store-msix-manifest.xml'
       : releaseBuild || channelRequest || appNamePascal !== artifactNamePascal
         ? 'build/msix-manifest.xml' : 'assets/msix-manifest.xml',
-    // Hermes state is deliberately shared with unpackaged CLI/gateway
+    // Haneka Agent state is deliberately shared with unpackaged CLI/gateway
     // processes. Pair the manifest's disabled virtualization properties with
     // the restricted capability that permits unvirtualized AppData/HKCU writes.
     capabilities: ['unvirtualizedResources'],
@@ -308,7 +313,20 @@ module.exports = {
     synopsis: light
       ? 'Remote-only desktop client for Haneka Agent.'
       : 'Native desktop shell for Haneka Agent.',
-    target: ['AppImage']
+    target: ['AppImage'],
+    // The packaged AppImage updater reads the app-update.yml generated from this.
+    // Cloudflare R2 rejects multipart Range requests with HTTP 400, which otherwise
+    // forces electron-updater to fall back from ~10–25 MiB deltas to full 1.8+ GiB downloads.
+    publish: publicUrl && channel && linuxFeed
+      ? [
+          {
+            provider: 'generic',
+            url: `${publicUrl}/${linuxFeed.directory}/`,
+            channel: linuxFeed.channel,
+            useMultipleRangeRequest: false
+          }
+        ]
+      : null
   }
 }
 

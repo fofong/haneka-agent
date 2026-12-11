@@ -1,4 +1,4 @@
-"""Read-only approval inbox for the desktop ops card (HASU B4 views / D3).
+"""Read-only approval inbox for the desktop ops card (HANEKA B4 views / D3).
 
 The kernel's approval queue is in-process state owned by :mod:`tools.approval`
 (``_gateway_queues``: session_key → pending ``_ApprovalEntry`` list). The web

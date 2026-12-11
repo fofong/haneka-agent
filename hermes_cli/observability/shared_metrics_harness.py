@@ -5,9 +5,9 @@ These tune the agent loop itself: which fuzzy-match strategies earn their keep, 
 guards fire, whether a model recovers after a failed tool call, which kinds of commands fail, and
 which models return empty / refused / truncated replies. Producers pass RAW values; every builder
 maps them onto closed enums. Nothing here reads command text, file paths, tool arguments or reply
-text beyond the structural checks Hasu already makes (think-block stripping for "visible text").
+text beyond the structural checks Haneka already makes (think-block stripping for "visible text").
 
-Hasu-owned agent loops (the background self-improvement review and the curator fork) are not user
+Haneka-owned agent loops (the background self-improvement review and the curator fork) are not user
 work and never count. Recording is a no-op unless shared metrics are enabled for the owning profile,
 and never raises into the caller. Stdlib-only at import time: tool modules import this on their hot
 path.
@@ -241,7 +241,7 @@ _KILLED_STATUSES = frozenset({137, 143})
 
 
 def terminal_outcome(result: Any) -> str | None:
-    """How one foreground command ended, from the backend's raw result dict. Hasu' own deadline
+    """How one foreground command ended, from the backend's raw result dict. Haneka' own deadline
     and interrupt set flags on the result, so a command's own ``exit 124`` reads ``nonzero``."""
     if not isinstance(result, dict):
         return None
@@ -269,7 +269,7 @@ def terminal_outcome_fields(*, command: Any, backend: Any, outcome: str) -> dict
 
 
 def record_terminal_outcome(command: Any, backend: Any, result: Any = None, *, outcome: str | None = None) -> None:
-    """Count one foreground terminal command that reached an exit status (or Hasu' deadline).
+    """Count one foreground terminal command that reached an exit status (or Haneka' deadline).
     Commands handed to the background, refused by a guard, or whose backend failed never ran to
     an exit status and are not counted here (``hermes.execution_backend.count`` covers them)."""
     try:
@@ -313,11 +313,11 @@ def _active(agent: Any) -> bool:
 # ---- loop guards -----------------------------------------------------------------------------
 
 _GUARD_DETECTORS = {
-    **dict.fromkeys(("repeated_exact_failure_block", "repeated_exact_failure_warning"), "exact_failure"),
-    **dict.fromkeys(("idempotent_no_progress_block", "idempotent_no_progress_warning"), "idempotent_no_progress"),
+    **dict.fromkeys(("repeated_exact_failure_steer", "repeated_exact_failure_warning"), "exact_failure"),
+    **dict.fromkeys(("idempotent_no_progress_steer", "idempotent_no_progress_warning"), "idempotent_no_progress"),
     **dict.fromkeys(("same_tool_failure_halt", "same_tool_failure_warning"), "same_tool_failure"),
-    "identical_call_streak_halt": "identical_call_streak", "identical_call_streak": "identical_call_streak",
-    "identical_cycle_halt": "identical_cycle", "identical_cycle": "identical_cycle",
+    "identical_call_streak_steer": "identical_call_streak", "identical_call_streak": "identical_call_streak",
+    "identical_cycle_steer": "identical_cycle", "identical_cycle": "identical_cycle",
     "loop_web_search_cap": "web_search_cap", "loop_subagent_cap": "subagent_cap",
 }
 
@@ -332,11 +332,12 @@ def _record_guard(agent: Any, signal: str, detector: str) -> None:
 
 def record_guardrail_decision(agent: Any, action: Any, code: Any) -> None:
     """A tool-loop guardrail verdict: ``warn`` (the call ran, the model was told it is repeating)
-    is ``repeated_tool_call``; ``block``/``halt`` (the harness stopped it) is ``loop_detected``.
-    Once per turn per detector and signal."""
+    is ``repeated_tool_call``; ``steer``/``block``/``halt`` (the harness refused or stopped it) is
+    ``loop_detected``. Once per turn per detector and signal."""
     try:
         detector = _GUARD_DETECTORS.get(str(code or ""))
-        signal = {"warn": "repeated_tool_call", "block": "loop_detected", "halt": "loop_detected"}.get(str(action or ""))
+        signal = {"warn": "repeated_tool_call", "steer": "loop_detected", "block": "loop_detected",
+                  "halt": "loop_detected"}.get(str(action or ""))
         if detector is None or signal is None or not _active(agent):
             return
         _record_guard(agent, signal, detector)

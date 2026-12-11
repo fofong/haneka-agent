@@ -13,6 +13,14 @@ export const jaBoot = {
       startingDesktopConnection: 'デスクトップ接続を開始中',
       startingHermesDesktop: 'Haneka Agent Desktop を起動中…'
     },
+    // Webapp の起動時テキスト：ブラウザータブはデスクトップアプリを名乗らない（lib/boot-copy）。
+    webapp: {
+      ready: 'Haneka Agent の準備ができました',
+      steps: {
+        startingConnection: '接続を開始中',
+        startingHermes: 'Haneka Agent を起動中…'
+      }
+    },
     errors: {
       backgroundExited: 'Haneka Agent バックグラウンドプロセスが終了しました。',
       backgroundExitedDuringStartup: '起動中に Haneka Agent バックグラウンドプロセスが終了しました。',

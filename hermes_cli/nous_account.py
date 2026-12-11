@@ -12,6 +12,8 @@ from dataclasses import dataclass, field, fields
 from datetime import datetime, timezone, UTC
 from typing import Any, Literal, Optional
 
+from hermes_cli.nous_billing import BillingLookupFailure, classify_billing_lookup_failure
+
 
 NousAccountInfoSource = Literal["jwt", "account_api", "inference_key", "none", "error"]
 
@@ -134,6 +136,8 @@ class NousPortalAccountInfo:
     raw_claims: Optional[dict[str, Any]] = None
     raw_account: Optional[dict[str, Any]] = None
     error: Optional[str] = None
+    # Set with ``source="error"``: whether the failed lookup was a refused credential or an outage.
+    failure: Optional[BillingLookupFailure] = None
     # NAS account tier claim; ``"anonymous"`` is the free tier (no Nous account behind it).
     account_tier: Optional[str] = None
     # Portal ``managed_tools`` (JWT claim and account API): the portal has enabled connectors for
@@ -219,10 +223,10 @@ def format_usage_window_block_guidance(account_info: Optional[NousPortalAccountI
     action = credits_action(getattr(window, "keep_going_on_credits", None),
                             int(purchased * 1_000_000) if isinstance(purchased, (int, float)) else None)
     if action == USE_CREDITS:
-        return f"Turn on Keep going in /topup to use your credits now: {nous_portal_billing_url(account_info)}"
+        return f"Turn on Keep going in /billing topup to use your credits now: {nous_portal_billing_url(account_info)}"
     if action == ADD_CREDITS_AND_KEEP_GOING:
         # With the setting off the gateway refuses whatever the balance, so a top-up alone won't do.
-        return f"Add credits and turn on Keep going in /topup to keep going now: {nous_portal_billing_url(account_info)}"
+        return f"Add credits and turn on Keep going in /billing topup to keep going now: {nous_portal_billing_url(account_info)}"
     lines = [f"Add credits to keep going now: {nous_portal_topup_url(account_info)}"]
     if getattr(window, "auto_top_up_enabled", None) is False:
         lines.append("Turn on auto top-up in the same place so this doesn't stop you next time.")
@@ -259,13 +263,13 @@ def format_nous_portal_entitlement_message(
             return None
     if account_info is None:
         return (
-            f"Hasu could not verify your Nous Portal entitlement, so {capability} is unavailable. "
+            f"Haneka could not verify your Nous Portal entitlement, so {capability} is unavailable. "
             f"Run `hermes model` to refresh your login, or check billing at {billing_url}."
         )
     if not account_info.logged_in:
         if account_info.inference_credential_present:
             return (
-                f"Nous inference credentials are configured, but Hasu cannot verify your Nous Portal "
+                f"Nous inference credentials are configured, but Haneka cannot verify your Nous Portal "
                 f"paid access for {capability}. Log in with `hermes model` to enable Portal-managed "
                 f"features. Billing and credits are managed at {billing_url}."
             )
@@ -274,7 +278,7 @@ def format_nous_portal_entitlement_message(
             f"Billing and credits are managed at {billing_url}."
         )
     if account_info.paid_service_access is None:
-        detail = f"Hasu could not verify your Nous Portal paid access, so {capability} is unavailable."
+        detail = f"Haneka could not verify your Nous Portal paid access, so {capability} is unavailable."
         if account_info.error:
             detail += f" Account lookup failed: {account_info.error}."
         if include_refresh_hint:
@@ -284,13 +288,13 @@ def format_nous_portal_entitlement_message(
     reason = access.reason if access else None
     if reason == "account_missing":
         return (
-            f"Hasu could not find a Nous Portal account or organisation for this login, so {capability} "
+            f"Haneka could not find a Nous Portal account or organisation for this login, so {capability} "
             f"is unavailable. Run `hermes model` to authenticate again; if the problem persists, contact Nous support."
         )
     if reason == "no_usable_credits" or account_info.paid_service_access is False:
         message = _no_paid_access_message(account_info, capability, billing_url, in_chat=in_chat)
         if include_refresh_hint and not account_info.fresh:
-            message += " If you recently bought credits, run `hermes model` to refresh Hermes."
+            message += " If you recently bought credits, run `hermes model` to refresh Haneka Agent."
         return message
     return (
         f"Your Nous Portal account does not currently have paid service access, "
@@ -363,7 +367,7 @@ def get_nous_portal_account_info(*, force_fresh: bool = False, min_jwt_ttl_secon
 
         state = get_provider_auth_state("nous") or {}
     except Exception as exc:
-        return _error_info(error=exc, logged_in=False)
+        return _error_info(error=exc, logged_in=False, failure=classify_billing_lookup_failure(exc))
 
     # A guest that has only used connectors holds just a connectors-only token (same claims). With
     # the free tier off a guest is not an account login: the pool and logged-out answers apply.
@@ -490,7 +494,7 @@ def _fresh_account_info(state: dict[str, Any], force_fresh: bool, portal_base_ur
                 _account_info_identity = identity
         return info
     except Exception as exc:
-        return _error_info(error=exc, logged_in=bool(state.get("access_token")),
+        return _error_info(error=exc, logged_in=bool(state.get("access_token")), failure=classify_billing_lookup_failure(exc),
                            portal_base_url=portal_base_url, account_tier=_coerce_str(state.get("account_tier")))
 
 
@@ -550,7 +554,8 @@ def _info_from_oauth_pool(
     try:
         return _info_from_fetched_account(access_token, state, entry_portal_url)
     except Exception as exc:
-        return _error_info(error=exc, logged_in=True, portal_base_url=entry_portal_url,
+        return _error_info(error=exc, logged_in=True, failure=classify_billing_lookup_failure(exc),
+                           portal_base_url=entry_portal_url,
                            account_tier=_coerce_str(state.get("account_tier")))
 
 
@@ -561,11 +566,11 @@ def _info_from_fetched_account(
     payload = _fetch_nous_account_info(access_token, portal_base_url)
     tier = _coerce_str(state.get("account_tier"))
     if not payload:
-        return _error_info(error="empty_account_response", logged_in=True,
+        return _error_info(error="empty_account_response", logged_in=True, failure=BillingLookupFailure.RETRYABLE,
                            portal_base_url=portal_base_url, account_tier=tier)
     if isinstance(payload.get("error"), str):
         return _error_info(
-            error=payload["error"] or "account_response_error", logged_in=True,
+            error=payload["error"] or "account_response_error", logged_in=True, failure=BillingLookupFailure.RETRYABLE,
             portal_base_url=portal_base_url, raw_account=payload, account_tier=tier,
         )
     return _info_from_account_payload(payload, state=state, portal_base_url=portal_base_url)
@@ -702,7 +707,7 @@ def _subscription_from_payload(value: Any) -> Optional[NousPortalSubscriptionInf
 
 
 def _error_info(
-    *, error: object, logged_in: bool, portal_base_url: Optional[str] = None,
+    *, error: object, logged_in: bool, failure: BillingLookupFailure, portal_base_url: Optional[str] = None,
     raw_account: Optional[dict[str, Any]] = None, account_tier: Optional[str] = None,
 ) -> NousPortalAccountInfo:
     """A failed-lookup snapshot. ``account_tier`` is carried through when the caller still holds the
@@ -710,7 +715,7 @@ def _error_info(
     than billing or re-login guidance."""
     return NousPortalAccountInfo(
         logged_in=logged_in, source="error", fresh=False, portal_base_url=portal_base_url,
-        raw_account=raw_account, error=str(error), account_tier=account_tier,
+        raw_account=raw_account, error=str(error), failure=failure, account_tier=account_tier,
     )
 
 

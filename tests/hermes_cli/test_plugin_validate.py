@@ -95,7 +95,7 @@ def test_config_schema_admits_every_type_the_loader_and_renderer_accept(tmp_path
     pass admission — the catalog validator rejecting a documented type blocks pins of plugins that
     declare a secret setting."""
     from hermes_cli.plugins_manifest import _CONFIG_SCHEMA_TYPES
-    from hermes_cli.plugins_settings import _FIELD_TYPES
+    from hermes_cli.plugins_settings.fields import _FIELD_TYPES
 
     assert set(_FIELD_TYPES) == set(_CONFIG_SCHEMA_TYPES)
     schema = {f"k_{t}": {"type": t} for t in _FIELD_TYPES}
@@ -193,6 +193,38 @@ class TestCapabilityProbe:
         assert "terminal" in joined
         assert "built-in" in joined
 
+    # Discord is a platform core bundles whose ``hermes-discord`` toolset carries its own extras.
+    _DISCORD_TOOLS = ["discord", "discord_admin"]
+
+    def test_platform_plugin_may_declare_its_bundled_platform_tools(self, tmp_path):
+        """A platform plugin taking over a platform core still bundles declares that platform's own
+        ``hermes-<platform>`` tools while it stands down on this core, so the same manifest serves the
+        core that drops the platform. Anything else it declares, or registers, still collides."""
+        manifest = dict(BASE_MANIFEST, name="discord", kind="platform", provides_tools=self._DISCORD_TOOLS)
+        report = validate_plugin_dir(_make_plugin(tmp_path / "ok", manifest=manifest))
+        assert report.ok, report.failures
+
+        foreign = dict(manifest, provides_tools=[*self._DISCORD_TOOLS, "terminal"])
+        report = validate_plugin_dir(_make_plugin(tmp_path / "foreign", manifest=foreign))
+        assert not report.ok
+        assert "terminal" in " ".join(report.failures)
+        assert "discord_admin" not in " ".join(report.failures)
+
+        registers = "def register(ctx):\n    ctx.register_tool('discord_admin', 'x', {}, lambda a: '')\n"
+        report = validate_plugin_dir(_make_plugin(tmp_path / "shadows", manifest=manifest, init_py=registers))
+        assert not report.ok
+        assert "discord_admin" in " ".join(report.failures)
+
+    @pytest.mark.parametrize("manifest", [
+        dict(BASE_MANIFEST, name="discord", provides_tools=["discord_admin"]),  # not a platform plugin
+        dict(BASE_MANIFEST, name="fixture-chat", kind="platform", provides_tools=["discord_admin"]),
+        dict(BASE_MANIFEST, name="telegram", kind="platform", provides_tools=["discord_admin"]),
+    ])
+    def test_other_plugins_declaring_platform_tools_still_collide(self, tmp_path, manifest):
+        report = validate_plugin_dir(_make_plugin(tmp_path, manifest=manifest))
+        assert not report.ok
+        assert "discord_admin" in " ".join(report.failures)
+
     def test_probe_context_returns_get_config_defaults(self, tmp_path):
         """Real PluginContext.get_config yields the default when nothing is configured; the probe must
         too, or every plugin doing ``int(ctx.get_config("timeout", 180))`` fails admission."""
@@ -258,6 +290,39 @@ class TestCapabilityProbe:
         )
         report = validate_plugin_dir(d)
         assert report.ok, report.failures
+
+
+class TestExclusiveProviderProbe:
+    """Computer-use and cron-scheduler plugins register through their family's collector, not
+    PluginContext; the probe must accept that registrar and still refuse a misspelt one."""
+
+    @pytest.mark.parametrize("base,registrar", [
+        ("from tools.computer_use.backend import ComputerUseProvider as Base\n"
+         "class Provider(Base):\n"
+         "    name = 'fixture'\n"
+         "    def create_backend(self, *, permission_mode):\n"
+         "        raise NotImplementedError\n", "register_computer_use_provider"),
+        ("class Provider:\n    name = 'fixture'\n", "register_cron_scheduler"),
+    ])
+    def test_family_registrar_passes(self, tmp_path, base, registrar):
+        d = _make_plugin(
+            tmp_path,
+            manifest={**BASE_MANIFEST, "kind": "exclusive"},
+            init_py=base + f"def register(ctx):\n    ctx.{registrar}(Provider())\n",
+        )
+        report = validate_plugin_dir(d)
+        assert report.ok, report.failures
+        assert ("capability probe", True, "register() ran in isolation") in report.checks
+
+    def test_unknown_context_method_still_fails(self, tmp_path):
+        d = _make_plugin(
+            tmp_path,
+            manifest={**BASE_MANIFEST, "kind": "exclusive"},
+            init_py="def register(ctx):\n    ctx.register_computer_use_providre(object())\n",
+        )
+        report = validate_plugin_dir(d)
+        assert not report.ok
+        assert any("register() raised:" in f and "register_computer_use_providre" in f for f in report.failures)
 
 
 class TestModelProviderKind:
@@ -488,7 +553,7 @@ class TestDesktopSurface:
 
 
 def test_runtime_rebind_of_hermes_core_fails_admission(tmp_path):
-    """A plugin that replaces Hasu core in place fails ``no core override``: through a module
+    """A plugin that replaces Haneka core in place fails ``no core override``: through a module
     import, a helper that ``setattr``s its parameter, a local helper returning
     ``import_module(...)`` under an alias, and a write into a core module's dict. Ordinary use of
     core (calling it, mutating its return values, its own ``tools`` package, tests) passes."""
@@ -615,9 +680,9 @@ def test_oauth_block_passes_and_a_token_url_in_code_is_only_a_warning(tmp_path):
     ({"authorize_url": "http://accounts.example.com/o/oauth2/auth"}, "authorize_url"),
     ({"authorize_url": "http://127.0.0.1:8080/auth"}, "must use https"),  # no loopback exception
     ({"token_url": "http://[::1]:8080/token"}, "must use https"),
-    ({"client_secret_env": "OPENROUTER_API_KEY"}, "Hasu uses itself"),  # would be POSTed to token_url
-    ({"client_id_env": "TELEGRAM_BOT_TOKEN"}, "Hasu uses itself"),
-    ({"client_secret_env": "MATRIX_PASSWORD"}, "Hasu uses itself"),  # platform secrets too
+    ({"client_secret_env": "OPENROUTER_API_KEY"}, "Haneka uses itself"),  # would be POSTed to token_url
+    ({"client_id_env": "TELEGRAM_BOT_TOKEN"}, "Haneka uses itself"),
+    ({"client_secret_env": "MATRIX_PASSWORD"}, "Haneka uses itself"),  # platform secrets too
     ({"id": 123}, "id"),
     ({"authorize_url": "https://accounts.example.com/o/oauth2/auth#consent"}, "authorize_url"),
     ({"token_url": "https://[oauth2.example.com/token"}, "token_url"),

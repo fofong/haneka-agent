@@ -20,8 +20,8 @@ from hermes_constants import PARTIAL_STREAM_STUB_ID, FINISH_REASON_LENGTH
 def loop_agent():
     from run_agent import AIAgent
     with (
-        patch("model_tools.get_tool_definitions", return_value=[]),
-        patch("model_tools.check_toolset_requirements", return_value={}),
+        patch("tools.schemas.get_tool_definitions", return_value=[]),
+        patch("tools.schemas.check_toolset_requirements", return_value={}),
         patch("agent.process_bootstrap.OpenAI"),
     ):
         a = AIAgent(
@@ -128,7 +128,7 @@ class TestContinuationCeilingWedge:
 
 
     def test_continuation_requests_carry_no_marks(self, loop_agent):
-        """The scaffolding marks are Hasu bookkeeping. The centrally
+        """The scaffolding marks are Haneka bookkeeping. The centrally
         sanitized api_messages must never carry them — only the
         chat-completions transport strips underscore keys, so anthropic
         and bedrock requests would otherwise send them to the provider."""

@@ -19,12 +19,13 @@ import sys
 import pytest
 
 from tests.gateway.test_native_http_auth import daemon
+from tests.fixtures.child_env import hermes_child_env
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def _create(home: Path, user: Path, *argv, env=None):
-    base = {k: os.environ[k] for k in ("PATH", "LANG", "TZ") if k in os.environ}
+    base = hermes_child_env(("PATH", "LANG", "TZ"))
     base.update(HOME=str(user), USERPROFILE=str(user), HERMES_HOME=str(home), PYTHONPATH=str(ROOT),
                 PYTHONUNBUFFERED="1", **(env or {}))
     return subprocess.run([sys.executable, "-m", "hermes_cli.main", "profile", "create", *argv, "--no-alias"],
@@ -92,7 +93,7 @@ def test_cli_creates_through_a_live_gateway_local_and_by_url(tmp_path, monkeypat
 
         # Named, from this terminal's ``work``: this gateway doesn't serve a ``work``, so the request is
         # refused before any create, never run in the gateway's launch profile.
-        (terminal_home / "config.yaml").write_text("{}\n")  # a real Hasu root, so `-p work` resolves
+        (terminal_home / "config.yaml").write_text("{}\n")  # a real Haneka root, so `-p work` resolves
         (terminal_home / "profiles" / "work").mkdir(parents=True)
         (terminal_home / "profiles" / "work" / "config.yaml").write_text("{}\n")
         absent = _create_on_profile(terminal_home, user, "work", "nosuch", env={"HERMES_TUI_GATEWAY_URL": url})
@@ -119,7 +120,7 @@ def _create_on_profile(home: Path, user: Path, profile: str, *argv, env=None):
             "provision.provision_profile = local\n"
             "from hermes_cli.main import main\n"
             "main()\n")
-    base = {k: os.environ[k] for k in ("PATH", "LANG", "TZ") if k in os.environ}
+    base = hermes_child_env(("PATH", "LANG", "TZ"))
     base.update(HOME=str(user), USERPROFILE=str(user), HERMES_HOME=str(home), PYTHONPATH=str(ROOT),
                 PYTHONUNBUFFERED="1", **(env or {}))
     return subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=base, capture_output=True, text=True,
@@ -160,7 +161,7 @@ def test_a_url_terminal_on_work_clones_the_gateways_work_not_its_launch_profile(
         (home / "SOUL.md").write_text("the launch profile's soul\n")
         terminal_home = tmp_path / "terminal-home"
         (terminal_home / "profiles" / "work").mkdir(parents=True)
-        (terminal_home / "config.yaml").write_text("{}\n")  # a real Hasu root, so `-p work` resolves
+        (terminal_home / "config.yaml").write_text("{}\n")  # a real Haneka root, so `-p work` resolves
         (terminal_home / "profiles" / "work" / "config.yaml").write_text("{}\n")
         url = descriptor["api_origin"].replace("http:", "ws:") + "/api/ws?token=url-terminal-owner"
         clone = _create_on_profile(terminal_home, user, "work", "urlclone", "--clone",

@@ -66,7 +66,7 @@ def _payload(app_root: Path, *, resources_name: str = "resources") -> Path:
 def _linux_bundle(tmp_path: Path) -> Path:
     app = tmp_path / "linux-unpacked"
     repo = _payload(app)
-    _exe(app / "Hasu")
+    _exe(app / "Haneka")
     # The helpers a Linux Electron tree ships beside its launcher.
     _exe(app / "chrome-sandbox")
     _exe(app / "chrome_crashpad_handler")
@@ -76,17 +76,17 @@ def _linux_bundle(tmp_path: Path) -> Path:
 
 
 def _windows_bundle(tmp_path: Path) -> Path:
-    app = tmp_path / "Hasu"
+    app = tmp_path / "Haneka"
     repo = _payload(app)
-    _exe(app / "Hermes.exe")
-    _exe(app / "Uninstall Hermes.exe")
+    _exe(app / "Haneka Agent.exe")
+    _exe(app / "Uninstall Haneka Agent.exe")
     return repo
 
 
 def _macos_bundle(tmp_path: Path) -> Path:
-    app = tmp_path / "Hermes.app"
+    app = tmp_path / "Haneka Agent.app"
     repo = _payload(app / "Contents", resources_name="Resources")
-    _exe(app / "Contents" / "MacOS" / "Hasu")
+    _exe(app / "Contents" / "MacOS" / "Haneka")
     return repo
 
 
@@ -99,11 +99,11 @@ def _host_bundle(tmp_path: Path) -> tuple[Path, Path]:
     """
     if sys.platform == "win32":
         repo = _windows_bundle(tmp_path)
-        return repo, tmp_path / "Hasu" / "Hermes.exe"
+        return repo, tmp_path / "Haneka" / "Haneka Agent.exe"
     if sys.platform == "darwin":
-        return _macos_bundle(tmp_path), tmp_path / "Hermes.app/Contents/MacOS/Hasu"
+        return _macos_bundle(tmp_path), tmp_path / "Haneka Agent.app/Contents/MacOS/Haneka"
     repo = _linux_bundle(tmp_path)
-    return repo, tmp_path / "linux-unpacked" / "Hasu"
+    return repo, tmp_path / "linux-unpacked" / "Haneka"
 
 
 class TestResolveBundleLayout:
@@ -113,19 +113,19 @@ class TestResolveBundleLayout:
         layout = resolve_bundle_layout(repo, platform="linux")
         assert layout.app_root == tmp_path / "linux-unpacked"
         assert layout.payload.name == "agent-payload"
-        assert layout.launcher == tmp_path / "linux-unpacked" / "Hasu"
+        assert layout.launcher == tmp_path / "linux-unpacked" / "Haneka"
 
     def test_windows_launcher_is_never_the_uninstaller(self, tmp_path):
         repo = _windows_bundle(tmp_path)
         layout = resolve_bundle_layout(repo, platform="win32")
-        assert layout.launcher == tmp_path / "Hasu" / "Hermes.exe"
+        assert layout.launcher == tmp_path / "Haneka" / "Haneka Agent.exe"
 
     def test_macos_app_root_climbs_out_of_contents_resources(self, tmp_path):
         repo = _macos_bundle(tmp_path)
         layout = resolve_bundle_layout(repo, platform="darwin")
-        assert layout.app_root == tmp_path / "Hermes.app"
-        assert layout.resources == tmp_path / "Hermes.app" / "Contents" / "Resources"
-        assert layout.launcher == tmp_path / "Hermes.app" / "Contents" / "MacOS" / "Hasu"
+        assert layout.app_root == tmp_path / "Haneka Agent.app"
+        assert layout.resources == tmp_path / "Haneka Agent.app" / "Contents" / "Resources"
+        assert layout.launcher == tmp_path / "Haneka Agent.app" / "Contents" / "MacOS" / "Haneka"
 
     def test_ambiguous_launcher_reports_none_rather_than_guessing(self, tmp_path):
         repo = _windows_bundle(tmp_path)
@@ -184,10 +184,10 @@ class TestLaunchDetached:
             return SimpleNamespace(pid=1234)
 
         with patch("hermes_cli.bundled_app.subprocess.Popen", side_effect=fake_popen):
-            pid = launch_detached(["/app/Hasu", "--no-sandbox"], cwd="/app")
+            pid = launch_detached(["/app/Haneka", "--no-sandbox"], cwd="/app")
 
         assert pid == 1234
-        assert seen["argv"] == ["/app/Hasu", "--no-sandbox"]
+        assert seen["argv"] == ["/app/Haneka", "--no-sandbox"]
         assert seen["kwargs"]["cwd"] == "/app"
         assert seen["kwargs"]["stdout"] is subprocess.DEVNULL
         assert seen["kwargs"]["stderr"] is subprocess.DEVNULL
@@ -332,7 +332,7 @@ class TestCmdGuiOnABundle:
     def test_a_bundle_with_no_resolvable_launcher_reports_damage(self, tmp_path, monkeypatch):
         app = tmp_path / "linux-unpacked"
         repo = _payload(app)
-        _exe(app / "Hasu")
+        _exe(app / "Haneka")
         _exe(app / "Hermes-Other")
         code, builds, launches = self._run(monkeypatch, repo, self._args())
 

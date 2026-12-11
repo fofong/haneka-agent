@@ -6,13 +6,13 @@ description: "真实语言服务器（pyright、gopls、rust-analyzer 等）接�
 
 # 语言服务器协议（LSP）
 
-Hasu 以后台子进程方式运行完整的语言服务器——pyright、gopls、rust-analyzer、
+Haneka 以后台子进程方式运行完整的语言服务器——pyright、gopls、rust-analyzer、
 typescript-language-server、clangd 以及约 20 个其他服务器——并将其语义诊断结果
 接入 `write_file` 和 `patch` 所使用的写后 lint 检查。当 agent 编辑文件时，
 它能精确看到该次编辑引入的错误——不仅是语法错误，还包括语言服务器检测到的
 **类型错误、未定义名称、缺失导入以及全项目范围的语义问题**。
 
-这与顶级编码 agent 所采用的架构相同。Hasu 将其作为自包含组件提供：
+这与顶级编码 agent 所采用的架构相同。Haneka 将其作为自包含组件提供：
 无需编辑器宿主，无需安装插件，无需管理独立守护进程。
 
 ## LSP 的触发时机
@@ -27,7 +27,7 @@ LSP 以 **git 工作区检测**为前提条件。当 agent 的工作目录（或
 
 具体而言，每次成功执行 `write_file` 或 `patch` 时：
 
-1. Hasu 捕获该文件当前诊断的基线快照。
+1. Haneka 捕获该文件当前诊断的基线快照。
 2. 执行写入。
 3. 重新查询语言服务器，过滤掉基线中已存在的诊断，仅呈现新引入的诊断。
 
@@ -57,9 +57,9 @@ haskell-language-server 等服务器在启动时就会求值项目的构建文�
 `mix.exs`、`build.zig`、Cabal/Stack）。对你自己的项目这没有问题，但对 agent
 刚克隆下来的仓库则不应如此。
 
-因此，除以下情况外，Hasu 将所有工作区视为不受信任：
+因此，除以下情况外，Haneka 将所有工作区视为不受信任：
 
-- 你让 Hasu 指向的目录所在的 git 工作树：启动 Hasu 的目录（`cd my-app && hermes`）、
+- 你让 Haneka 指向的目录所在的 git 工作树：启动 Haneka 的目录（`cd my-app && hermes`）、
   `hermes -w` 创建的工作树、桌面端或 TUI 会话打开的项目，或网关的 `terminal.cwd`，或
 - `lsp.trusted_workspaces` 中列出的目录（及其下任意子目录）。
 
@@ -67,11 +67,11 @@ agent 在终端里执行 `cd` 不会改变会话的工作区。定时任务和 K
 信任，因为 agent 可以选择它们的工作目录或工作区；请在 `lsp.trusted_workspaces` 中列出
 它们应信任的目录。嵌套在受信任工作树内部的检出拥有自己的 `.git`，因此不受信任；位于
 主目录或其上级目录的 git 仓库也不受信任（否则主目录下的 dotfiles 仓库会让其下的所有目录
-都受信任）。信任覆盖你让 Hasu 指向的整个目录（包括之后克隆到其中的内容），并持续到
-Hasu 退出。
+都受信任）。信任覆盖你让 Haneka 指向的整个目录（包括之后克隆到其中的内容），并持续到
+Haneka 退出。
 
-在不受信任的工作区中，Hasu **默认拒绝**：只有下表中的服务器会启动，并且各自
-使用让它停留在 Hasu 一侧工具上的设置。其他所有服务器都会被跳过，包括
+在不受信任的工作区中，Haneka **默认拒绝**：只有下表中的服务器会启动，并且各自
+使用让它停留在 Haneka 一侧工具上的设置。其他所有服务器都会被跳过，包括
 rust-analyzer、gopls、jdtls、kotlin-language-server、elixir-ls、zls、
 clojure-lsp、haskell-language-server、lua-language-server、terraform-ls、
 prisma、astro、vue-language-server（它会加载项目 `tsconfig.json` 中
@@ -81,11 +81,11 @@ prisma、astro、vue-language-server（它会加载项目 `tsconfig.json` 中
 
 | 服务器 | 不受信任的工作区 |
 |---|---|
-| pyright | 使用 `VIRTUAL_ENV` 或 Hasu 管理的 Python，绝不使用项目的 `.venv`/`venv` |
+| pyright | 使用 `VIRTUAL_ENV` 或 Haneka 管理的 Python，绝不使用项目的 `.venv`/`venv` |
 | typescript-language-server | `tsserver.path` 固定为服务器旁边的 TypeScript；若没有则跳过 |
 | svelte-language-server | `isTrusted: false`（不加载 `svelte.config.js`，不加载项目的 `svelte`/`prettier`） |
 | bash-language-server、yaml-language-server、dockerfile-ls、intelephense | 不变：它们不运行项目代码（yaml-language-server 可能会下载文件指定的 JSON schema） |
-| clangd | 不变：Hasu 从不传入 `--query-driver`，因此不会运行项目的编译器 |
+| clangd | 不变：Haneka 从不传入 `--query-driver`，因此不会运行项目的编译器 |
 
 在本地后端上，当终端的当前目录不受信任时，会使用检出自带工具链的写入后 shell 检查器也会以同样方式跳过：
 `npx tsc`（它会运行仓库的 `node_modules/.bin/tsc`，或从仓库 `.npmrc` 指定的
@@ -132,12 +132,12 @@ lsp:
 | Java | `jdtls` | 手动 |
 
 对于"手动"条目，请通过该语言对应的工具链管理器安装服务器（rustup、ghcup、opam、brew 等）。
-Hasu 会自动检测 PATH 上或 `<HERMES_HOME>/lsp/bin/` 中的二进制文件。
+Haneka 会自动检测 PATH 上或 `<HERMES_HOME>/lsp/bin/` 中的二进制文件。
 
 部分服务器需要与 npm 不会自动拉取的对等依赖一同安装。当前的典型情况是
 `typescript-language-server`，它要求 `typescript` SDK 可从同一 `node_modules`
 目录树中导入——当你运行 `hermes lsp install typescript` 或首次使用时触发自动安装时，
-Hasu 会同时安装这两个包。
+Haneka 会同时安装这两个包。
 
 ## CLI
 
@@ -173,7 +173,7 @@ lsp:
   install_strategy: auto
 
   # 允许语言服务器加载项目自带代码的目录（见上文“工作区信任”）。
-  # 支持 ~ 展开，条目下的所有子目录均算在内。启动 Hasu 或打开会话时
+  # 支持 ~ 展开，条目下的所有子目录均算在内。启动 Haneka 或打开会话时
   # 所在目录的 git 工作树始终受信任。
   trusted_workspaces: []
   # trusted_workspaces: ["~/code/my-app"]
@@ -197,19 +197,19 @@ lsp:
 * `disabled: true` — 即使扩展名与文件匹配，也完全跳过该服务器。
 * `command: [bin, ...args]` — 指定自定义二进制路径，绕过自动安装。
 * `env: {KEY: value}` — 传递给启动进程的额外环境变量。
-  服务器以及 npm / `go install` 自动安装程序都从 Hasu 清理过的子进程环境启动
+  服务器以及 npm / `go install` 自动安装程序都从 Haneka 清理过的子进程环境启动
   （不含网关令牌或模型提供商 API 密钥），因此需要这类变量的服务器只能通过此键获得。
 * `initialization_options: {...}` — 合并到 LSP `initialize` 握手时发送的
   `initializationOptions` 载荷中。具体内容因服务器而异，请参阅对应语言服务器的文档。
 
 ## 安装位置
 
-当 `install_strategy: auto` 时，Hasu 将二进制文件安装到 `<HERMES_HOME>/lsp/bin/`。
+当 `install_strategy: auto` 时，Haneka 将二进制文件安装到 `<HERMES_HOME>/lsp/bin/`。
 NPM 包安装到 `<HERMES_HOME>/lsp/node_modules/`，bin 符号链接位于上一级目录。
 Go 二进制文件通过 `go install` 安装，`GOBIN` 指向暂存目录。
 
 任何内容都不会安装到 `/usr/local/`、`~/.local/` 或其他共享位置——暂存目录完全由
-Hasu 管理，重置 profile 时会被删除。
+Haneka 管理，重置 profile 时会被删除。
 
 ## 性能特性
 
@@ -221,7 +221,7 @@ LSP 服务器在**首次使用时懒启动**。在从未处理过 `.py` 文件�
 `wait_timeout` 秒——pyright/tsserver 通常在数十毫秒内响应，rust-analyzer 在索引
 过程中可能需要数秒。
 
-服务器在 Hasu 进程的整个生命周期内保持运行。没有空闲超时回收机制——每次写入都
+服务器在 Haneka 进程的整个生命周期内保持运行。没有空闲超时回收机制——每次写入都
 重启服务器索引的代价远高于保持守护进程运行。
 
 ## 禁用

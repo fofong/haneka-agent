@@ -67,6 +67,7 @@ def _make_adapter(bridge_script: str = "/tmp/test-bridge.js",
     adapter._bridge_process = None
     adapter._bridge_token = ""  # mirror __init__; connect() loads it
     adapter._reply_prefix = None
+    adapter._web_version_pin = None
     adapter._send_read_receipts = False
     adapter._dm_policy = adapter._group_policy = "pairing"
     adapter._allow_from = adapter._group_allow_from = set()
@@ -100,7 +101,7 @@ def _mock_health(json_data, raise_on=None, *, knows_token=True, reflects_bearer=
         if raise_on == "headers":
             raise TimeoutError
         if url.endswith("/auth-proof"):
-            challenge = headers.get("X-Hasu-Bridge-Challenge", "")
+            challenge = headers.get("X-Haneka-Bridge-Challenge", "")
             token = _TEST_TOKEN if knows_token else headers.get("Authorization", "").removeprefix("Bearer ")
             payload = {"authProof": _bridge_auth_proof(token, challenge)} if token else {}
         else:

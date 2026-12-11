@@ -1,7 +1,7 @@
 name: hermes-consult
 repo: https://github.com/dandacompany/hermes-consult
 sha: db65cc68770fc93b5229b723907ea60ef174ff1f
-description: "Website voice consultations with an embedded server and bilingual Desktop settings. Disclosure — starts a local Node consultation server on 127.0.0.1 that you publish through your own HTTPS reverse proxy, so website visitors can send questions that are answered by your active Hasu model (one tool-less ctx.llm call per question, using your provider credits); stores business data, inquiries and usage in <HERMES_HOME>/consult/; voice sends audio to OpenAI, and the optional subscription voice lane launches your installed Codex CLI (its own login) or the Hasu Live module from the same profile; optional Turnstile contacts Cloudflare."
+description: "Website voice consultations with an embedded server and bilingual Desktop settings. Disclosure — starts a local Node consultation server on 127.0.0.1 that you publish through your own HTTPS reverse proxy, so website visitors can send questions that are answered by your active Haneka model (one tool-less ctx.llm call per question, using your provider credits); stores business data, inquiries and usage in <HERMES_HOME>/consult/; voice sends audio to OpenAI, and the optional subscription voice lane launches your installed Codex CLI (its own login) or the Haneka Live module from the same profile; optional Turnstile contacts Cloudflare."
 maintainer: dandacompany
 tier: community
 category: voice
@@ -15,7 +15,7 @@ screenshots:
   - https://raw.githubusercontent.com/dandacompany/hermes-consult/db65cc68770fc93b5229b723907ea60ef174ff1f/assets/desktop-safety.png
 known_issues:
   - Requires Node.js 24 or later and a separately provisioned public HTTPS origin.
-  - Subscription voice requires Hasu Live 0.9.1+ (consultation API; the catalog currently lists 0.9.0) and the user's installed Codex CLI login.
+  - Subscription voice requires Haneka Live 0.9.1+ (consultation API; the catalog currently lists 0.9.0) and the user's installed Codex CLI login.
   - Funded OpenAI API voice E2E and production HTTPS/load verification remain outstanding.
 capabilities:
   provides_tools: []

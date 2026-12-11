@@ -2,7 +2,7 @@ name: hermes-session-signal
 repo: https://github.com/raitoxlol/hermes-session-signal
 sha: 838bb895798626a6f4368ba9635979047042f1c0
 title: Session Signal
-description: 'SDK-backed Working labels and titlebar navigation for visible Hasu Desktop sessions. Native row layout stays under Hasu control. Input/Done deferred pending SDK support. Desktop-only; no tools, hooks, middleware, direct network calls, or env vars.'
+description: 'SDK-backed Working labels and titlebar navigation for visible Haneka Desktop sessions. Native row layout stays under Haneka control. Input/Done deferred pending SDK support. Desktop-only; no tools, hooks, middleware, direct network calls, or env vars.'
 maintainer: raitoxlol
 tier: community
 category: desktop

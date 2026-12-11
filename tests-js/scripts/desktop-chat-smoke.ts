@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { MOCK_MODEL_ID, validateMockUrl } from './mock-provider-config.ts'
 import { MOCK_REPLY } from './mock-server.ts'
 
-export type ChatPhase = 'old' | 'new' | 'installed'
+export type ChatPhase = 'old' | 'new' | 'installed' | 'relaunch'
 
 export interface DesktopChatSmokeOptions {
   mockUrl: string
@@ -26,7 +26,7 @@ export interface ChatIdentity {
   commit: string | null
   hermesRoot: string
   platform: string
-  /** The resolved Hasu home (newer desktops report it; absent on older ones). */
+  /** The resolved Haneka home (newer desktops report it; absent on older ones). */
   hermesHome?: string
 }
 

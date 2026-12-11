@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Hasu Bot Desktop — one headless Xfce desktop per Hasu profile, served over RFB.
+# Haneka Agent Bot Desktop — one headless Xfce desktop per Haneka Agent profile, served over RFB.
 #
-# Spawned by tools/bot_desktop/runtime.py with HERMES_BD_* variables set. Runs TigerVNC's Xvnc
+# Spawned by bots/desktop/runtime.py with HERMES_BD_* variables set. Runs TigerVNC's Xvnc
 # (X server + RFB server in one process; damage-driven, resizable via SetDesktopSize) listening on a
 # 0600 Unix socket only, then a minimal Xfce started component-wise under a private dbus session.
 #
@@ -55,7 +55,7 @@ xauth -q -f "$XAUTHORITY" source - <<COOKIE
 add $DISPLAY MIT-MAGIC-COOKIE-1 $(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 COOKIE
 
-# ---- look: dark theme from whatever the host ships (first match wins), Hasu wallpaper ----
+# ---- look: dark theme from whatever the host ships (first match wins), Haneka Agent wallpaper ----
 pick_theme() { local d t; for t in "$@"; do for d in /usr/share/themes "$HOME/.themes"; do [[ -d "$d/$t" ]] && { echo "$t"; return; }; done; done; echo "$1"; }
 pick_icons() { local d t; for t in "$@"; do for d in /usr/share/icons "$HOME/.icons"; do [[ -d "$d/$t" ]] && { echo "$t"; return; }; done; done; echo "$1"; }
 GTK_THEME_NAME=$(pick_theme Adwaita-dark Breeze-Dark Greybird-dark Arc-Dark Adwaita)
@@ -256,7 +256,7 @@ fi
 # same-UID processes, the bot's own terminal tool included, are inside that boundary by design).
 # -SendCutText=0: watchers must never receive the holder's clipboard; -AcceptCutText stays on so
 # paste INTO the screen keeps working. -MaxCutText caps a client cut-text at 256 KiB — the same bound
-# the bridge enforces (tools/bot_desktop/rfb_filter.py _MAX_CUT_TEXT); keep the two in sync.
+# the bridge enforces (bots/desktop/rfb_filter.py _MAX_CUT_TEXT); keep the two in sync.
 Xvnc "$DISPLAY" -geometry "$GEOM" -depth "$DEPTH" -dpi 96 \
   -rfbport -1 -rfbunixpath "$HERMES_BD_SOCKET" -rfbunixmode 0600 \
   -SecurityTypes None -AlwaysShared -AcceptSetDesktopSize -FrameRate 30 -SendCutText=0 -MaxCutText 262144 \
@@ -276,7 +276,7 @@ xsetroot -display "$DISPLAY" -solid '#1c1f29' 2>/dev/null || true
 xset -display "$DISPLAY" s off -dpms s noblank 2>/dev/null || true
 
 # ---- idle self-stop: the screen outlives the gateway that started it (a restarted gateway re-attaches),
-# so it must also stop itself when no gateway ever comes back. tools/bot_desktop/idle_watch.py applies the
+# so it must also stop itself when no gateway ever comes back. bots/desktop/idle_watch.py applies the
 # gateway watcher's own rule (bot_desktop.idle_stop_minutes; never while a human is using the screen) once per
 # run and prints the seconds until the next check; nothing stays resident in between. runtime.py passes the
 # install's command for it, shell-quoted (the launcher's pid is appended); skipped when it passed none (the

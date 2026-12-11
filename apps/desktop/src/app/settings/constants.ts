@@ -37,11 +37,6 @@ interface ProviderPrefix {
   description?: string
   /** Optional canonical signup/console URL surfaced from the card header. */
   docsUrl?: string
-  /**
-   * Optional disclosed partner/affiliate signup URL rendered under the docs
-   * link with an explicit disclosure note (Haneka distribution asset).
-   */
-  affiliateUrl?: string
   /** Lower numbers float to the top of the providers list. */
   priority: number
 }
@@ -50,6 +45,13 @@ export const EMPTY_SELECT_VALUE = '__hermes_empty__'
 export const CONTROL_TEXT = 'text-xs'
 
 export const PROVIDER_GROUPS: ProviderPrefix[] = [
+  {
+    prefix: 'NOUS_',
+    name: 'Nous Portal',
+    description: 'Hosted Haneka Agent & Nous-trained models',
+    docsUrl: 'https://portal.nousresearch.com',
+    priority: 0
+  },
   {
     prefix: 'FIREWORKS_',
     name: 'Fireworks AI',
@@ -100,9 +102,6 @@ export const PROVIDER_GROUPS: ProviderPrefix[] = [
     name: 'DashScope (Qwen)',
     description: 'Alibaba Cloud DashScope — Qwen and multi-vendor models',
     docsUrl: 'https://modelstudio.console.alibabacloud.com/',
-    // Haneka distribution: disclosed Alibaba Cloud Cloud-Ambassador partner link
-    // (userCode identifies Haneka; user price is unaffected). See HASU.md.
-    affiliateUrl: 'https://www.aliyun.com/minisite/goods?userCode=ze7afgqu',
     priority: 6
   },
   { prefix: 'HERMES_QWEN_', name: 'DashScope (Qwen)', priority: 6 },
@@ -251,9 +250,9 @@ export const ENUM_OPTIONS: Record<string, string[]> = {
   'stt.elevenlabs.model_id': ['scribe_v2', 'scribe_v1'],
   'stt.local.model': ['tiny', 'base', 'small', 'medium', 'large-v3', 'turbo'],
   // Speech-to-text backends — kept in sync with BUILTIN_STT_PROVIDERS in
-  // tools/transcription_common.py (local_command is auto-detected, not picked).
+  // speech/transcription/settings.py (local_command is auto-detected, not picked).
   'stt.provider': ['local', 'groq', 'openai', 'mistral', 'xai', 'elevenlabs', 'deepinfra'],
-  // How the desktop voice conversation is wired — tools/voice_live.py owns the
+  // How the desktop voice conversation is wired — speech/voice/live.py owns the
   // gpt-live branch (one full-duplex voice model delegating to Haneka Agent).
   'voice.voice_chat_mode': ['chained', 'gpt-live'],
   'voice.gpt_live.voice': [
@@ -360,7 +359,7 @@ export const ENUM_OPTIONS: Record<string, string[]> = {
     'kittentts',
     'piper'
   ],
-  // STT model lists mirror STT_MODEL_CATALOG in tools/transcription_common.py.
+  // STT model lists mirror STT_MODEL_CATALOG in speech/transcription/settings.py.
   'stt.openai.model': ['whisper-1', 'gpt-4o-mini-transcribe', 'gpt-4o-transcribe', 'gpt-transcribe'],
   'stt.openai.streaming_model': [
     'gpt-live-transcribe',

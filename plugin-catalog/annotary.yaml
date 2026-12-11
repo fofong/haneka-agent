@@ -17,7 +17,7 @@ screenshots:
 known_issues:
   - "Windows is not supported (Annotary ships for macOS and Linux; WSL counts as Linux)."
   - "In the Webapp, turn on Annotary once per browser in Capabilities → Plugins before the page shows."
-  - "After updating the plugin, restart the gateway and the dashboard; Hasu reloads neither for a loaded plugin."
+  - "After updating the plugin, restart the gateway and the dashboard; Haneka reloads neither for a loaded plugin."
 capabilities:
   provides_tools:
     - annotary_share

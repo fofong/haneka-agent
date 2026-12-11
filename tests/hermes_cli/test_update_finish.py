@@ -44,7 +44,9 @@ def completion(tmp_path, monkeypatch):
     # in the working checkout is modified, even by import-time self-heals.
     for path in ROOT.glob("*.py"):
         shutil.copy2(path, source / path.name)
-    for name in ("hermes_cli", "hermes_platform", "hermes_agent", "pm", "agent", "gateway", "tools", "cron"):
+    for name in ("hermes_cli", "hermes_platform", "hermes_agent", "pm", "agent", "gateway", "tools", "cron", "utils",
+                 "persistence", "session_rules", "browser", "speech", "approval", "bots",
+                 "terminal_backends"):
         shutil.copytree(ROOT / name, source / name,
                         ignore=shutil.ignore_patterns("__pycache__", "web_dist", "tui_dist"))
     shutil.copytree(ROOT / "scripts/build", source / "scripts/build",
@@ -362,7 +364,7 @@ def test_missing_desktop_observation_uses_installed_products(completion, capture
     if installed == "renderer":
         _put(source, "apps/desktop/dist/index.html", "old renderer")
     elif installed == "packaged":
-        executable = ("mac-arm64/Hermes.app/Contents/MacOS/Hasu" if sys.platform == "darwin"
+        executable = ("mac-arm64/Hermes.app/Contents/MacOS/Haneka" if sys.platform == "darwin"
                       else "linux-unpacked/hermes")
         _put(source, f"apps/desktop/release/{executable}", "old packaged app")
     before = context.read_bytes()

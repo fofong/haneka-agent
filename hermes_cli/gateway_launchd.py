@@ -18,6 +18,7 @@ from xml.sax.saxutils import escape
 from datetime import UTC
 
 from hermes_cli import gateway_service_owner
+from hermes_cli.gateway_launcher_viability import definition_launcher_failure
 
 from agent.deadline import poll_until
 
@@ -294,23 +295,20 @@ def _spawn_detached_gateway() -> bool:
     gateway.log, stderr is timestamped into gateway.error.log, and the PID is tracked via the gateway.pid
     file that `run_gateway` writes, so stop/status/restart keep working.
     """
-    from hermes_cli._subprocess_compat import windows_detach_popen_kwargs
+    from hermes_cli._subprocess_compat import popen_detached
     from hermes_constants import get_hermes_home
-    from tools.environments.local import served_profile_child_env
+    from terminal_backends.local import gateway_child_env
     log_dir = _gw().get_hermes_home() / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    child_env = served_profile_child_env(
-        target_home=get_hermes_home(), inherit_credentials=True,
-    )
+    child_env = gateway_child_env(get_hermes_home())
     child_env.pop("_HERMES_GATEWAY", None)
     try:
         with open(log_dir / "gateway.log", "ab") as out:
-            subprocess.Popen(
+            # detached-spawn: ok — foreground-less gateway launch, a service meant to outlive the CLI
+            popen_detached(
                 _timestamped_stderr_gateway_command(log_dir / "gateway.error.log"),
                 stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL,
                 env=child_env,
-                # detached-spawn: ok — foreground-less gateway launch, a service meant to outlive the CLI
-                **windows_detach_popen_kwargs(),
             )
     except OSError:
         return False
@@ -360,7 +358,7 @@ def _launchd_degrade_or_raise(exc: subprocess.CalledProcessError, what: str) -> 
 
 
 def service_path_prefix_entries() -> list[str]:
-    """The Hasu-owned PATH entries a generated definition puts BEFORE the invoking shell's PATH.
+    """The Haneka-owned PATH entries a generated definition puts BEFORE the invoking shell's PATH.
 
     Both sources are deterministic — the venv/node bin dirs that exist on disk, and the pm-managed Node
     the target home's ``facts.json`` records — so the staleness check may compare them; only the shell
@@ -485,13 +483,13 @@ def generate_launchd_plist() -> str:
 """
 
 
-# The generated PATH is ``<Hasu-owned prefix> + $PATH``; only the tail is environment-derived.
+# The generated PATH is ``<Haneka-owned prefix> + $PATH``; only the tail is environment-derived.
 _PLIST_PATH_PATTERN = r"(<key>PATH</key>\s*<string>)(.*?)(</string>)"
 _PLIST_PATH_TAIL = "__HERMES_SHELL_PATH__"
 
 
 def normalize_plist_path_for_comparison(text: str) -> str:
-    """Mask only the shell-derived PATH tail so the Hasu-owned prefix stays comparable.
+    """Mask only the shell-derived PATH tail so the Haneka-owned prefix stays comparable.
 
     Blanking the whole payload (the previous rule) also hid the pm-managed Node dir, so a Node update
     left the installed plist "current" forever (#144735).
@@ -624,7 +622,7 @@ def _rewrite_stale_launchd_plist() -> bool:
         return False
 
     new_plist = _gw().generate_launchd_plist()
-    if gateway_service_owner.refuse_temp_home_service_write(new_plist, "launchd plist"):
+    if gateway_service_owner.refuse_service_write(new_plist, "launchd plist"):
         return False
 
     _gw()._prepare_service_launcher()
@@ -641,7 +639,7 @@ def refresh_unloaded_launchd_plist() -> bool:
         return False
     if not _rewrite_stale_launchd_plist():
         return False
-    print(f"  ↻ Updated {_gw().get_launchd_plist_path().name} to match the current Hasu install")
+    print(f"  ↻ Updated {_gw().get_launchd_plist_path().name} to match the current Haneka install")
     return True
 
 
@@ -689,7 +687,7 @@ def refresh_launchd_plist_if_needed() -> bool:
             target, int(_reload_budget), _launchd_reload_log_path(),
         )
         return False
-    print("↻ Updated gateway launchd service definition to match the current Hasu install")
+    print("↻ Updated gateway launchd service definition to match the current Haneka install")
     return True
 
 
@@ -731,8 +729,8 @@ def launchd_install(force: bool = False, *, start_now: bool = True, force_unit_p
 
     plist_path.parent.mkdir(parents=True, exist_ok=True)
     new_plist = _gw().generate_launchd_plist()
-    if gateway_service_owner.refuse_temp_home_service_write(new_plist, "launchd plist"):
-        return
+    if gateway_service_owner.refuse_service_write(new_plist, "launchd plist"):
+        sys.exit(1)
     print(f"Installing launchd service to: {plist_path}")
     _gw()._prepare_service_launcher()
     plist_path.write_text(new_plist, encoding="utf-8")
@@ -803,7 +801,7 @@ def launchd_start():
     # Self-heal if the plist is missing entirely (e.g., manual cleanup, failed upgrade)
     if not plist_path.exists():
         new_plist = _gw().generate_launchd_plist()
-        if gateway_service_owner.refuse_temp_home_service_write(new_plist, "launchd plist"):
+        if gateway_service_owner.refuse_service_write(new_plist, "launchd plist"):
             sys.exit(1)
         print("↻ launchd plist missing; regenerating service definition")
         plist_path.parent.mkdir(parents=True, exist_ok=True)
@@ -935,7 +933,9 @@ def launchd_restart() -> int | None:
                 if leave_restart_pending(pid, f"Gateway PID {pid}", start_time=born):
                     return pid  # the budget bounds the wait, never the work: KeepAlive relaunches it once idle
                 print(f"⚠ Gateway drain timed out after {wait_budget:.0f}s — forcing launchd restart")
-        if not refresh_ok and _gw().get_launchd_plist_path().exists() and not _gw().launchd_plist_is_current():
+        # A refresh that refused an unbootable definition kept a registered job: the kickstart below runs it.
+        if (not refresh_ok and _gw().get_launchd_plist_path().exists() and not _gw().launchd_plist_is_current()
+                and definition_launcher_failure(_gw().generate_launchd_plist()) is None):
             # The refresh attempted a reload and launchd never re-registered
             # the (rewritten) job: kickstart would hang on the same wall. The
             # bootout already happened inside the refresh — bootstrap is the
@@ -1026,7 +1026,7 @@ def launchd_status(deep: bool = False):
     # `launchctl list` exits 0 for any registered definition (even `state = not running`); only a PID proves a process.
     launchd_pid = _gw()._parse_launchd_pid_from_list_output(list_output) if service_listed else None
 
-    # Hasu PID may be a detached fallback process; when launchd IS supervising both PIDs match — don't double-count.
+    # Haneka PID may be a detached fallback process; when launchd IS supervising both PIDs match — don't double-count.
     from gateway.status import get_running_pid
     fallback_pid = get_running_pid(cleanup_stale=False)
     if launchd_pid is not None and fallback_pid == launchd_pid:
@@ -1037,9 +1037,9 @@ def launchd_status(deep: bool = False):
 
     print(f"Launchd plist: {plist_path}")
     if _gw().launchd_plist_is_current():
-        print("✓ Service definition matches the current Hasu install")
+        print("✓ Service definition matches the current Haneka install")
     else:
-        print("⚠ Service definition is stale relative to the current Hasu install")
+        print("⚠ Service definition is stale relative to the current Haneka install")
         print("  Run: hermes gateway start")
 
     if not service_listed:

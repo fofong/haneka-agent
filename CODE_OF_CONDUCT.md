@@ -62,7 +62,7 @@ Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement at
 [hongyun@hongyun.dev](mailto:hongyun@hongyun.dev), or privately through the
 repository's Security Advisories / issue channel at
-[https://github.com/4hx96f8jfk-cmyk/hasu-agent](https://github.com/4hx96f8jfk-cmyk/hasu-agent)
+[https://github.com/fofong/haneka-agent](https://github.com/fofong/haneka-agent)
 (placeholder repo — update to the public release repo before launch).
 All complaints will be reviewed and investigated promptly and fairly.
 

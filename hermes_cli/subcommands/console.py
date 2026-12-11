@@ -6,9 +6,9 @@ from typing import Callable
 
 
 def build_console_parser(subparsers, *, cmd_console: Callable) -> None:
-    """Attach the safe Hasu Console REPL subcommand."""
+    """Attach the safe Haneka Console REPL subcommand."""
     console_parser = subparsers.add_parser(
-        "console", help="Open the safe Hasu command console",
-        description="Open a curated Hasu command REPL. This is not a raw shell and "
-            "does not expose the full Hasu CLI.")
+        "console", help="Open the safe Haneka command console",
+        description="Open a curated Haneka command REPL. This is not a raw shell and "
+            "does not expose the full Haneka CLI.")
     console_parser.set_defaults(func=cmd_console)

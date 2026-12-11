@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from hermes_platform.resolver.git import resolve_usable_git
+
 # Log-record parity with the origin module.
 logger = logging.getLogger("hermes_cli.main")
 
@@ -77,7 +79,7 @@ def _restore_tui_workspace(tui_dir: Path) -> bool:
     than raising) when git is unavailable, this isn't a checkout, or the restore leaves the directory still
     missing — the caller then prints the manual-recovery message.
     """
-    git = shutil.which("git")
+    git = resolve_usable_git()
     if not git or not (tui_dir.parent / ".git").exists():
         return False
     try:
@@ -107,11 +109,11 @@ def _ensure_tui_workspace(tui_dir: Path) -> None:
         return
 
     print(
-        "Error: the TUI workspace is missing from this Hasu checkout.\n"
+        "Error: the TUI workspace is missing from this Haneka checkout.\n"
         f"Expected directory: {tui_dir}\n"
         "This usually means `hermes update` left tracked ui-tui files deleted.\n"
         "Recovery:\n"
-        "  1. From the Hasu checkout, run `git restore -- ui-tui`\n"
+        "  1. From the Haneka checkout, run `git restore -- ui-tui`\n"
         "  2. Run `pnpm install --frozen-lockfile`\n"
         "  3. Retry `hermes --tui`\n"
         "If the checkout is still inconsistent, run `hermes update --force`.",
@@ -302,7 +304,7 @@ def _apply_tui_python_env(env: dict) -> None:
     """Pin the TUI's Python helpers to this process's tree and interpreter; repair its cwd.
 
     Inherited values name whatever shell launched us (a checkout's dev shell exports both),
-    and the gateway child must run the code and interpreter of the Hasu that spawned it.
+    and the gateway child must run the code and interpreter of the Haneka that spawned it.
     """
     from hermes_cli.main import PROJECT_ROOT
     env["HERMES_PYTHON_SRC_ROOT"] = str(PROJECT_ROOT)
@@ -413,7 +415,7 @@ def _launch_tui(
     import tempfile
     # TUI child is a hermes process: propagate the profile-home contract via
     # the single factory; keep secrets (the TUI/agent needs provider creds).
-    from tools.environments.local import build_subprocess_env
+    from terminal_backends.local import build_subprocess_env
     env = build_subprocess_env(scrub_secrets=False, inherit_profile_home=True)
     _require_bypass_model(env, model, resume_session_id)
     # The directory this launch was invoked from is the source of truth. An inherited
@@ -502,8 +504,24 @@ def _launch_tui(
     # `hermes --tui` try to resume a non-existent session; only forward the id
     # argparse resolved for this invocation.
     env.pop("HERMES_TUI_RESUME", None)
+    env.pop("HERMES_TUI_OWNER_PID", None)
+    env.pop("HERMES_TUI_RESUME_ARGV", None)
+    env.pop("HERMES_TUI_RESUME_SESSION_ONLY", None)
     if resume_session_id:
         env["HERMES_TUI_RESUME"] = resume_session_id
+
+    from hermes_cli.program_resume import bypass_flags, resume_argv_prefix
+    from hermes_cli.terminal_notify import osc7577_token
+    tui_flags = (*(("--tui-native",) if native_mode else ()), *(("--dev",) if tui_dev else ()))
+    # The Node TUI is the one child that reports for the pane, and only with a command to report.
+    token = osc7577_token()
+    env.pop("OSC7577_TOKEN", None)
+    if token and (resume_prefix := resume_argv_prefix("tui", *tui_flags)) is not None:
+        env["OSC7577_TOKEN"] = token
+        env["HERMES_TUI_OWNER_PID"] = str(os.getpid())
+        env["HERMES_TUI_RESUME_ARGV"] = json.dumps(list(resume_prefix))
+        if bypass_flags():  # program_resume.resume_argv: a bypass launch has no bare form
+            env["HERMES_TUI_RESUME_SESSION_ONLY"] = "1"
 
     notices: list[str] = []
     argv, cwd = _make_tui_argv(tui_dir, tui_dev, notices)

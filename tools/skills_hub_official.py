@@ -1,4 +1,4 @@
-"""Skills Hub official sources: repo-shipped optional skills and the centralized Hasu index."""
+"""Skills Hub official sources: repo-shipped optional skills and the centralized Haneka index."""
 
 import logging
 from pathlib import Path, PurePosixPath
@@ -40,8 +40,6 @@ class OptionalSkillSource(SkillSource):
     TRUST_LEVEL = "builtin"
     OFFICIAL_REPO = "NousResearch/hermes-agent"
     OPTIONAL_SKILLS_PREFIX = "optional-skills"
-
-    _parse_frontmatter = staticmethod(_parse_frontmatter)
 
     def __init__(self, auth: Optional[GitHubAuth] = None):
         from hermes_constants import get_optional_skills_dir
@@ -288,7 +286,7 @@ class OptionalSkillSource(SkillSource):
 
 
 class HermesIndexSource(SkillSource):
-    """Skill source backed by the centralized Hasu Skills Index: a JSON catalog on the docs site,
+    """Skill source backed by the centralized Haneka Skills Index: a JSON catalog on the docs site,
     rebuilt daily by CI, with metadata + resolved GitHub paths for every skill — search and path
     discovery cost zero GitHub API calls. When unavailable every method returns empty/None so
     downstream sources take over transparently."""

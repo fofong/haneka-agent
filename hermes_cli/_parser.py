@@ -133,7 +133,7 @@ Examples:
     hermes logs errors            View errors.log
     hermes logs --since 1h        Lines from the last hour
     hermes debug share             Upload debug report for support
-    hermes console                Open the safe Hasu command console
+    hermes console                Open the safe Haneka command console
     hermes update                 Update to latest version
     hermes dashboard              Start web UI dashboard (port 9119)
     hermes dashboard --stop       Stop running dashboard processes
@@ -234,7 +234,7 @@ def _build_chat_parser(subparsers) -> argparse.ArgumentParser:
     """
     chat_parser = subparsers.add_parser(
         "chat", help="Interactive chat with the agent",
-        description="Start an interactive chat session with Hasu agent")
+        description="Start an interactive chat session with Haneka Agent")
     add, inherited, SUPPRESS = chat_parser.add_argument, _inherited_flag, argparse.SUPPRESS
     _query_group = chat_parser.add_mutually_exclusive_group()
     _query_group.add_argument("-q", "--query", help=(
@@ -319,7 +319,7 @@ def _build_chat_parser(subparsers) -> argparse.ArgumentParser:
     inherited(chat_parser, "--ignore-rules", action="store_true", default=SUPPRESS,
               help="Skip auto-injection of AGENTS.md, SOUL.md, .cursorrules, memory, and preloaded skills. Combine with --ignore-user-config for a fully isolated run.")
     inherited(chat_parser, "--safe-mode", action="store_true", default=SUPPRESS,
-              help="Troubleshooting mode: disable ALL customizations — user config, AGENTS.md/memory injection, plugins, and MCP servers (implies --ignore-user-config and --ignore-rules). Use to isolate whether a problem comes from your setup or from Hasu itself.")
+              help="Troubleshooting mode: disable ALL customizations — user config, AGENTS.md/memory injection, plugins, and MCP servers (implies --ignore-user-config and --ignore-rules). Use to isolate whether a problem comes from your setup or from Haneka itself.")
     add("--source", default=None,
         help="Session source tag for filtering (default: cli). Use 'tool' for third-party integrations that should not appear in user session lists.")
     inherited(chat_parser, "--tui", action="store_true", default=SUPPRESS,
@@ -394,10 +394,7 @@ def build_top_level_parser():
     haneka = invoked_as == "haneka"
     prog = "haneka" if haneka else "hermes"
     epilogue = re.sub(r"\bhermes(?=\s|`|$)", prog, _EPILOGUE) if haneka else _EPILOGUE
-    description = (
-        "Haneka Agent - AI assistant with tool-calling capabilities"
-        if haneka else "Hasu agent - AI assistant with tool-calling capabilities"
-    )
+    description = "Haneka Agent - AI assistant with tool-calling capabilities"
     parser = HermesArgumentParser(
         prog=prog, description=description,
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilogue)
@@ -407,17 +404,12 @@ def build_top_level_parser():
     return parser, subparsers, _build_chat_parser(subparsers)
 
 
-# Pre-parse of `-p`/`--profile` (main._apply_profile_override); shared with the container boot
-# reconciler, which reads the container CMD without importing the side-effectful CLI entry point.
-_PROFILE_NAME_RE = r"^[a-z0-9][a-z0-9_-]{0,63}$"  # mirrors hermes_cli.profiles._PROFILE_ID_RE
-
-
 def _inside_mcp_add_args(argv: list, index: int) -> bool:
     """True once argv reaches `hermes mcp add ... --args <command argv>`.
 
     ``mcp add --args`` is command-argv passthrough. Flags after that point
     belong to the child MCP command (for example Docker MCP Toolkit's
-    ``--profile``), not to Hasu' own profile selector.
+    ``--profile``), not to Haneka' own profile selector.
     """
     try:
         mcp_index = argv.index("mcp", 0, index)
@@ -464,6 +456,8 @@ def scan_profile_flag(argv: list) -> tuple:
     plugin (`hermes kanban ... -p 8080`), and option-looking values (``no:xdist``,
     ``--flag``) are always a silent skip.
     """
+    from hermes_constants import PROFILE_ID_RE
+
     value_flags, optional_value_flags = top_level_value_flag_sets()
     i = 0
     saw_subcommand = False
@@ -474,7 +468,7 @@ def scan_profile_flag(argv: list) -> tuple:
         if arg in {"--profile", "-p"} and i + 1 < len(argv):
             raw = argv[i + 1]
             value = raw.strip().casefold()
-            if re.match(_PROFILE_NAME_RE, value):
+            if PROFILE_ID_RE.match(value):
                 return value, 2, i
             if not saw_subcommand and not _looks_like_option_value(raw) and _looks_like_hermes_invocation():
                 _exit_invalid_profile_name(raw)

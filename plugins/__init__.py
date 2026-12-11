@@ -1,1 +1,1 @@
-# Hasu plugins package
+# Haneka plugins package

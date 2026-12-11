@@ -103,13 +103,13 @@ def test_overrides_round_trip_as_requirement_lines(lock):
 
 
 def test_stdlib_fallback_reads_the_real_lock_like_tomllib(monkeypatch):
-    """The bootstrap runner may lack tomllib; its parser must agree on Hasu's own lock."""
+    """The bootstrap runner may lack tomllib; its parser must agree on Haneka's own lock."""
     with_tomllib = overridden_versions(REPO_LOCK)
     requirements = override_requirements(REPO_LOCK)
     monkeypatch.setitem(sys.modules, "tomllib", None)
     assert overridden_versions(REPO_LOCK) == with_tomllib
     assert override_requirements(REPO_LOCK) == requirements
-    assert with_tomllib, "Hasu's lock declares overrides; an empty read means the parser missed them"
+    assert with_tomllib, "Haneka's lock declares overrides; an empty read means the parser missed them"
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""Regression tests for migration from the removed Hasu Relay plugin."""
+"""Regression tests for migration from the removed Haneka Relay plugin."""
 
 from __future__ import annotations
 

@@ -1,17 +1,17 @@
 ---
 sidebar_position: 11
 title: "ACP Host Integration"
-description: "Use Hasu agent inside ACP-compatible editors and collaboration platforms"
+description: "Use Haneka Agent inside ACP-compatible editors and collaboration platforms"
 ---
 
 # ACP Host Integration
 
 Python dependency commands on this page use a
 [PM-prepared source checkout](../../reference/package-management.md#developer-workflow).
-After a dependency change, reactivate the checkout and restart Hermes.
+After a dependency change, reactivate the checkout and restart Haneka Agent.
 
-Hasu agent can run as an ACP server, letting ACP-compatible hosts talk to
-Hasu over stdio. Editors can render:
+Haneka Agent can run as an ACP server, letting ACP-compatible hosts talk to
+Haneka over stdio. Editors can render:
 
 - chat messages
 - tool activity
@@ -21,13 +21,13 @@ Hasu over stdio. Editors can render:
 - streamed thinking / response chunks
 
 Other hosts can use the same protocol to route collaboration events into
-Hermes. ACP is a good fit when you want Hasu to keep its existing identity,
+Haneka Agent. ACP is a good fit when you want Haneka to keep its existing identity,
 provider setup, memory, skills, and tools while another application owns the
 conversation transport.
 
-## What Hasu exposes in ACP mode
+## What Haneka exposes in ACP mode
 
-Hasu runs with a curated `hermes-acp` toolset designed for editor workflows. It includes:
+Haneka runs with a curated `hermes-acp` toolset designed for editor workflows. It includes:
 
 - file tools: `read_file`, `write_file`, `patch`, `search_files`
 - terminal tools: `terminal`, `process`
@@ -81,7 +81,7 @@ changing the server configuration. Commands and paths run on the gateway host.
 
 ## Installation
 
-Install Hasu normally, then add the ACP extra from the install checkout:
+Install Haneka normally, then add the ACP extra from the install checkout:
 
 ```bash
 cd ~/.hermes/hermes-agent && python -c "import pm; pm.sync_venv(['acp'], explicit=True)"
@@ -95,7 +95,7 @@ This installs the `agent-client-protocol` dependency and enables:
 
 ## Launching the ACP server
 
-Any of the following starts Hasu in ACP mode:
+Any of the following starts Haneka in ACP mode:
 
 ```bash
 hermes acp
@@ -109,7 +109,7 @@ hermes-acp
 python -m acp_adapter
 ```
 
-Hasu logs to stderr so stdout remains reserved for ACP JSON-RPC traffic.
+Haneka logs to stderr so stdout remains reserved for ACP JSON-RPC traffic.
 
 For non-interactive checks:
 
@@ -133,8 +133,8 @@ This is the standalone command. The terminal-auth flow (`hermes acp --setup`) al
 
 What it does:
 
-- Installs Hasu' pinned Chromium (the `chromium` package) through the package manager; no Node.js or npm involved
-- Hasu launches that Chromium itself when `browser_exec` first needs a browser
+- Installs Haneka' pinned Chromium (the `chromium` package) through the package manager; no Node.js or npm involved
+- Haneka launches that Chromium itself when `browser_exec` first needs a browser
 
 The bootstrap is idempotent — re-running it is fast and skips work that's already done.
 
@@ -147,15 +147,15 @@ for people and agents. Its `buzz-acp` harness connects Buzz channels to any ACP
 agent over stdio:
 
 ```text
-Buzz relay <-- WebSocket --> buzz-acp <-- ACP over stdio --> Hasu agent
+Buzz relay <-- WebSocket --> buzz-acp <-- ACP over stdio --> Haneka Agent
 ```
 
-This is a transport integration, not a second Hasu installation. The
-subprocess launched by `buzz-acp` uses the same Hasu configuration,
+This is a transport integration, not a second Haneka installation. The
+subprocess launched by `buzz-acp` uses the same Haneka configuration,
 credentials, memory, skills, and state as `hermes` on that host.
 
 (This is distinct from [Buzz Desktop's managed runtime](#buzz-desktop), which
-spawns Hasu locally as a preset harness. The relay bridge is for joining Buzz
+spawns Haneka locally as a preset harness. The relay bridge is for joining Buzz
 *channels* as an agent identity, typically on a server.)
 
 Prerequisites:
@@ -164,7 +164,7 @@ Prerequisites:
 - Build `buzz-acp` and the `buzz` CLI from the
   [Buzz repository](https://github.com/block/buzz)
   (`cargo build --release -p buzz-acp`).
-- Mint a dedicated Nostr keypair for Hasu (`buzz-admin generate-key`) and
+- Mint a dedicated Nostr keypair for Haneka (`buzz-admin generate-key`) and
   register it as a relay member (`buzz-admin add-member`). Every agent needs
   its own identity — do not reuse a human keypair.
 - Add that identity to the intended Buzz channels.
@@ -185,16 +185,16 @@ buzz-acp
 Do not commit or paste the private key or API token.
 
 For a persistent server deployment, run `buzz-acp` under a service manager as
-the same operating-system user that owns the intended Hasu home. Setup,
+the same operating-system user that owns the intended Haneka home. Setup,
 key generation, channel discovery, and per-agent options are documented in the
 [buzz-acp README](https://github.com/block/buzz/tree/main/crates/buzz-acp).
 
-The bridge discovers every Buzz channel where the Hasu identity is a member
+The bridge discovers every Buzz channel where the Haneka identity is a member
 and automatically subscribes when it is added to another channel. Buzz channel
-membership therefore remains the access boundary; Hasu does not need a
+membership therefore remains the access boundary; Haneka does not need a
 separate channel list in its own configuration.
 
-To expose Hasu ACP activity in the owner's Buzz Desktop, add:
+To expose Haneka ACP activity in the owner's Buzz Desktop, add:
 
 ```bash
 export BUZZ_ACP_RELAY_OBSERVER="true"
@@ -212,7 +212,7 @@ is present to show approval dialogs — see
 as privileged automation: use a dedicated operating-system account, restrict
 which Buzz users can prompt the agent (`buzz-acp` supports an owner-only
 respond gate via `BUZZ_ACP_AGENT_OWNER`), and grant membership only in channels
-where Hasu is expected to work.
+where Haneka is expected to work.
 
 ### VS Code
 
@@ -221,15 +221,15 @@ Install the [ACP Client](https://marketplace.visualstudio.com/items?itemName=for
 To connect:
 
 1. Open the ACP Client panel from the Activity Bar.
-2. Select **Hasu agent** from the built-in agent list.
+2. Select **Haneka Agent** from the built-in agent list.
 3. Connect and start chatting.
 
-If you want to define Hasu manually, add it through VS Code settings under `acp.agents`:
+If you want to define Haneka manually, add it through VS Code settings under `acp.agents`:
 
 ```json
 {
   "acp.agents": {
-    "Hasu agent": {
+    "Haneka Agent": {
       "command": "hermes",
       "args": ["acp"]
     }
@@ -239,7 +239,7 @@ If you want to define Hasu manually, add it through VS Code settings under `acp.
 
 ### Zed
 
-Configure Hasu as a custom agent server in Zed settings:
+Configure Haneka as a custom agent server in Zed settings:
 
 1. Open the Agent Panel.
 2. Add a custom agent server with the following configuration:
@@ -256,11 +256,11 @@ Configure Hasu as a custom agent server in Zed settings:
 }
 ```
 
-3. Start a new Hasu external-agent thread.
+3. Start a new Haneka external-agent thread.
 
 Prerequisites:
 
-- Configure Hasu provider credentials first with `hermes model`, or set them in `~/.hermes/.env` / `~/.hermes/config.yaml`.
+- Configure Haneka provider credentials first with `hermes model`, or set them in `~/.hermes/.env` / `~/.hermes/config.yaml`.
 
 ### JetBrains
 
@@ -268,9 +268,9 @@ Use an ACP-compatible plugin and point it at `hermes acp` or `hermes-acp`.
 
 ### Buzz Desktop
 
-[Buzz](https://github.com/block/buzz) ships Hasu agent as a preset runtime.
-With Hasu installed the normal way, Buzz discovers it automatically —
-open **Settings → Runtimes** and Hasu appears under your runtimes.
+[Buzz](https://github.com/block/buzz) ships Haneka Agent as a preset runtime.
+With Haneka installed the normal way, Buzz discovers it automatically —
+open **Settings → Runtimes** and Haneka appears under your runtimes.
 
 If discovery fails (older installs), make sure the ACP launcher resolves on a
 login-shell PATH:
@@ -286,11 +286,11 @@ older installs. As a manual fallback, configure Buzz's agent command as
 
 #### Model picker
 
-Buzz Desktop (v0.5.1+) renders Hasu' full model menu in the agent's runtime
-settings. The list comes from Hasu itself over ACP: it shows every model
-from providers you have authenticated in Hasu (the same inventory behind
+Buzz Desktop (v0.5.1+) renders Haneka' full model menu in the agent's runtime
+settings. The list comes from Haneka itself over ACP: it shows every model
+from providers you have authenticated in Haneka (the same inventory behind
 `hermes model` and the `/model` command), so a model missing from the menu
-means its provider has no credentials configured on the Hasu side.
+means its provider has no credentials configured on the Haneka side.
 
 Entry IDs take the form `provider:model` (e.g. `openrouter:z-ai/glm-5.1`), or
 `custom:<name>:<model>` for custom OpenAI-compatible endpoints defined in
@@ -300,18 +300,18 @@ change your Hermes-wide default — use `hermes model` for that.
 #### Keep Buzz agents owner-only
 
 Buzz creates every agent with **Who can talk to this agent** set to `Owner only`.
-Leave it there when the runtime is Hermes.
+Leave it there when the runtime is Haneka Agent.
 
 Two behaviors combine on this path. The `hermes-acp` toolset includes `terminal`
-and `execute_code`, and Buzz's ACP bridge answers Hasu' permission requests
-itself with `allow_once` rather than surfacing them. A Hasu agent in Buzz
+and `execute_code`, and Buzz's ACP bridge answers Haneka' permission requests
+itself with `allow_once` rather than surfacing them. A Haneka Agent in Buzz
 therefore runs shell commands on the host without prompting. I asked one to run
 `rm -rf` against a scratch directory and it deleted it, no prompt anywhere.
 
 Selecting `Anyone` hands that same shell access to every author who can reach
 the channel. Buzz does not warn when you pick it.
 
-`approvals.mode: manual` does not help: Hasu raises the permission request,
+`approvals.mode: manual` does not help: Haneka raises the permission request,
 but Buzz auto-approves it and the command still runs. To take the shell away,
 narrow the toolset instead: set `platform_toolsets.acp` to a list without
 `terminal` and `code_execution`, or add them to `agent.disabled_toolsets`.
@@ -324,14 +324,14 @@ command from everyone else.
 
 ## Configuration and credentials
 
-ACP mode uses the same Hasu configuration as the CLI:
+ACP mode uses the same Haneka configuration as the CLI:
 
 - `~/.hermes/.env`
 - `~/.hermes/config.yaml`
 - `~/.hermes/skills/`
 - `~/.hermes/state.db`
 
-Provider resolution uses Hasu' normal runtime resolver, so ACP inherits the currently configured provider and credentials. Hasu also advertises a terminal auth method (`--setup`) for first-run ACP clients; this opens Hasu' interactive model/provider setup.
+Provider resolution uses Haneka' normal runtime resolver, so ACP inherits the currently configured provider and credentials. Haneka also advertises a terminal auth method (`--setup`) for first-run ACP clients; this opens Haneka' interactive model/provider setup.
 
 ### Service-tier picker
 
@@ -340,7 +340,7 @@ model route: **Normal**, **Fast**, **Auto**, **Cold**, and **Ultrafast** when it
 model and account eligibility checks permit it. The gateway supplies the choices
 and validates each selection; unsupported routes do not show the picker.
 
-The selection applies to that session's next turn, not to every Hasu session,
+The selection applies to that session's next turn, not to every Haneka session,
 and does not write `config.yaml`. Reloading the editor preserves the selection
 while the same gateway session remains alive. Changes from another attached
 client update the ACP picker as well. See [the `/fast` reference](../../reference/slash-commands.md)
@@ -348,13 +348,13 @@ for the bounded Auto and Cold modes.
 
 ## Host integration
 
-Older ACP hosts may still set this variable on the Hasu subprocess they
+Older ACP hosts may still set this variable on the Haneka subprocess they
 spawn. It is not user configuration — do not set it by hand in `.env` or
 `config.yaml`.
 
 | Variable | Value | Effect |
 |----------|-------|--------|
-| `HERMES_ACP_SKIP_CONFIGURED_MCP` | `1` | **No effect.** Hasu no longer reads it. `hermes acp` / `hermes-acp` runs as a viewer of the gateway daemon and never starts the `config.yaml` MCP servers itself, so there is no ACP-side startup to skip. |
+| `HERMES_ACP_SKIP_CONFIGURED_MCP` | `1` | **No effect.** Haneka no longer reads it. `hermes acp` / `hermes-acp` runs as a viewer of the gateway daemon and never starts the `config.yaml` MCP servers itself, so there is no ACP-side startup to skip. |
 
 The ACP process does no MCP discovery. The gateway daemon starts the
 `mcp_servers` from its own profile's `config.yaml` once at gateway boot, and ACP
@@ -380,7 +380,7 @@ Each session stores:
 - current conversation history
 - cancel event
 
-Conversations are persisted to Hasu' session database and can be listed, loaded,
+Conversations are persisted to Haneka' session database and can be listed, loaded,
 resumed, or forked after the ACP server restarts. Opening a new session without a
 prompt keeps it in memory only: model-discovery probes do not create empty history
 rows. A nonempty fork is persisted immediately, and existing session metadata can
@@ -393,7 +393,7 @@ confirmed unwanted sessions with `hermes sessions delete <id>`.
 
 ## Working directory behavior
 
-ACP sessions bind the editor's cwd to the Hasu task ID so file and terminal tools run relative to the editor workspace, not the server process cwd.
+ACP sessions bind the editor's cwd to the Haneka task ID so file and terminal tools run relative to the editor workspace, not the server process cwd.
 
 ## Approvals
 
@@ -420,12 +420,12 @@ ACP exposes a third tier between *allow once* and *allow always*: **Allow for se
 |---|---|---|---|
 | `allow_once` | Allow once | This one tool call | No |
 | `allow_session` | Allow for session | All matching calls in this ACP session | No — cleared when the session ends |
-| `allow_always` | Allow always | All future sessions | Yes (written to the Hasu permanent allowlist) |
+| `allow_always` | Allow always | All future sessions | Yes (written to the Haneka permanent allowlist) |
 | `deny` | Deny | This one tool call | No |
 
 `allow_session` is the right default for an editor workflow where you trust an agent for the duration of a task but don't want to grant a long-lived allowlist entry. The safety trade-off is straightforward: the broader the scope, the less the editor will interrupt you, and the more damage a misbehaving agent (or prompt injection) can do before you notice. Start with `allow_once` for unfamiliar commands; promote to `allow_session` once you've seen the agent run the same pattern correctly a few times; reserve `allow_always` for truly idempotent commands you trust forever (e.g. `git status`).
 
-The ACP bridge maps these options onto Hasu' internal approval semantics — `allow_always` writes a permanent allowlist entry the same way the CLI does, while `allow_session` only affects the in-process approval cache for the current ACP session.
+The ACP bridge maps these options onto Haneka' internal approval semantics — `allow_always` writes a permanent allowlist entry the same way the CLI does, while `allow_session` only affects the in-process approval cache for the current ACP session.
 
 ## Troubleshooting
 
@@ -434,7 +434,7 @@ The ACP bridge maps these options onto Hasu' internal approval semantics — `al
 Check:
 
 - For manual/local development, verify the host command points to `hermes acp`.
-- Hasu is installed and on your PATH.
+- Haneka is installed and on your PATH.
 - The ACP extra is installed (`cd ~/.hermes/hermes-agent && python -c "import pm; pm.sync_venv(['acp'], explicit=True)"`).
 
 ### ACP starts but immediately errors
@@ -450,7 +450,7 @@ hermes status
 
 ### Missing credentials
 
-ACP mode uses Hasu' existing provider setup. Configure credentials with:
+ACP mode uses Haneka' existing provider setup. Configure credentials with:
 
 ```bash
 hermes model

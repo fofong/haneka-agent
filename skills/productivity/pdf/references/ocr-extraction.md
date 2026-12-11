@@ -52,8 +52,8 @@ If the user needs marker capabilities but the system lacks ~5GB free disk:
 ## pymupdf (lightweight)
 
 Give it a separate side environment (~110 MB with its deps; never
-`pip install` into Hasu's own interpreter): Hasu builds it when `hermes`
-is on PATH, otherwise (a Docker sandbox without Hasu) a venv in the sandbox
+`pip install` into Haneka's own interpreter): Haneka builds it when `hermes`
+is on PATH, otherwise (a Docker sandbox without Haneka) a venv in the sandbox
 home takes the same requirements. Then run the helper and the inline snippet
 below with `"$PY"` instead of `python`:
 

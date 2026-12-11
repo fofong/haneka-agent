@@ -188,7 +188,7 @@ def _discover_launchd() -> list[dict]:
 
 
 def _home_of(pid: int) -> str | None:
-    """The Hasu home *pid* serves (its control socket lives there), or ``None``."""
+    """The Haneka home *pid* serves (its control socket lives there), or ``None``."""
     from hermes_cli.update_fleet_scope import gateway_pid_home
     with suppress(Exception):
         if home := gateway_pid_home(pid):
@@ -254,7 +254,7 @@ def _discover_bare(service_pids: set[int]) -> tuple[list[dict], list[str]]:
         argv, home = _capture_gateway_argv(pid), gateway_pid_home(pid)
         if marker or not argv or not home:
             why = f"supervised by {marker}" if marker else "its command line could not be read" if not argv \
-                else "its Hasu home could not be proved"
+                else "its Haneka home could not be proved"
             notices.append(f"  ↷ gateway PID {pid} keeps running until after the update ({why})")
             continue
         bare.append({"pid": pid, "argv": list(argv), "home": str(home), "ct": get_process_start_time(pid)})
@@ -579,11 +579,11 @@ def _replay_env(home: str) -> dict:
     if (prepared := _REPLAY_ENVS.get(home)) is not None:
         return dict(prepared)
     from hermes_constants import get_default_hermes_root, get_routing_process_hermes_home
-    from tools.environments.local import build_subprocess_env, served_profile_child_env
+    from terminal_backends.local import build_subprocess_env, gateway_child_env
     target = Path(home).resolve()
     if target != get_default_hermes_root().resolve() and target == get_routing_process_hermes_home().resolve():
         return build_subprocess_env(scrub_secrets=False, inherit_profile_home=False, extra={"HERMES_HOME": home})
-    return served_profile_child_env(target_home=home, inherit_credentials=True)
+    return gateway_child_env(home)
 
 
 def _bare_replay_env(home: str) -> dict:
@@ -713,7 +713,7 @@ def _pause(token: dict) -> str | None:
         pause_record.sync(token)
         return None
     pause_record.sync(token)
-    print(f"  ⏸ Paused for the update: {_describe(token)} (restarted once the dependencies are synced)")
+    print(f"  ⏸ Paused for the update: {_describe(token)} (restarted after the dependency step)")
     return None
 
 

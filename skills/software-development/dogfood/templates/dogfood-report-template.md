@@ -3,7 +3,7 @@
 **Target:** {target_url}
 **Date:** {date}
 **Scope:** {scope_description}
-**Tester:** Hasu agent (automated exploratory QA)
+**Tester:** Haneka Agent (automated exploratory QA)
 
 ---
 

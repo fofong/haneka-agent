@@ -8,7 +8,7 @@
  * electron-builder passes a context with:
  *   - electronPlatformName: 'win32' | 'darwin' | 'linux'
  *   - appOutDir:            the unpacked app directory for this target
- *   - packager.appInfo.productFilename: the exe basename (e.g. 'Hasu')
+ *   - packager.appInfo.productFilename: the exe basename (e.g. 'Haneka Agent')
  */
 
 import path from 'node:path'
@@ -18,6 +18,7 @@ import { runPython } from '../../../scripts/build/python.mjs'
 
 import { assertPackagedBackendReadyArtifact, resolvePackagedAsarPath } from './backend-ready-artifact.mjs'
 import { batchSignAppTree } from './batch-sign-binaries.mjs'
+import { assertPackagedPayload, preparedPayloadSource } from './packaged-payload.mjs'
 import { rehashPayloadDigests } from './payload-digests.mjs'
 import { resolveSigningIdentity, signNestedChromium } from './sign-nested-chromium.mjs'
 import { signWheelZipMembers } from './sign-wheel-zips.mjs'
@@ -73,21 +74,17 @@ export default async function afterPack(context) {
     ? path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources')
     : path.join(context.appOutDir, 'resources')
   const payload = path.join(resources, 'agent-payload')
-  if (process.env.HERMES_DESKTOP_VARIANT === 'hasu') {
-    // A prepared payload can outlive a renderer rebuild and carry the old fonts.
-    const frontendDirs = [
-      path.join(`${asarPath}.unpacked`, 'dist'),
-      path.join(payload, 'haneka', 'haneka_cli', 'web_dist'),
-      path.join(payload, 'haneka', 'apps', 'desktop', 'dist-webapp')
-    ]
-    for (const dir of frontendDirs) {
-      if (!fs.existsSync(dir)) continue
-      const font = fs.readdirSync(dir, { recursive: true }).find(
-        name => /^(?:Collapse|Mondwest|Neuebit|Rules(?:Compressed|Expanded))-.*\.woff2$/i.test(path.basename(name))
-      )
-      if (font) throw new Error(`Legacy font in Hasu package: ${path.join(dir, font)}. Rebuild the renderer and stage a fresh agent payload.`)
-    }
+  const prepared = preparedPayloadSource(context.packager)
+  // Check the copy before relocation, framework repairs and signing change it on purpose.
+  if (prepared) {
+    assertPackagedPayload(prepared, payload)
+    console.log(`[after-pack] packaged payload matches the prepared payload ${prepared}`)
   }
+  await packPlatform(context, payload)
+}
+
+async function packPlatform(context, payload) {
+  const platform = context.electronPlatformName
   if (platform !== 'win32' && fs.existsSync(path.join(payload, 'manifest.json'))) {
     runPython([
       path.resolve(import.meta.dirname, '../../../scripts/bundles/payload.py'), 'relocate', payload], { stdio: 'inherit' })
@@ -124,7 +121,7 @@ export default async function afterPack(context) {
     return
   }
 
-  const productName = context.packager?.appInfo?.productFilename || 'Hasu'
+  const productName = context.packager?.appInfo?.productFilename || 'Haneka Agent'
   const exe = path.join(context.appOutDir, `${productName}.exe`)
 
   // Repair dangling PE certificate tables BEFORE electron-builder signs the

@@ -15,8 +15,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
 from agent.codex_headers import is_official_codex_base_url
-from agent.context_compressor import is_compaction_summary_message
-from agent.message_content import flatten_message_text
+from session_rules.turns import is_compaction_summary_message, flatten_message_text
 from agent.reasoning_effort import is_astra_model
 
 logger = logging.getLogger(__name__)
@@ -102,7 +101,7 @@ def _warn_native_compaction_suppressed_by_checkpoint_gate() -> None:
         logger.warning(
             "compression.checkpoint_required is enabled: server-side native "
             "compaction (context_management) is disabled for this agent so the "
-            "checkpoint-aware Hasu compressor stays authoritative."
+            "checkpoint-aware Haneka compressor stays authoritative."
         )
 
 
@@ -271,7 +270,7 @@ def prune_pre_checkpoint_items(
     so sending pre-checkpoint history is dead weight AND silently erases the user's plaintext asks —
     including any local-compression summary the agent already produced, which previously vanished here
     because it carries ``role="assistant"``, not ``"user"`` (#90975).
-    A summary is never byte/character-sliced: Hasu summaries carry structural framing (handoff prefix, end
+    A summary is never byte/character-sliced: Haneka summaries carry structural framing (handoff prefix, end
     marker, merge-into-tail delimiters) that a blind slice can corrupt, so one that doesn't fit whole is
     dropped instead. A summary already retained once (identical text) is never duplicated, so repeated
     checkpoints stay idempotent. - ``enable_summary_retention`` is a function-level override (used by tests

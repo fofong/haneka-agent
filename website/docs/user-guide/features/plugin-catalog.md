@@ -2,30 +2,24 @@
 sidebar_position: 13
 sidebar_label: "Plugin Catalog"
 title: "Plugin Catalog"
-description: "Give Hasu new powers with reviewed plugins you can install in one click"
+description: "Give Haneka Agent new powers with reviewed plugins you can install in one click"
 ---
 
 # Plugin Catalog
 
-The plugin catalog is a curated, human-reviewed directory of Hasu plugins you
+The plugin catalog is a curated, human-reviewed directory of Haneka Agent plugins you
 can install by name with a single command:
 
 ```bash
 hermes plugins install <name>
 ```
 
-Browse it visually at **[/docs/plugins](/plugins)** — entries are shelved by
-category (Memory, Desktop, Platforms, Web & Browser, Tools, Voice, Automation,
-Models), with search, tier filters (Official / Verified / Community), capability chips, and
-copyable install commands for every entry.
-
-Every entry also has its own page at `/docs/plugins/<name>` (click a card):
-the full description and any disclosure, the pinned commit, tools, hooks and
-environment variables, the Desktop install button and CLI command, optional
-screenshots and the README from the reviewed commit, plus a **More by this
-author** shelf. Authors have a page at `/docs/plugins/by/<maintainer>` listing
-everything they maintain in the catalog. Both are generated at build time from
-the same catalog files, so a merged PR is the only way a page changes.
+Browse it on the **[Hermes Marketplace](https://hermes-agent.nousresearch.com/marketplace)**, with search, categories,
+tier labels (Official / Verified / Community) and an install button or CLI command
+for every entry. Each entry has its own page at `/marketplace/<name>` with the
+description, the pinned commit, optional screenshots, the README from the
+reviewed commit and more plugins by the same maintainer. The Marketplace reads
+the same catalog files, so a merged PR is the only way a listing changes.
 
 The catalog complements — it does not replace — the existing
 [plugin system](plugins.md). Anything you can install from the catalog is a
@@ -53,11 +47,11 @@ directory of the hermes-agent repository, declaring:
 | `category` | Browse shelf: `desktop` (default), `memory`, `platform`, `web`, `tools`, `voice`, `automation`, `models` or `general` |
 | `maintainer` | Who owns the plugin |
 | `capabilities` | Declared tools, hooks, middleware, and required env vars |
-| `requires_hermes` | Minimum Hasu version, e.g. `>=0.19` (optional). Enforced: installing on an older Hasu is refused with the version it needs, and `hermes plugins update` keeps the installed version until you update Hermes. `search` and `info` still list the entry, marked as needing a newer Hasu |
+| `requires_hermes` | Minimum Haneka Agent version, e.g. `>=0.19` (optional). Enforced: installing on an older Haneka Agent is refused with the version it needs, and `hermes plugins update` keeps the installed version until you update Haneka Agent. `search` and `info` still list the entry, marked as needing a newer Haneka Agent |
 | `platforms` | OS restrictions, empty = all (optional) |
 | `title` | Human name shown on cards, e.g. `NVIDIA App` (optional; defaults to `name`) |
 | `onboarding` | `true` offers the plugin on the desktop onboarding card, beside the hosted connectors, on the platforms it lists. Curated: official or verified entries only (optional, default `false`) |
-| `default` | `true` installs and enables the plugin in every Hasu home, once: at the end of an install (or on first start for Desktop, Docker, Nix and Termux), on `hermes update` when it became a default since, and when a profile is created. Removing or disabling it sticks. Official or verified entries only; nothing is fetched where `security.allow_lazy_installs` is off (optional, default `false`) |
+| `default` | `true` installs and enables the plugin in every Haneka Agent home, once: at the end of an install (or on first start for Desktop, Docker, Nix and Termux), on `hermes update` when it became a default since, and when a profile is created. Removing or disabling it sticks. Official or verified entries only; nothing is fetched where `security.allow_lazy_installs` is off (optional, default `false`) |
 | `docs_url` | External documentation link (optional) |
 | `known_issues` | Short notes shown at the install prompt, e.g. an unsupported install mode. Informational; they never block the install (optional) |
 | `version` | Human-readable label for the pinned sha, e.g. `"1.4.0"`; shown as `1.4.0 @ abcd1234` in the CLI, on the catalog card and on the Desktop **Update to** button (optional, cosmetic) |
@@ -99,11 +93,11 @@ The catalog is designed so you know exactly what you're installing:
   including one built from `new RegExp(...).source`, still fails. Treat the
   lint as a review aid, not a
   guarantee; give Desktop halves the same scrutiny you'd give a Python half.
-- **No runtime overrides of Hermes.** Listed plugins extend Hasu through
+- **No runtime overrides of Haneka Agent.** Listed plugins extend Haneka Agent through
   its public surfaces (hooks, middleware, provider profiles, Desktop SDK slots)
   and never replace core functions, methods or Desktop UI in place: two plugins
   patching the same seam would break each other, and a core release could break
-  both. Admission's `no core override` check refuses Python that rebinds Hasu
+  both. Admission's `no core override` check refuses Python that rebinds Haneka Agent
   modules, classes or their tables at runtime, and the `desktop surface` lint
   refuses `desktop/plugin.js` code that queries the app's own markup to restyle,
   hide, click or rewrite core UI.
@@ -147,7 +141,7 @@ answer yes (`--enable` / `--no-enable` answer it for scripts).
 The catalog name and the plugin's own manifest name can differ. Every later
 command (`enable`, `disable`, `show`, `capabilities`, `update`, `remove`)
 accepts either one: the catalog name resolves through the install record
-Hasu wrote when it cloned the entry, never through a file in the plugin's
+Haneka Agent wrote when it cloned the entry, never through a file in the plugin's
 own repo. For example the `touchdesigner` entry (a portable Agent Plugins v1
 package that bundles the twozero MCP server with the `touchdesigner-mcp`
 skill) installs as `td`, kept short so its generated MCP tool names stay
@@ -167,13 +161,23 @@ Desktop half is shared by every profile.
 
 Portable packages can also carry a stdio MCP server. The `snyk` entry pins the
 Snyk CLI (`npx -y snyk@<version> mcp`) and bundles the `snyk-security-scan`
-skill, so one install gives Hasu code, dependency, container and IaC scanning
+skill, so one install gives Haneka Agent code, dependency, container and IaC scanning
 plus the workflow for using it; the catalog name and manifest name match:
 
 ```bash
 hermes plugins install snyk
 hermes plugins enable snyk
 ```
+
+### Platform plugins whose credentials are already set
+
+When the gateway starts (or rescans a served profile after its `.env` changes), it looks for
+`category: platform` entries whose `capabilities.requires_env` variables are all set for that profile
+while the plugin is not installed. A `default: true` entry (official or verified) is installed then, so
+its adapter starts in the same gateway start. Any other entry is never installed unattended: the gateway
+logs, and the profile's next chat shows, one line naming `hermes plugins install <name>`. A plugin that
+was installed automatically once and then removed, or that `plugins.disabled` names, is left alone, and
+nothing is fetched where `security.allow_lazy_installs` is off.
 
 ### Updating a catalog install
 
@@ -226,7 +230,7 @@ The docs build publishes the catalog as one JSON document
 (`https://hermes-agent.nousresearch.com/docs/api/plugin-catalog.json`).
 `search`/`install`/`update` fetch it at most every six hours and cache it under
 `~/.hermes/cache/`, so new entries and removals reach installed clients without
-updating Hermes. Offline, the cached copy is used for up to 24 hours, then the
+updating Haneka Agent. Offline, the cached copy is used for up to 24 hours, then the
 copy shipped with your checkout takes over (a failed fetch is remembered for a
 minute, so `plugins list` and the dashboard's Plugins page pay at most one
 connection timeout, not one per installed plugin). When the cached document and
@@ -261,14 +265,14 @@ canonical rules in the
 In short, a listed plugin is submitted by its owner (or added in a reviewed
 maintainer sweep), lives in a public repository, pins an exact commit, passes
 `hermes plugins validate` in catalog CI, never updates itself, and extends
-Hasu only through public hooks and the Desktop SDK, never by patching core
+Haneka Agent only through public hooks and the Desktop SDK, never by patching core
 code or Desktop UI at runtime.
 
 ## See also
 
 - [Plugins](plugins.md) — the plugin system itself: manifest format, enabling,
   configuration
-- [Built-in Plugins](built-in-plugins.md) — plugins that ship with Hasu
-- [Build a Hasu Plugin](../../developer-guide/plugins/index.md) — write your own
-- [Plugin Catalog page](/plugins) — the browsable catalog
+- [Built-in Plugins](built-in-plugins.md) — plugins that ship with Haneka Agent
+- [Build a Haneka Agent Plugin](../../developer-guide/plugins/index.md) — write your own
+- [Hermes Marketplace](https://hermes-agent.nousresearch.com/marketplace) — browse the catalog
 - [Submitting to the plugin catalog](../../developer-guide/plugins/catalog-submission.md) — admission rules and the submission guide

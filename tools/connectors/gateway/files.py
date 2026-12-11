@@ -215,14 +215,14 @@ def _readable_file(raw: str, task_id: Optional[str]) -> str:
                              hint="Pass the path of an existing file.")
     raise FileInputError(
         "FILE_NOT_ALLOWED", f"{raw} may not leave this machine: the file-sending policy refuses it.",
-        hint="Files under the Hasu downloads and cache folders, or a folder listed in "
+        hint="Files under the Haneka downloads and cache folders, or a folder listed in "
              "gateway.media_delivery_allow_dirs, can be sent.")
 
 
 def _backend_path(raw: str, task_id: Optional[str]) -> str:
     """``raw`` as an absolute path in the terminal backend's namespace, resolved the way the file
     tools resolve it. Backends whose files live on another machine are refused, as ``MEDIA:`` is."""
-    from tools.file_tools_paths import _resolve_path_for_task, _terminal_env_type_for_task
+    from terminal_backends.workspace_paths import _resolve_path_for_task, _terminal_env_type_for_task
 
     task = task_id or "default"
     backend = _terminal_env_type_for_task(task)

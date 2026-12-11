@@ -14,7 +14,7 @@ platforms: []
 title: JalanCost
 onboarding: false
 known_issues:
-  - "Validated on Linux with Hasu v0.22.7; Android/Termux support has not been validated."
+  - "Validated on Linux with Haneka v0.22.7; Android/Termux support has not been validated."
   - "The recorded demonstration is a direct tool invocation, not a model-issued call."
 capabilities:
   provides_tools:

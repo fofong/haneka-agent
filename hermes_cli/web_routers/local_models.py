@@ -908,7 +908,7 @@ def _terminate_state_pid() -> None:
 
     if not stop_recorded_orphan():
         raise HTTPException(status_code=409, detail=(
-            "Another Hasu process owns this server, or its ownership could not be verified"))
+            "Another Haneka process owns this server, or its ownership could not be verified"))
 
 
 def _stop_server() -> None:
@@ -1062,7 +1062,7 @@ async def local_models_sideload(body: SideloadBody):
     dest.parent.mkdir(parents=True, exist_ok=True)
     try:
         os.link(src, dest)          # hardlink: instant, no extra disk
-    except OSError:
+    except (OSError, AttributeError):
         try:
             os.symlink(src, dest)   # cross-volume fallback
         except OSError:

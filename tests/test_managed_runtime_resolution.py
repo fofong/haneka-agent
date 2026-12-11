@@ -1,13 +1,13 @@
 """Guard: Hermes-owned subprocesses must not resolve managed runtimes by bare PATH.
 
-Hasu installs runtimes for itself — ``uv`` at ``$HERMES_HOME/bin/uv``, Node at
+Haneka installs runtimes for itself — ``uv`` at ``$HERMES_HOME/bin/uv``, Node at
 ``$HERMES_HOME/node``. Neither directory is on the ambient PATH of an arbitrary
-process, so ``shutil.which("uv")`` / ``shutil.which("node")`` in Hasu's own
+process, so ``shutil.which("uv")`` / ``shutil.which("node")`` in Haneka's own
 code has two failure modes:
 
 * the managed runtime is invisible, so the caller reports "not installed" or
   degrades to a slower tier on a machine that has exactly what it needed; and
-* when a system copy also exists, the one Hasu does not own wins — which is
+* when a system copy also exists, the one Haneka does not own wins — which is
   how a generated systemd unit or launchd plist can bake a system Node in and
   keep resolving it across reboots.
 
@@ -47,7 +47,7 @@ _KNOWN_PATH_FRAGMENTS = (
     "WinGet",
 )
 
-# Runtimes Hasu provisions into HERMES_HOME and must therefore resolve
+# Runtimes Haneka provisions into HERMES_HOME and must therefore resolve
 # through a managed-aware helper rather than PATH.
 _MANAGED_COMMANDS = frozenset({"uv", "node", "npm", "npx", "pnpm"})
 
@@ -75,7 +75,7 @@ _EXEMPT_DIRS = (
 # (path, command) -> why. Keep this list short and justified — the default
 # answer for a new call site is a managed-aware helper, not a new exemption.
 _ALLOWED: dict[tuple[str, str], str] = {
-    ("tools/env_probe.py", "uv"): (
+    ("agent/environment_probe.py", "uv"): (
         "Reports the environment the MODEL sees in the terminal tool. The model "
         "can only run what is on that subshell's PATH, which local.py populates "
         "with the managed dirs — so PATH is the correct question to ask here."

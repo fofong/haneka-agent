@@ -55,7 +55,7 @@ def _run(job, adapters):
     config.get_home_channel = lambda p: None
     with patch("gateway.config.load_gateway_config", return_value=config), \
          patch("cron.scheduler.load_config", return_value={"cron": {"wrap_response": False}}), \
-         patch("tools.send_message_tool._send_to_platform", _fake_send_to_platform), \
+         patch("gateway.outbound.send._send_to_platform", _fake_send_to_platform), \
          patch("asyncio.run_coroutine_threadsafe", side_effect=fake_run_coro):
         error = _deliver_result(job, "hello", adapters=adapters, loop=loop)
     return error, standalone
@@ -166,7 +166,7 @@ def test_live_native_adapter_without_platform_block_is_not_treated_as_disabled()
 def test_multiplex_tick_routes_desktop_served_satellite_with_only_local_adapter(
     tmp_path, monkeypatch,
 ):
-    """#139825: a satellite profile also chatted with from Hasu Desktop holds
+    """#139825: a satellite profile also chatted with from Haneka Desktop holds
     ``{LOCAL: adapter}`` in ``_profile_adapters``. LOCAL carries no platform credential, so its
     cron tick must still hand it the routed primary view — before, the non-empty map skipped
     ``SharedRouteAdapters`` and delivery fell through to the profile's own credentialless config

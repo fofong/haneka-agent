@@ -10,14 +10,14 @@ covers the operational concerns: starting them all together, viewing logs
 across profiles, preventing the host from sleeping, and recovering from common
 launchd/systemd quirks.
 
-If you only run one Hasu agent, you don't need this page — see
+If you only run one Haneka Agent, you don't need this page — see
 [Profiles](./profiles.md) for the basics. And if your instances live on
 *different* machines that one desktop app should reach simultaneously, see
-[Connecting Desktop to Many Hasu Instances](./multi-connection-desktop.md).
+[Connecting Desktop to Many Haneka Instances](./multi-connection-desktop.md).
 
 ## When to use this
 
-You want this setup when you have two or more Hasu agents that should all
+You want this setup when you have two or more Haneka Agents that should all
 be online at the same time. Common reasons:
 
 - A personal assistant on one Telegram bot and a coding agent on another
@@ -84,7 +84,7 @@ stop or restart just their own bots without stopping the host:
   profile**, whichever profile launched it. When the host owner is another
   profile's standalone gateway (an unmigrated per-profile fleet) it never serves
   this profile, so `--replace` starts beside it exactly as a plain `run` does,
-  instead of refusing and respawn-storming under the supervisor. An older Hasu
+  instead of refusing and respawn-storming under the supervisor. An older Haneka
   wrote a systemd drop-in (`hermes-gateway.service.d/20-replace.conf`) that
   forced `--replace` onto the unit; `hermes update` / `hermes gateway restart`
   now remove that file. `hermes gateway run --force` starts a separate gateway
@@ -249,6 +249,79 @@ standalone profile and never serves it, parked or not, so `stop` and `start` on
 that profile keep their per-process meaning. Parking is the multiplex-native way
 to take one profile offline — it is what closes the "per-profile stop/restart"
 gap the [temporary shim](#temporary-gatewaystandalone-true) was kept open for.
+
+### Profiles a plugin runs elsewhere
+
+A plugin that runs a profile's whole backend somewhere other than this host (for
+example in a sandbox) marks the profile with
+`<hermes root>/profiles_run_elsewhere/<profile>.json`, containing
+`{"plugin": "<plugin name>", "since": "<ISO 8601 time>"}`. While that file
+exists, nothing on the host runs the profile, whether or not the plugin is
+running:
+
+- the host gateway does not serve it (platforms, cron, Kanban watchers,
+  `/p/<profile>/` routes), and the Desktop cron ticker skips it;
+- no agent is built for it, an agent built before the profile was marked runs
+  no further turn, and no cron ticker on the host (the gateway's, the
+  Desktop's, a cron provider's built-in fallback) runs its jobs;
+- `hermes -p <profile> chat`, `acp`, `cron run`, `cron tick`, `serve` and
+  `dashboard` exit with a message naming the plugin;
+- `hermes -p <profile> gateway run` exits 78, and `hermes gateway ensure`
+  refuses it (`profile_runs_elsewhere`);
+- the dashboard's cron, session, file and Webapp requests for it answer `409`,
+  and the Kanban dispatcher leaves cards assigned to it in `ready`
+  (`skipped_nonspawnable`).
+
+The default profile can be marked too. The host gateway runs as the default
+profile, so it then refuses to start; stop it before marking `default`. A
+running host gateway drops a newly marked named profile at its next rescan
+(30 seconds). A gateway or a `hermes serve` / `hermes dashboard` backend that
+was started as the marked profile itself is not stopped by the marker: it runs
+no further turn and no cron job for the profile, but it stays up until it is
+stopped, so stop it before marking. A marker that cannot be read still counts;
+only the plugin name is then unknown.
+
+While a profile is marked, host processes load no env file and no secret source
+from its home when they start: a `hermes -p <profile> …` command, and a plugin's
+own host process started under that home, read no `.env` or `.op.env` there and
+resolve none of its `secrets:` sources, and a host gateway or dashboard that
+serves the profile resolves none of them either. The marking plugin supplies
+what its own host process needs. A command that looks up one value later gets
+none from that `.env` either, so `hermes -p <profile> status` and `hermes -p
+<profile> config` show the profile's keys as not set, with one line saying why;
+a key saved through the plugin's host process is still written to the file.
+Host commands also start nothing the profile's own files name: `hermes -p
+<profile> hooks test` runs no shell hook, and `hermes -p <profile> mcp test`
+(or `mcp add`) refuses before it starts or calls an MCP server.
+
+The marker lives under the Haneka Agent root, never in a profile home, so the
+profile's own backend cannot remove it. Host-side plugin code sets, reads and
+clears it with three functions of the
+[public plugin API](../developer-guide/plugins/public-api.md):
+
+```python
+from hermes_cli.profiles_run_elsewhere import (
+    clear_profile_run_elsewhere, mark_profile_run_elsewhere, run_elsewhere,
+)
+
+mark_profile_run_elsewhere("ops", "my-plugin")   # before the backend starts elsewhere
+entry = run_elsewhere("ops")                     # entry.plugin == "my-plugin"; None when unmarked
+clear_profile_run_elsewhere("ops", "my-plugin")  # once that backend has stopped
+```
+
+`mark_profile_run_elsewhere` and `clear_profile_run_elsewhere` raise
+`ValueError` for a marker another plugin owns. Other writers write the file
+under a name that starts with `.` in that folder and rename it over
+`<profile>.json`. Only a missing folder means that nothing is marked: if
+anything else is in its place, or it cannot be read, the host runs no profile
+until that is fixed. The one exception is a process that is denied the folder.
+The plugin keeps the folder out of the backend it runs, so such a process
+applies none of these refusals, and that backend keeps running its own
+profile. To run the profile on this host again,
+turn it off in the plugin. If the plugin is no longer installed or no longer
+loads, the refusal names the marker file: deleting that file lets Haneka Agent run
+the profile on this host again. Do not delete it while the plugin still runs
+the profile.
 
 ### No new per-profile gateways
 
@@ -468,7 +541,7 @@ using the default listener's existing credentials.
   is enabled only on a secondary profile. A shared-bot satellite (no bot of
   its own, reached through `profile_routes`) delivers through the shared bot
   only to a chat a route maps to it, the same rule as its cron jobs and its
-  `send_message` sends and reactions; any other target, including an unrouted
+  `send_message` sends; any other target, including an unrouted
   home channel, fails (502). On every platform except Telegram, Slack, Matrix
   and Mattermost (whose thread ids are scoped to a chat), a `thread_id` target
   needs a route that names that `thread_id`; a chat-only route does not cover
@@ -596,7 +669,7 @@ default profile's. MCP servers are connected **per profile**: two profiles that
 both name a server `github` with their own token get two connections and each
 sees only its own tools; profiles whose `mcp_servers` entry is identical (same
 route *and* credentials, including mTLS `client_cert`/`client_key`) share one
-connection, and an owner's `/reload-mcp`
+connection, and an owner's `/reload mcp`
 re-registers the sharing profiles' tools without them reloading. `auth: oauth`
 servers are never shared across profiles: each profile holds its own token under
 its own `mcp-tokens/` and opens its own connection. Startup connects profiles one
@@ -631,7 +704,7 @@ are resolved per profile as well. Kanban, profile-scoped skills/memory/SOUL, and
 model routing all behave per-profile exactly as they do with separate gateways.
 
 Outbound identity is per profile too. A turn running for profile `P` that calls
-the `send_message` tool (send, react, media) posts through `P`'s own bot;
+the `send_message` tool (send, media) posts through `P`'s own bot;
 so do the "Gateway shutting down/restarted" and `/update` notices for `P`'s
 sessions, `/loop` wakeups set from `P`'s chats, and the Discord
 unauthorized-slash operator alert of `P`'s Discord bot (to `P`'s home
@@ -641,13 +714,13 @@ clear error — it never falls back to the default profile's bot.
 Tool and memory-provider credentials follow the same rule. Hosted OCR
 (`FIRECRAWL_API_KEY`), Modal / Browser Use cloud gates, the mem0 OSS OpenAI
 key, xAI video, and every memory-provider identity (`MEM0_USER_ID`,
-`SUPERMEMORY_CONTAINER_TAG`, `RETAINDB_PROJECT`, `OPENVIKING_ACCOUNT/USER`,
+`SUPERMEMORY_CONTAINER_TAG`, `OPENVIKING_ACCOUNT/USER`,
 `HINDSIGHT_BANK_ID`, `HERMES_HONCHO_HOST`) are read from the routed profile's
 `.env`, so a secondary profile's memories land in **its** account/bank/project
 (or the provider's per-profile default), never the default profile's. Custom
 endpoints travel with their keys — `OPENAI_BASE_URL`, `XAI_BASE_URL`,
 `NOUS_INFERENCE_BASE_URL`, `GATEWAY_PROXY_URL`, Firecrawl / Browserbase /
-RetainDB / Supermemory / Honcho / Hindsight URLs — so a profile's key is never
+Supermemory / Honcho / Hindsight URLs — so a profile's key is never
 sent to another profile's proxy or self-hosted server. `WEIXIN_HOME_CHANNEL`,
 `HERMES_LANGUAGE` and `display.language`, and `hooks.outbound[].secret_env` are
 likewise per profile, and end-of-session memory extraction for an evicted
@@ -698,7 +771,7 @@ profile and never shares with the default or any sibling:
 | Dashboard actions (`hermes -p <name> …` spawned by the Desktop/dashboard) | A scrubbed child env pinned to that profile's `HERMES_HOME` | The child loads its own `.env`; the dashboard profile's tokens and ports are not inherited |
 | Every child that acts for a served profile (slash worker, Bot Chat delivery, A2A forward, `key_cmd` helper, browser driver) | That profile's own `.env` + secret sources over a credential-scrubbed base — with or without `gateway.multiplex_profiles` (the Desktop/dashboard `?profile=` route counts) | Absent from the child — a key that reached the launch process only through systemd / Compose / the shell is never inherited by another profile's child |
 | Authorization gates in a child spawned for another profile (`*_ALLOWED_USERS` / `*_ALLOWED_CHANNELS` / `*_IGNORED_CHANNELS` / `*_ALLOW_ALL_USERS` / `*_ALLOW_BOTS`, `GATEWAY_ALLOW*`) — dashboard `hermes -p <name>` actions, kanban workers, Bot Chat delivery, the post-update per-profile `gateway restart` | The child's own `.env` / `config.yaml`, loaded by the child itself | Closed (the adapter's documented default) — a gate exported into the spawning process by a unit file or the shell is dropped before the child starts, so profile B never enforces profile A's channel or user list; a same-profile child keeps it |
-| Routed-profile detection in an embedding host that mirrors the served profile into the live `HERMES_HOME` env var for legacy readers (Hasu WebUI) | The launch home the host pinned with `hermes_constants.pin_process_hermes_home()`; MCP connection keys, the launch-env strip for a served profile's children, the bridged allow-all seed and the `terminal.*` env-bridge guard all compare against it | Without a pin the live env var is the launch home, exactly as before — a host that never mutates `HERMES_HOME` needs nothing |
+| Routed-profile detection in an embedding host that mirrors the served profile into the live `HERMES_HOME` env var for legacy readers (Haneka WebUI) | The launch home the host pinned with `hermes_constants.pin_process_hermes_home()`; MCP connection keys, the launch-env strip for a served profile's children, the bridged allow-all seed and the `terminal.*` env-bridge guard all compare against it | Without a pin the live env var is the launch home, exactly as before — a host that never mutates `HERMES_HOME` needs nothing |
 | The launch (default) profile's own credentials in a `hermes serve` / dashboard process that also serves another profile | Its `.env` + secret sources over the process env **frozen the moment the first other profile is served**; not re-read afterwards | A credential rotated only in the process env (`systemctl set-environment`, a refreshed `op run` wrapper that did not re-exec) is not picked up until the process restarts — put rotating keys in `.env` or a secret source, or restart after rotating |
 | Cron `.env` tuning (`HERMES_CRON_TIMEOUT`, `HERMES_MODEL` fallback, `HERMES_CRON_MAX_PARALLEL`, prefill file), worker / Bot Chat child env | The profile's own `.env`; children never inherit the default profile's `.env` settings or bridged `TERMINAL_*` policy | Cron defaults / model refusal, exactly as a standalone `hermes -p <name> gateway run` |
 | Kanban workers and notifications for a profile's tasks | The assignee's `.env` + `config.yaml` (toolset pin, terminal backend, media policy, display language) | — |
@@ -883,7 +956,7 @@ delivery to that user's DM without an extra route. The routed profile does not n
 own `platforms.<platform>` block for this: the shared bot's authorization comes
 from the route, not from the satellite's config.
 
-A routed profile's `send_message` sends and reactions, and plugin
+A routed profile's `send_message` sends, and plugin
 `ctx.platform_actions`, follow the same target rule, with one addition: during a
 turn, the conversation that turn came from also qualifies whenever the inbound
 route matcher would hand it to that profile. That covers guild-only routes, a
@@ -1168,7 +1241,7 @@ the host gateway with `gateway.standalone: true` (see
 [No new per-profile gateways](#no-new-per-profile-gateways)), which
 `hermes gateway migrate --multiplex` respects.
 
-### Docker / Hasu Cloud (s6-supervised container)
+### Docker / Haneka Cloud (s6-supervised container)
 
 Inside the official image every profile has an s6 slot
 (`/run/hermes-service/gateway-<profile>`). The container's boot registers every *named*

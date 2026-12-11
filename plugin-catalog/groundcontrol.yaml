@@ -3,7 +3,7 @@ repo: https://github.com/teckedd-code2save/hermes-groundcontrol
 sha: d2905e9cdd710aaa20217e1c24a8091cdf8b9dcc
 version: "0.2.0"
 requires_hermes: ">=0.17.0"
-title: "GroundControl for Hasu"
+title: "GroundControl for Haneka"
 category: tools
 description: "Inspect deployment health, investigate deployment evidence and guide approved GroundControl operations from Hermes."
 maintainer: teckedd-code2save

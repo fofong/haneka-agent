@@ -6,11 +6,11 @@ sidebar_label: Delegation provider plugins
 # Delegation Provider Plugins
 
 A delegation provider decides **how each `delegate_task` task becomes a child run**: which model,
-provider, endpoint and reasoning effort the subagent uses, or which Hasu profile it runs as. It can
+provider, endpoint and reasoning effort the subagent uses, or which Haneka Agent profile it runs as. It can
 also add per-task parameters to the `delegate_task` schema, such as an enum of profile names or of
 titled model options, so the model picks a route per task.
 
-Hasu core keeps the whole subagent lifecycle: spawning, isolation, leaf/orchestrator roles, depth
+Haneka Agent core keeps the whole subagent lifecycle: spawning, isolation, leaf/orchestrator roles, depth
 limits, concurrency, background completion units, stop fan-out, result assembly, `output_schema`
 validation and progress. A provider only answers "which route does this task take".
 
@@ -112,7 +112,7 @@ A route is a dict with any of:
   same gates as `/fast` (and, for `ultrafast`, the signed-in Codex account's catalog). A tier the
   route does not offer refuses the task; otherwise it applies to that child only and is re-applied
   after the child is built, so a custom provider's `extra_body` cannot restore another tier.
-- `profile`: the name of a Hasu profile. The child runs **as that profile**: its `config.yaml`,
+- `profile`: the name of a Haneka Agent profile. The child runs **as that profile**: its `config.yaml`,
   primary model and credentials (a `model.default` alias or named provider resolves exactly as at
   CLI startup), credential pool, fallback chain, reasoning (`agent.reasoning_effort` and
   `agent.reasoning_overrides`), skills, `SOUL.md` and terminal policy. Core binds that profile's
@@ -156,7 +156,7 @@ when a fallback provider took over. The `default` backend's children leave the r
 
 `display_name` and `summary` (one user-facing line; never shown to the model) label your backend in
 pickers such as `/delegation`. A plugin uses `ctx.delegation_backends` (same methods; `list_backends()` returns
-plain dicts). It is a host remote facade, so under `plugins.isolation: host` it acts on the Hasu process, not
+plain dicts). It is a host remote facade, so under `plugins.isolation: host` it acts on the Haneka Agent process, not
 the plugin host. Core code calls `agent.delegation_backends` directly:
 
 | Call | Does |
@@ -197,7 +197,7 @@ that changes during a conversation.
 ## Process isolation
 
 Every argument and return value is plain JSON, so a provider runs unchanged under
-`plugins.isolation: host`: Hasu holds a proxy that subclasses `DelegationProvider` and every call
+`plugins.isolation: host`: Haneka Agent holds a proxy that subclasses `DelegationProvider` and every call
 runs in the plugin host process.
 
 ## Testing
@@ -205,5 +205,5 @@ runs in the plugin host process.
 Load the plugin through the real discovery path against a temporary `HERMES_HOME` whose
 `config.yaml` sets `plugins.enabled`, `delegation.backend` and `delegation.backends.<name>`, then assert on behaviour: the
 `delegate_task` definition from `tools.registry.registry.get_definitions({"delegate_task"})` carries
-your parameter, and `tools.delegate_tool.delegate_task(...)` hands each child the route you chose.
-`tests/tools/test_delegation_backends.py` in the Hasu repo is a complete example.
+your parameter, and `agent.subagents.spawn.delegate_task(...)` hands each child the route you chose.
+`tests/tools/test_delegation_backends.py` in the Haneka Agent repo is a complete example.

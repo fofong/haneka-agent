@@ -128,9 +128,7 @@ class TestEditMessageFinalizeSignature:
             ("plugins.platforms.slack.adapter", "SlackAdapter"),
             ("plugins.platforms.matrix.adapter", "MatrixAdapter"),
             ("plugins.platforms.mattermost.adapter", "MattermostAdapter"),
-            ("plugins.platforms.feishu.adapter", "FeishuAdapter"),
             ("plugins.platforms.whatsapp.adapter", "WhatsAppAdapter"),
-            ("plugins.platforms.dingtalk.adapter", "DingTalkAdapter"),
         ],
     )
     def test_edit_message_accepts_finalize(self, module_path, class_name):
@@ -1252,7 +1250,7 @@ class TestUtf16OverflowDetection:
 
         # The fix: stream consumer detects UTF-16 overflow using the adapter's
         # length function.  Without that, len() would return 2200 (under the
-        # limit) and Hasu would attempt a single over-limit Telegram send.
+        # limit) and Haneka would attempt a single over-limit Telegram send.
         sent_texts = [call.kwargs["content"] for call in adapter.send.call_args_list]
         assert len(sent_texts) == 2, (
             "UTF-16 overflow not detected — emoji text bypassed split path"

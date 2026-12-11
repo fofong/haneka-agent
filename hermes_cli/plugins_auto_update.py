@@ -47,7 +47,7 @@ def plugin_update_lock(target: Path) -> Iterator[None]:
         stack.enter_context(_file_lock(lock, _holder(str(lock)), _LOCK_WAIT_SECONDS, "plugin update busy"))
     except TimeoutError as exc:
         raise _pc().PluginOperationError(
-            f"Plugin '{target.name}' is already being updated by another Hasu process; "
+            f"Plugin '{target.name}' is already being updated by another Haneka process; "
             "nothing was changed. Try again when that update finishes.") from exc
     with stack:
         yield
@@ -125,7 +125,7 @@ def set_auto_update(enabled: bool) -> dict[str, Any]:
 
     if is_managed():
         raise _pc().PluginOperationError(
-            "This Hasu install's configuration is managed by a package manager; set plugins.auto_apply there.")
+            "This Haneka install's configuration is managed by a package manager; set plugins.auto_apply there.")
     write_config_key(get_config_path(), "plugins.auto_apply", bool(enabled))
     if enabled:
         _clear_check_marker(get_hermes_home())

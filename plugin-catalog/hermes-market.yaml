@@ -15,7 +15,7 @@ screenshots:
   - https://raw.githubusercontent.com/snuff12/hermes-market/3def9a2c282330a080d6e43f221daa2ca5d9988f/docs/screenshots/native-tools.png
 readme: true
 platforms: [linux, macos]
-title: Hasu Market
+title: Haneka Market
 known_issues:
   - Seller execution and the local browser approval gateway are separately operated services.
   - The public demo uses a fixed Cloudflare Tunnel and depends on its host computer staying online.

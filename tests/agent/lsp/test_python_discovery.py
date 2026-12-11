@@ -1,4 +1,4 @@
-"""Pyright uses the project environment before the Hasu runtime fallback."""
+"""Pyright uses the project environment before the Haneka runtime fallback."""
 
 import os
 import subprocess

@@ -20,16 +20,16 @@
     "fix": "pnpm -r fix",
     "prepare": "node -e \"const {existsSync}=require('fs');const {spawnSync}=require('child_process');if(existsSync('.git'))spawnSync('lefthook',['install'],{stdio:'inherit',shell:true})\""
   },
-  "//": "repository/bugs/homepage point at the placeholder hasu fork repo (4hx96f8jfk-cmyk/hasu-agent) — update all three to the real public hasu repo before release.",
+  "//": "repository/bugs/homepage point at the placeholder hasu fork repo (fofong/haneka-agent) — update all three to the real public hasu repo before release.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/4hx96f8jfk-cmyk/hasu-agent.git"
+    "url": "git+https://github.com/fofong/haneka-agent.git"
   },
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/4hx96f8jfk-cmyk/hasu-agent/issues"
+    "url": "https://github.com/fofong/haneka-agent/issues"
   },
-  "homepage": "https://github.com/4hx96f8jfk-cmyk/hasu-agent#readme",
+  "homepage": "https://github.com/fofong/haneka-agent#readme",
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "eslint": "10.12.0",

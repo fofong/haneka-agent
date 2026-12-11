@@ -1,4 +1,4 @@
-"""Read-only cron ledger blocks for the desktop cron panel (HASU B4 views / D3).
+"""Read-only cron ledger blocks for the desktop cron panel (HANEKA B4 views / D3).
 
 Two blocks the run history does not surface, both read straight from the shared
 ``cron/executions.db`` (writers: :mod:`cron.executions` / :mod:`cron.missed_runs`

@@ -127,7 +127,7 @@ class TestBangExecution:
         real_import = builtins.__import__
 
         def block_sanitizer(name, *args, **kwargs):
-            if name == "tools.environments.local":
+            if name == "terminal_backends.local":
                 raise ImportError("environment sanitizer unavailable")
             return real_import(name, *args, **kwargs)
 
@@ -239,7 +239,7 @@ class TestBangApprovalGate:
 # ── THE load-bearing invariant ─────────────────────────────────────────────
 
 _SEED_HISTORY = [
-    {"role": "system", "content": "You are Hermes."},
+    {"role": "system", "content": "You are Haneka Agent."},
     {"role": "user", "content": "hello"},
     {"role": "assistant", "content": "Hi there."},
     {"role": "user", "content": "list the files"},

@@ -27,7 +27,7 @@ export interface SendDiagnosticsState {
    *  to the bundle as error-context.txt, redacted server-side). */
   errorContext?: string
   error?: string
-  /** Editable, user-reviewed HaSu issue fields. These never contain collected logs. */
+  /** Editable, user-reviewed Haneka issue fields. These never contain collected logs. */
   actual?: string
   expected?: string
   reproduction?: string
@@ -94,7 +94,7 @@ export function requestSendDiagnostics(errorContext?: string, options: SendDiagn
   })
 }
 
-export function updateHasuReportDraft(field: 'actual' | 'expected' | 'reproduction', value: string): void {
+export function updateHanekaReportDraft(field: 'actual' | 'expected' | 'reproduction', value: string): void {
   const current = $sendDiagnostics.get()
 
   if (current?.phase === 'consent') {
@@ -150,10 +150,10 @@ export async function confirmSendDiagnostics(): Promise<void> {
 
   try {
     if (window.hermesDesktop?.productVariant === 'hasu') {
-      const submit = window.hermesDesktop.submitHasuReport
+      const submit = window.hermesDesktop.submitHanekaReport
 
       if (!submit) {
-        throw new Error('HaSu report submission is unavailable in this app build.')
+        throw new Error('Haneka report submission is unavailable in this app build.')
       }
 
       const result = await submit({

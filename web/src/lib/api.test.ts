@@ -20,7 +20,7 @@ vi.mock("./dashboard-auth-reload", () => ({
   clearDashboardTokenReloadAttempt: reloadMocks.clearDashboardTokenReloadAttempt,
 }));
 
-const SESSION_HEADER = "X-Hasu-Session-Token";
+const SESSION_HEADER = "X-Haneka-Session-Token";
 
 beforeEach(() => {
   reloadMocks.attemptDashboardTokenReloadOnce.mockReset();
@@ -93,6 +93,30 @@ describe("fetchJSON", () => {
     await expect(fetchJSON("/api/status")).resolves.toEqual({ ok: true });
 
     expect(reloadMocks.clearDashboardTokenReloadAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the reload latch when the page carries no session token", async () => {
+    // The gateway's own listener withholds the session token from the page: no
+    // token exists, protected /api calls 401, and a reload cannot mint one. A
+    // 2xx (e.g. /api/status) must not re-arm the one-shot reload there, or the
+    // two interleave into an endless reload loop.
+    Object.defineProperty(window, "__HERMES_SESSION_TOKEN__", {
+      configurable: true,
+      value: "",
+      writable: true,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        json: async () => ({ ok: true }),
+        ok: true,
+        status: 200,
+      })),
+    );
+
+    await expect(fetchJSON("/api/status")).resolves.toEqual({ ok: true });
+
+    expect(reloadMocks.clearDashboardTokenReloadAttempt).not.toHaveBeenCalled();
   });
 });
 
@@ -372,8 +396,8 @@ describe("session token stays on the dashboard origin", () => {
     const fetchMock = jsonFetchMock();
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(authedFetch(url)).rejects.toThrow(/Refusing to send the Hasu session/);
-    await expect(fetchJSON(url)).rejects.toThrow(/Refusing to send the Hasu session/);
+    await expect(authedFetch(url)).rejects.toThrow(/Refusing to send the Haneka session/);
+    await expect(fetchJSON(url)).rejects.toThrow(/Refusing to send the Haneka session/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -18,15 +18,15 @@ def _allow(monkeypatch, root):
 
 def test_spaced_path_through_a_symlink_is_one_attachment(tmp_path, monkeypatch):
     real = tmp_path / "real"
-    (real / "Hasu agent").mkdir(parents=True)
-    (real / "Hasu agent" / "notes.md").write_text("hi", encoding="utf-8")
+    (real / "Haneka Agent").mkdir(parents=True)
+    (real / "Haneka Agent" / "notes.md").write_text("hi", encoding="utf-8")
     link = tmp_path / "link"
     link.symlink_to(real)
     _allow(monkeypatch, tmp_path)
 
-    media, cleaned = BasePlatformAdapter.extract_media(f"Done.\nMEDIA:{link}/Hasu agent/notes.md\n")
+    media, cleaned = BasePlatformAdapter.extract_media(f"Done.\nMEDIA:{link}/Haneka Agent/notes.md\n")
 
-    assert media == [(f"{link}/Hasu agent/notes.md", False)]
+    assert media == [(f"{link}/Haneka Agent/notes.md", False)]
     assert cleaned == "Done."
 
 

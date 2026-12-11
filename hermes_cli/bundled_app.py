@@ -68,7 +68,7 @@ def resolve_bundle_layout(
     *project_root* is the payload's ``repo/`` tree — the install root a
     bundled backend runs from. The app sits two directories above the
     payload on Windows and Linux, and four above it on macOS, where the
-    payload lands in ``Hermes.app/Contents/Resources``.
+    payload lands in ``Haneka Agent.app/Contents/Resources``.
 
     The macOS offset is detected from the directory names themselves
     rather than from *platform*, so a layout can be resolved for any host
@@ -160,13 +160,14 @@ def launch_detached(
 
     The child outlives this process: it leads a new session on POSIX, and
     on Windows it gets the detach creation flags (new process group, own
-    hidden console, breakaway from any job object). Its stdio goes to the
+    hidden console, breakaway from any job object that allows it). Its stdio goes to the
     null device, because the terminal that ran ``hermes desktop`` is free
     to close the moment this call returns.
     """
-    from hermes_cli._subprocess_compat import windows_detach_popen_kwargs
+    from hermes_cli._subprocess_compat import popen_detached
 
-    child = subprocess.Popen(
+    # detached-spawn: ok — the desktop app launch, meant to outlive the CLI that opens it
+    child = popen_detached(
         argv,
         cwd=str(cwd) if cwd is not None else None,
         env=env,
@@ -174,7 +175,5 @@ def launch_detached(
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         close_fds=True,
-        # detached-spawn: ok — the desktop app launch, meant to outlive the CLI that opens it
-        **windows_detach_popen_kwargs(),
     )
     return child.pid

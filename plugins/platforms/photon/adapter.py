@@ -30,7 +30,7 @@ else:
     try:
         import httpx
         HTTPX_AVAILABLE = True
-    except ImportError:  # pragma: no cover - httpx is already a Hasu dep
+    except ImportError:  # pragma: no cover - httpx is already a Haneka dep
         HTTPX_AVAILABLE = False
         httpx = None
 
@@ -51,8 +51,8 @@ from utils import atomic_json_write
 from .auth import load_project_credentials
 # Sidecar dir resolution is lazy (never at import): it probes the filesystem and may
 # mirror files. Tests monkeypatch sidecar_paths._SIDECAR_DIR.
-from .sidecar_paths import _NPM_ERROR_LOG_MAX_CHARS, _lock_newer_than_install, _npm_error_log, _sidecar_dir
-from .sidecar_paths import dir_writable as _dir_writable
+from .sidecar_paths import _NPM_ERROR_LOG_MAX_CHARS, _is_in_sealed_bundle, _lock_newer_than_install, _npm_error_log, _sidecar_dir
+from .sidecar_paths import dir_writable as _dir_writable, sealed_bundle_deps_missing
 from hermes_constants import find_node_executable, with_hermes_node_path
 import contextlib
 
@@ -78,7 +78,7 @@ _PHOTON_RETRYABLE_PATTERNS = (
     "internal sidecar error", "upstream connect error", "upstream unavailable", "connection dropped",
     "reset reason: overflow", "upstream_overflow", "upstream_unavailable")
 # iMessage emits Open Graph preview art as attachments right after a URL message;
-# suppress those so Hasu sees the link once.
+# suppress those so Haneka sees the link once.
 _RICHLINK_PREVIEW_SUPPRESS_SECONDS = 30.0
 _RICHLINK_PREVIEW_ATTACHMENT_SUFFIX = ".pluginpayloadattachment"
 _TYPING_COOLDOWN_SECONDS = 5.0  # per chat; reduces gRPC pressure during overflow
@@ -284,6 +284,75 @@ def _sidecar_deps_stale() -> bool:
     """True when node_modules predates the lockfile (`hermes update` rewrites it without
     reinstalling); False if either file is missing."""
     return _lock_newer_than_install(_sidecar_dir())
+
+
+@contextlib.contextmanager
+def _exclusive_lock(handle):
+    """Exclusive, crash-released lock on an open file (flock / msvcrt)."""
+    if os.name == "nt":
+        import msvcrt
+        if handle.seek(0, os.SEEK_END) == 0:
+            handle.write(b"\0")
+            handle.flush()
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)  # gives up after ~10 s: that connect retries
+        try:
+            yield
+        finally:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def _ensure_sidecar_deps_blocking() -> None:
+    """Cold-install or refresh sidecar node_modules before spawn (blocking; run off the loop).
+
+    Every served profile imports this plugin under its own module name and multiplexed profiles connect
+    concurrently, while ``npm ci`` deletes node_modules before installing. So the checks and the install
+    hold a file lock in the shared sidecar dir (a module-level lock is not shared across those imports):
+    mid-install, spectrum-ts exists before npm writes its install marker."""
+    sidecar_dir = _sidecar_dir()
+    if _is_in_sealed_bundle(sidecar_dir):
+        if not sidecar_deps_installed():
+            raise PhotonSidecarStartupError(
+                sealed_bundle_deps_missing(sidecar_dir), code="SIDECAR_DEPS_MISSING", retryable=False)
+        return  # sealed bundle with baked deps: never create a lock file inside the signed app
+    lock_path = sidecar_dir / ".photon-install.lock"
+    try:
+        handle = open(lock_path, "a+b")
+    except OSError as exc:
+        if _dir_writable(sidecar_dir):  # another profile may be installing here: never go on unlocked
+            raise PhotonSidecarStartupError(
+                f"Cannot open the Photon sidecar install lock {lock_path}: {exc}", code="SIDECAR_LOCK_FAILED") from exc
+        if not sidecar_deps_installed():
+            raise PhotonSidecarStartupError(
+                f"Photon sidecar deps are not installed in the read-only {sidecar_dir}. "
+                f"Run: cd {sidecar_dir} && npm ci   (or `hermes photon setup`)",
+                code="SIDECAR_DEPS_MISSING", retryable=False) from exc
+        return  # a read-only tree with baked deps: nothing installs there
+    with handle, _exclusive_lock(handle):
+        if not sidecar_deps_installed():
+            # Hosted images have no CLI for `hermes photon setup`: connect bootstraps deps itself.
+            logger.info("[photon] sidecar deps not installed; installing into %s", _sidecar_dir())
+            _reinstall_sidecar_deps()
+            if not sidecar_deps_installed():
+                # Deterministic on immutable images — non-retryable so it doesn't spin silently.
+                raise PhotonSidecarStartupError(
+                    f"Photon sidecar deps could not be installed into "
+                    f"{_sidecar_dir()} (see log for the npm error). "
+                    f"Run: cd {_sidecar_dir()} && npm ci   (or `hermes photon setup`)",
+                    code="SIDECAR_DEPS_MISSING", retryable=False)
+        # `hermes update` bumps the lockfile without reinstalling node_modules; the sidecar
+        # would spawn against stale deps and die on every reconnect.
+        if _sidecar_deps_stale():
+            logger.warning("[photon] sidecar deps are stale (lockfile newer than install); reinstalling before start")
+            _reinstall_sidecar_deps()
 
 
 def _reinstall_sidecar_deps() -> None:
@@ -588,7 +657,7 @@ def _lookup_sent_text(chat_id: Optional[str], message_id: Optional[str]) -> Opti
 def _attachment_body(space_id: str, safe_path: str, *, kind: str, name: Optional[str] = None,
                      mime_type: Optional[str] = None, caption: Optional[str] = None) -> dict[str, Any]:
     """``/send-attachment`` body; spectrum-ts infers name/mimeType from the extension,
-    so optional keys are only sent when Hasu supplied them."""
+    so optional keys are only sent when Haneka supplied them."""
     body: dict[str, Any] = {
         "spaceId": space_id, "path": safe_path, "kind": "voice" if kind == "voice" else "attachment"}
     body.update({k: v for k, v in (("name", name), ("mimeType", mime_type), ("caption", caption)) if v})
@@ -689,7 +758,7 @@ class PhotonAdapter(BasePlatformAdapter):
         return f"http://{self._sidecar_bind}:{self._sidecar_port}{path}"
 
     def _sidecar_headers(self) -> dict[str, str]:
-        return {"X-Hasu-Sidecar-Token": self._sidecar_token}
+        return {"X-Haneka-Sidecar-Token": self._sidecar_token}
 
     # -- Connection lifecycle ------------------------------------------------------
 
@@ -1020,7 +1089,7 @@ class PhotonAdapter(BasePlatformAdapter):
 
     @classmethod
     def _pid_is_sidecar(cls, pid: int) -> bool:
-        """True if ``pid``'s command line is a Photon sidecar (any Hasu checkout)."""
+        """True if ``pid``'s command line is a Photon sidecar (any Haneka checkout)."""
         out = cls._quick_stdout(["ps", "-p", str(pid), "-o", "command="])
         return out is not None and "photon/sidecar/index.mjs" in out
 
@@ -1073,22 +1142,7 @@ class PhotonAdapter(BasePlatformAdapter):
 
     async def _ensure_sidecar_deps(self) -> None:
         """Cold-install or refresh sidecar node_modules before spawn (off the loop)."""
-        if not sidecar_deps_installed():
-            # Hosted images have no CLI for `hermes photon setup`: connect bootstraps deps itself.
-            logger.info("[photon] sidecar deps not installed; installing into %s", _sidecar_dir())
-            await asyncio.to_thread(_reinstall_sidecar_deps)
-            if not sidecar_deps_installed():
-                # Deterministic on immutable images — non-retryable so it doesn't spin silently.
-                raise PhotonSidecarStartupError(
-                    f"Photon sidecar deps could not be installed into "
-                    f"{_sidecar_dir()} (see log for the npm error). "
-                    f"Run: cd {_sidecar_dir()} && npm ci   (or `hermes photon setup`)",
-                    code="SIDECAR_DEPS_MISSING", retryable=False)
-        # `hermes update` bumps the lockfile without reinstalling node_modules; the sidecar
-        # would spawn against stale deps and die on every reconnect.
-        if _sidecar_deps_stale():
-            logger.warning("[photon] sidecar deps are stale (lockfile newer than install); reinstalling before start")
-            await asyncio.to_thread(_reinstall_sidecar_deps)
+        await asyncio.to_thread(_ensure_sidecar_deps_blocking)
 
     async def _apply_spectrum_patch(self, hide_flags: int) -> None:
         """Run the mixed-attachment patch script (best-effort, off the loop: up to 10s, every reconnect)."""
@@ -1345,7 +1399,7 @@ class PhotonAdapter(BasePlatformAdapter):
         text-capture mode like the base fallback."""
         if not choices:  # open-ended: base plain-text behaviour is right
             return await super().send_clarify(chat_id, question, choices, clarify_id, session_key, metadata)
-        from tools.clarify_gateway import mark_awaiting_text
+        from approval.clarify_gateway import mark_awaiting_text
         mark_awaiting_text(clarify_id)
         result = await self._sidecar_send_poll(chat_id, question, list(choices))
         if not result.success:
@@ -1465,7 +1519,7 @@ class PhotonAdapter(BasePlatformAdapter):
         lost on restart). Soft-fails (False), never raises."""
         return await self._sidecar_try("/unreact", {"spaceId": chat_id, "messageId": message_id}, "remove_reaction")
 
-    # -- Agent-facing reactions (send_message action="react"): deliberate intents, so NOT
+    # -- Agent-facing reactions: deliberate intents, so NOT
     # gated by PHOTON_REACTIONS.
 
     async def add_reaction(self, chat_id: str, emoji: str, message_id: Optional[str] = None) -> dict[str, Any]:
@@ -1609,7 +1663,7 @@ class PhotonAdapter(BasePlatformAdapter):
         if self._http_client is None:
             raise RuntimeError("Photon adapter not connected")
         # Fresh client per call so this is safe from a worker thread with its own loop
-        # (send_message_tool via _run_async); the inbound loop keeps using _http_client.
+        # (send_message_tool via run_async); the inbound loop keeps using _http_client.
         async with httpx.AsyncClient(timeout=30.0, trust_env=False) as client:
             resp = await client.post(self._sidecar_url(path), json=body, headers=self._sidecar_headers())
         if resp.status_code != 200:
@@ -1703,7 +1757,7 @@ def _standalone_token_from_record(port: int) -> tuple[Optional[str], int, str]:
         stale_hint = (f" A stale sidecar runtime record was found (pid {record.get('pid')} is not running)"
                       " — the gateway appears to be down.")
     return None, port, (
-        "Photon standalone send requires a running sidecar. Start the Hasu gateway (which spawns "
+        "Photon standalone send requires a running sidecar. Start the Haneka gateway (which spawns "
         f"the sidecar and records its address in <hermes-home>/{_RUNTIME_RECORD_NAME}), "
         "or set PHOTON_SIDECAR_TOKEN in this process's environment." + stale_hint)
 
@@ -1724,7 +1778,7 @@ async def _standalone_send(
         if not token:
             return send_error(error)
     base = f"http://{_DEFAULT_SIDECAR_BIND}:{port}"
-    headers = {"X-Hasu-Sidecar-Token": token}
+    headers = {"X-Haneka-Sidecar-Token": token}
     last_message_id: Optional[str] = None
     try:
         async with httpx.AsyncClient(timeout=30.0, trust_env=False) as client:
@@ -1777,13 +1831,13 @@ _SEND_DM_GUID_RE = re.compile(r"^any;-;\+\d{6,}$")  # mirrors PhotonAdapter._DM_
 
 
 def register(ctx) -> None:
-    """Called by the Hasu plugin loader at startup."""
+    """Called by the Haneka plugin loader at startup."""
     from . import cli as _cli  # local: avoid argparse work at module load
     ctx.register_platform(
         # DM GUIDs are adapter-native ids (mirrors the react handler).
         target_ref_syntax_fn=regex_stripped_parser(_SEND_DM_GUID_RE),
         name="photon", label="iMessage via Photon", adapter_factory=lambda cfg: PhotonAdapter(cfg),
-        dashboard_description="Use Hasu through iMessage via Photon's managed Spectrum platform.",
+        dashboard_description="Use Haneka through iMessage via Photon's managed Spectrum platform.",
         docs_url="https://hermes-agent.nousresearch.com/docs/user-guide/messaging/photon",
         check_fn=check_requirements, validate_config=validate_config, is_connected=is_connected,
         required_env=["PHOTON_PROJECT_ID", "PHOTON_PROJECT_SECRET"],

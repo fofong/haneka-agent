@@ -1,11 +1,11 @@
-# hasu agent Desktop
+# Haneka Agent Desktop
 
 <p align="center">
   <a href="https://hermes-agent.nousresearch.com/docs/"><img src="https://img.shields.io/badge/Docs-hermes--agent.nousresearch.com-FFD700?style=for-the-badge" alt="Documentation (upstream)"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT"></a>
 </p>
 
-**The native desktop app for [hasu agent](../../README.md) — a distribution of Hermes Agent (Nous Research) focused on long-running reliability.** Same agent, same skills, same memory as the CLI and gateway, in a polished native window — chat with streaming tool output, side-by-side previews, a file browser, voice, and settings, no terminal required. Available for **macOS, Windows, and Linux**.
+**The native desktop app for [Haneka Agent](../../README.md) — a distribution of Hermes Agent (Nous Research) focused on long-running reliability.** Same agent, same skills, same memory as the CLI and gateway, in a polished native window — chat with streaming tool output, side-by-side previews, a file browser, voice, and settings, no terminal required. Available for **macOS, Windows, and Linux**.
 
 > **Intel Macs:** the bootstrap installer is built for Apple Silicon
 > (arm64) only, so on an Intel Mac it reports "not supported on this Mac".
@@ -14,10 +14,10 @@
 > [Platform Support](../../website/docs/getting-started/platform-support.md#build-targets-and-support-priority).
 
 <table>
-<tr><td><b>Chat with the full agent</b></td><td>Streaming responses, live tool activity, structured tool summaries, and the same conversation history as every other hasu agent surface.</td></tr>
+<tr><td><b>Chat with the full agent</b></td><td>Streaming responses, live tool activity, structured tool summaries, and the same conversation history as every other Haneka Agent surface.</td></tr>
 <tr><td><b>Side-by-side previews</b></td><td>Render web pages, files, and tool outputs in a right-hand pane while you keep chatting.</td></tr>
 <tr><td><b>File browser</b></td><td>Explore and preview the working directory without leaving the app.</td></tr>
-<tr><td><b>Voice</b></td><td>Talk to hasu agent and hear it back.</td></tr>
+<tr><td><b>Voice</b></td><td>Talk to Haneka Agent and hear it back.</td></tr>
 <tr><td><b>Settings & onboarding</b></td><td>Manage providers, models, tools, and credentials from a real UI. First-run setup gets you to your first message in seconds.</td></tr>
 <tr><td><b>Stays current</b></td><td>Built-in updates pull the latest agent and rebuild the app in place.</td></tr>
 </table>
@@ -28,17 +28,17 @@
 
 ### Install with the CLI (recommended)
 
-Already have the hasu agent CLI? Just run:
+Already have the Haneka Agent CLI? Just run:
 
 ```bash
 hermes desktop
 ```
 
-It builds and launches the GUI against your existing install — same config, keys, sessions, and skills. If Desktop cannot find a usable runtime or saved remote connection, first launch lets you connect to an existing hasu agent gateway or install locally. Local onboarding then walks you through choosing a provider and model.
+It builds and launches the GUI against your existing install — same config, keys, sessions, and skills. If Desktop cannot find a usable runtime or saved remote connection, first launch lets you connect to an existing Haneka Agent gateway or install locally. Local onboarding then walks you through choosing a provider and model.
 
 ### Prebuilt installers
 
-hasu does not publish prebuilt installers. Build the app from this repository — `hermes desktop` for local use, or the packaging commands under [Development](#development) for distributables.
+Haneka Agent does not publish prebuilt installers. Build the app from this repository — `hermes desktop` for local use, or the packaging commands under [Development](#development) for distributables.
 
 ---
 
@@ -56,8 +56,8 @@ payload. See [BUILDING.md](BUILDING.md) for package and release contracts.
 ## Screenshot shortcut (macOS)
 
 Enable **Settings → Keyboard Shortcuts → Screenshot shortcut**, then press the
-left and right Command keys together in any app. hasu agent captures that
-app's frontmost window and attaches the image to the last-active hasu agent
+left and right Command keys together in any app. Haneka Agent captures that
+app's frontmost window and attaches the image to the last-active Haneka Agent
 composer,
 including split-pane chats. It does not send the draft or capture the whole
 screen. Release both keys before taking another screenshot.
@@ -108,24 +108,25 @@ pnpm run dev:fake-boot   # exercise the startup overlay with deterministic delay
 pnpm run dist:mac     # DMG + zip
 pnpm run dist:win     # MSIX
 pnpm run dist:linux   # AppImage + deb + rpm
-pnpm run dist:hasu    # HaSu-branded build with its own bundled runtime
+pnpm run dist:hasu    # Haneka-branded build with its own bundled runtime
 pnpm run pack         # unpacked app under release/ (no installer)
 ```
 
 These are ordinary packaging commands, not complete tagged payload builds.
 Use [BUILDING.md](BUILDING.md) for the native bundled builder, Azure/Apple
 signing, R2 artifact publication, and release gates. The current release matrix
-publishes Windows and macOS packages; Linux desktop legs are disabled.
+publishes Windows and macOS packages; Linux AppImages build on canary tags as
+unpublished diagnostic artifacts.
 
 ### How it works
 
 The bundled app carries the Electron shell, native React chat surface, and
-local agent payload. It runs the payload directly from resources. The HaSu
+local agent payload. It runs the payload directly from resources. The Haneka
 variant keeps its runtime, configuration, logs, and user data under its own
-`Application Support/HasuAgent` root and does not adopt the machine's generic
-`HERMES_HOME`, Hermes CLI, or Hermes runtime overrides. Set `HASU_HOME` only to
-relocate HaSu's data; it must remain outside the Hermes home. HaSu-specific
-launcher overrides use `HASU_DESKTOP_*`. Bootstrap builds provision their
+`Application Support/HanekaAgent` root and does not adopt the machine's generic
+`HERMES_HOME`, Haneka Agent CLI, or Haneka Agent runtime overrides. Set `HANEKA_HOME` only to
+relocate Haneka's data; it must remain outside the Haneka Agent home. Haneka-specific
+launcher overrides use `HANEKA_DESKTOP_*`. Bootstrap builds provision their
 source installation in the same private root. A remote-only Light variant
 exists as a build target but is not published.
 
@@ -135,7 +136,7 @@ The app has three boundaries:
   filesystem/git/window capabilities, and exposes a narrow preload bridge.
 - **React** owns the Desktop routes, panes, interaction state, and
   `@assistant-ui/react` transcript.
-- **hasu agent** runs as a headless `hermes serve` process and exposes the
+- **Haneka Agent** runs as a headless `hermes serve` process and exposes the
   `tui_gateway` JSON-RPC/WebSocket API. The renderer connects through
   [`apps/shared`](../shared/), which is also used by the browser dashboard.
 
@@ -164,13 +165,13 @@ Before changing the app, read:
 
 ### Connections, projects, and switching
 
-Desktop supports a managed local backend, explicit remote gateways, and Hermes
+Desktop supports a managed local backend, explicit remote gateways, and Haneka Agent
 Cloud (upstream service) connections. Remote and cloud modes use the same
 remote-capability path;
 authentication and discovery differ, not the renderer feature model.
 
 When no usable local runtime or saved remote connection exists, the first-run
-screen offers **Connect to existing Hasu agent** before starting the local installer.
+screen offers **Connect to existing Haneka Agent** before starting the local installer.
 Desktop probes the gateway to discover token or OAuth authentication, requires a
 successful HTTP and WebSocket connection test, and saves the connection using
 the same encrypted Desktop configuration used by Settings. A saved remote
@@ -179,7 +180,7 @@ still includes the local-install option; this is a remote operating mode, not a
 separate client-only application.
 
 In remote mode the gateway host is the execution boundary: agent tools,
-terminal commands, and file operations run against the remote hasu agent host, not
+terminal commands, and file operations run against the remote Haneka Agent host, not
 the computer displaying the Desktop UI.
 
 Remote gateways that sit behind an access proxy may require extra headers on
@@ -260,13 +261,13 @@ Remove-Item "$env:LOCALAPPDATA\hermes\hermes-agent\.hasu-bootstrap-complete"
 Remove-Item -Recurse -Force "$env:LOCALAPPDATA\hermes\hermes-agent\venv"
 ```
 
-> The default hasu agent home on Windows is `%LOCALAPPDATA%\hermes`. Set the `HERMES_HOME` env var if you've relocated it.
+> The default Haneka Agent home on Windows is `%LOCALAPPDATA%\hermes`. Set the `HERMES_HOME` env var if you've relocated it.
 
 ---
 
 ## Documentation
 
-- [HASU.md](../../HASU.md) — what the hasu distribution adds on top of upstream
+- [HANEKA.md](../../HANEKA.md) — what the hasu distribution adds on top of upstream
 - [SECURITY.md](../../SECURITY.md) — trust model and vulnerability reporting
 - Upstream reference docs: [hermes-agent.nousresearch.com/docs](https://hermes-agent.nousresearch.com/docs/)
 

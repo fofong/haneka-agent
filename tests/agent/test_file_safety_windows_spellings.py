@@ -1,4 +1,4 @@
-"""Windows: every spelling of a protected Hasu path is denied, not just the plain one (#154282).
+"""Windows: every spelling of a protected Haneka path is denied, not just the plain one (#154282).
 
 ``\\\\?\\C:\\...`` and the local machine's administrative share (``\\\\localhost\\C$\\...``,
 ``\\\\127.0.0.1\\C$\\...``, ``\\\\<this computer>\\C$\\...``) open the same file as ``C:\\...``; the

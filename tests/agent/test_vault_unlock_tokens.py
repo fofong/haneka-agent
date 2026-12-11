@@ -1,7 +1,7 @@
 """Password-manager session tokens: in memory, out of reach of a plain import, gone at the idle TTL,
 and handed to exactly the manager invocation that needs them.
 
-This is accidental/casual-access protection, not isolation: code running inside the Hasu process can
+This is accidental/casual-access protection, not isolation: code running inside the Haneka process can
 still reach process memory. The module-globals walk below is what ``from ... import`` or a state dump
 sees; it deliberately does not descend into function closures.
 """
@@ -126,7 +126,7 @@ sys.exit(2)
 @pytest.mark.platforms("posix")  # the fake manager is a shebang script; the env contract is host-agnostic
 def test_session_token_reaches_only_the_manager_call_that_uses_it(tmp_path):
     from agent.vault_backends.bitwarden import BitwardenLoginBackend
-    from tools.environments.local import build_subprocess_env
+    from terminal_backends.local import build_subprocess_env
 
     exe = tmp_path / "bw"
     exe.write_text(_FAKE_BW, encoding="utf-8")
@@ -141,7 +141,7 @@ def test_session_token_reaches_only_the_manager_call_that_uses_it(tmp_path):
     unlock_call, list_call = calls
     assert "BW_SESSION" not in unlock_call["env"], "the unlock call has no session yet"
     assert list_call["env"]["BW_SESSION"] == token
-    assert token not in os.environ.values(), "the token never enters Hasu' own environment"
+    assert token not in os.environ.values(), "the token never enters Haneka' own environment"
     # Every other child (terminal tool, MCP servers, hooks) starts from that environment; even the
     # unscrubbed factory variant must not carry it.
     assert token not in build_subprocess_env(scrub_secrets=False).values()

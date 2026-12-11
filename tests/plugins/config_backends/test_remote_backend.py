@@ -1121,14 +1121,14 @@ def test_instance_id_from_the_managed_dotenv_boots(plane, monkeypatch, tmp_path)
 
 
 def test_child_for_another_profile_keeps_the_remote_deployment(plane, monkeypatch, tmp_path):
-    """F5: the deployment came from the launch profile's .env. A Hasu child built for another
+    """F5: the deployment came from the launch profile's .env. A Haneka child built for another
     profile must still read that profile's config remotely, never fall back to its local file."""
     import os
     import subprocess
     import sys
 
     from hermes_cli.env_loader import load_hermes_dotenv
-    from tools.environments.local import served_profile_child_env
+    from terminal_backends.local import served_profile_child_env
     _drop_process_deployment(plane, monkeypatch, tmp_path)
     env = remote_env(plane)
     (plane.home / ".env").write_text("".join(f"{k}={v}\n" for k, v in env.items()))

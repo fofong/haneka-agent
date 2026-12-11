@@ -94,8 +94,8 @@ class TestIsBotMentioned:
 
 
     def test_matrix_pill_in_formatted_body(self):
-        html = '<a href="https://matrix.to/#/@hermes:example.org">Hasu</a> help'
-        assert self.adapter._is_bot_mentioned("Hasu help", html)
+        html = '<a href="https://matrix.to/#/@hermes:example.org">Haneka</a> help'
+        assert self.adapter._is_bot_mentioned("Haneka help", html)
 
 
     # m.mentions.user_ids — MSC3952 / Matrix v1.7 authoritative mentions

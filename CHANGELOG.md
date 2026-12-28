@@ -10,9 +10,9 @@
 
 ## [0.3.5] - 2026-11-18
 ### 隐私整改：移除全部内置内部端点（发布阻断项清零）
-- `hetu/model.py`、`local_chat.py`、`model_providers.py`、`gui.html` 不再内置任何远端端点或内部模型名；远端一律经 `HETU_MODEL_BASE_URL` / `HETU_HOST66_*` 环境变量或接入设置显式配置（见新增 `config.example`），未配置时 fail-closed 并给出明确提示。
+- `hetu/model.py`、`local_chat.py`、`model_providers.py`、`gui.html` 不再内置任何远端端点或内部模型名；远端一律经 `HETU_MODEL_BASE_URL` / `HETU_REMOTE_*` 环境变量或接入设置显式配置（见新增 `config.example`），未配置时 fail-closed 并给出明确提示。
 - 活体模型测试改为「环境提供 `HETU_MODEL_BASE_URL` 才运行」；文档与证据中的内部主机名、内网 IP、本机绝对路径全部泛化（`<UPSTREAM_A/B>` 占位）。
-- 测试密封：`tests/__init__.py` 在导入时清除 Hetu 自有环境变量的宿主污染（HETU_HOME/HETU_DB/HETU_MODEL_*/HETU_HOST66_*），pytest 与 unittest 两种 runner 在任何宿主环境下结果一致（124 项）。
+- 测试密封：`tests/__init__.py` 在导入时清除 Hetu 自有环境变量的宿主污染（HETU_HOME/HETU_DB/HETU_MODEL_*/HETU_REMOTE_*），pytest 与 unittest 两种 runner 在任何宿主环境下结果一致（124 项）。
 ### 桌面字体、上下文与记忆接入收尾
 - 桌面字体指定 macOS 与中文系统字体回退，改善辅助文字字号、行高和排版层级。
 - 对话上下文保留最近完整轮次，并限制历史消息为 8,000 字符；当前提问始终保留。
@@ -33,7 +33,7 @@
 - 前端：Enter 发送 / Shift+Enter 换行（IME 合成安全）；流式增量渲染；生成中可停止（保留已生成文本）；设置页新增"默认思考程度"全局下拉；回复 Markdown 渲染（纯 DOM 构造，无 innerHTML）；消息一键复制；会话重命名。
 - 测试：新增 `tests/test_local_chat.py`（effort 映射、SSE/NDJSON 流式、中途停止、错误包装）；`test_model.py` 增 effort 注入/env 用例；`test_taskctl.py` 增 `--effort` 取值校验；GUI 冒烟对话阶段升级为 Enter 发送 + effort 端到端传播（think=True / reasoning_effort=none 回显断言）+ 流式 + Markdown 渲染 + 停止/失败恢复。全量 112/112。
 ### 桌面接入 OpenAI 兼容主机大模型
-- `local_chat.py` 新增 `OpenAIChat` 传输层（OpenAI 兼容 `/v1/models` + `/v1/chat/completions`，stdlib 实现，支持 Bearer 鉴权与 https）；端点由 `HETU_HOST66_BASE_URL` / `HETU_HOST66_API_KEY` 或接入设置配置，仓库不内置远端默认值。
+- `local_chat.py` 新增 `OpenAIChat` 传输层（OpenAI 兼容 `/v1/models` + `/v1/chat/completions`，stdlib 实现，支持 Bearer 鉴权与 https）；端点由 `HETU_REMOTE_BASE_URL` / `HETU_REMOTE_API_KEY` 或接入设置配置，仓库不内置远端默认值。
 - 桌面引擎双模型源：Ollama 与远端 OpenAI 兼容源并列刷新、合并去重，按模型名路由到来源；单源故障降级为 warning，双源全挂才报 error。
 - 设置页新增远端 OpenAI 兼容接入条目；状态栏与提示文案改为通用"模型服务"。
 - 冒烟夹具新增 `/v1` 端点；GUI 冒烟覆盖远端模型发现、远端一轮对话与重载恢复。

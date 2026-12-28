@@ -7,6 +7,6 @@ pytest 与 unittest 两种 runner 统一生效，无 ambient 依赖。
 """
 import os
 
-for _var in ("HETU_HOME", "HETU_DB", "HETU_HOST66_BASE_URL", "HETU_HOST66_API_KEY",
+for _var in ("HETU_HOME", "HETU_DB", "HETU_REMOTE_BASE_URL", "HETU_REMOTE_API_KEY",
              "HETU_MODEL_BASE_URL", "HETU_MODEL_NAME", "HETU_MODEL_API_KEY"):
     os.environ.pop(_var, None)

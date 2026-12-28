@@ -79,7 +79,7 @@ class StoreTests(unittest.TestCase):
         self.assertEqual([p["id"] for p in cfg["providers"]], ["ollama"])
 
     def test_defaults_add_remote_only_when_env_configured(self):
-        with mock.patch.dict(os.environ, {"HETU_HOST66_BASE_URL": "http://10.0.0.1:1234/v1"}):
+        with mock.patch.dict(os.environ, {"HETU_REMOTE_BASE_URL": "http://10.0.0.1:1234/v1"}):
             cfg = model_providers.defaults()
         self.assertEqual([p["id"] for p in cfg["providers"]], ["ollama", "remote"])
         self.assertEqual(cfg["default"], "remote")

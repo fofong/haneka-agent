@@ -15,7 +15,7 @@ import os
 from urllib.parse import urlsplit
 
 # 无内置远端：仅当部署显式配置环境变量时才提供远端通道（见 config.example）。
-REMOTE_BASE_URL = os.environ.get("HETU_HOST66_BASE_URL", "")
+REMOTE_BASE_URL = os.environ.get("HETU_REMOTE_BASE_URL", "")
 MAX_HISTORY_CHARS = 8_000
 
 try:  # canonical mapping lives in the kernel module; keep a local copy for bundle layouts
@@ -143,7 +143,7 @@ class OpenAIChat:
     def __init__(self, base_url=None, api_key=None):
         base_url = base_url or REMOTE_BASE_URL
         if not base_url:
-            raise ValueError("未配置模型服务地址：请设置 HETU_HOST66_BASE_URL 或在接入设置中添加")
+            raise ValueError("未配置模型服务地址：请设置 HETU_REMOTE_BASE_URL 或在接入设置中添加")
         parts = urlsplit(base_url)
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise ValueError("模型服务地址无效：%s" % base_url)

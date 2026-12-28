@@ -1,5 +1,5 @@
 {
-  "$comment": "Machine-readable inventory of every font file hasu tracks or ships. Enforced by scripts/check-frontend-licenses.py. status: cleared | needs-license | needs-evidence.",
+  "$comment": "Machine-readable inventory of every font file the project tracks or ships. Enforced by scripts/check-frontend-licenses.py. status: cleared | needs-license | needs-evidence.",
   "scan_roots": [
     "web/public",
     "apps/desktop/src/fonts"

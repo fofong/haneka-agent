@@ -2,8 +2,7 @@
 (:mod:`agent.effect_ledger`) and turns booked rows into EVIDENCE-BASED orphan-recovery verdicts
 when a killed run resumes.
 
-Absorbed (requirements-level, cleanroom) from the 2026-12 external-agent study
-``~/deploy/agent-mechanism-research/docs/ABSORPTION_MATRIX.md``: every surveyed harness
+Absorbed (requirements-level, cleanroom) from a 2026-12 external-agent study (absorption matrix, internal working document, not shipped here): every surveyed harness
 (DeerFlow, DeepAgents, Goose, Letta Code, OpenHands, Hermes) synthesizes a synthetic receipt for
 dangling tool calls on resume, but the verdict is a NAME HEURISTIC ("this tool may have side
 effects, so the effect is UNKNOWN") — none of them books per-call execution evidence, so the model

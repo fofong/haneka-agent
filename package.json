@@ -20,7 +20,6 @@
     "fix": "pnpm -r fix",
     "prepare": "node -e \"const {existsSync}=require('fs');const {spawnSync}=require('child_process');if(existsSync('.git'))spawnSync('lefthook',['install'],{stdio:'inherit',shell:true})\""
   },
-  "//": "repository/bugs/homepage point at the placeholder hasu fork repo (fofong/haneka-agent) — update all three to the real public hasu repo before release.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/fofong/haneka-agent.git"

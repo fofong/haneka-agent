@@ -7,8 +7,8 @@ description: How to verify you are using genuine Haneka Agent resources, and how
 
 Haneka Agent's popularity has attracted impersonation campaigns: fake "Haneka" websites, GitHub accounts that mass-mention contributors with shortlinks, and cold emails offering "credits" on lookalike products. This page lists the official sources so you can check anything that claims to be Haneka Agent.
 
-:::note hasu distribution
-hasu is installed from its own source repository — [https://github.com/fofong/haneka-agent](https://github.com/fofong/haneka-agent) (placeholder repo; the public brand domain is [hongyun.dev](https://hongyun.dev)). The `nousresearch.com` sources below belong to the upstream Hermes Agent project that hasu is a distribution of; they are listed for provenance and anti-phishing reference.
+:::note Haneka distribution
+Haneka Agent is installed from its own source repository — [https://github.com/fofong/haneka-agent](https://github.com/fofong/haneka-agent) (public brand domain: [hongyun.dev](https://hongyun.dev)). The `nousresearch.com` sources below belong to the upstream Hermes Agent project that Haneka Agent is a distribution of; they are listed for provenance and anti-phishing reference.
 :::
 
 ## Official sources
@@ -32,8 +32,8 @@ Outside `nousresearch.com`:
 
 ## Installing from an official source
 
-hasu is installed from its own source repository — clone it and sync the
-environment (there is no hasu script installer yet):
+Haneka Agent is installed from its own source repository — clone it and sync the
+environment (there is no script installer yet):
 
 ```bash
 git clone https://github.com/fofong/haneka-agent.git

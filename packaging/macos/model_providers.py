@@ -27,7 +27,7 @@ def defaults():
     """Built-in registry used when Providers.json is absent or unreadable.
 
     Only loopback Ollama is built in. A remote OpenAI-compatible host is
-    offered solely when the deployment sets HETU_HOST66_BASE_URL; nothing
+    offered solely when the deployment sets HETU_REMOTE_BASE_URL; nothing
     internal is hardcoded (see config.example).
     """
     providers = [
@@ -35,12 +35,12 @@ def defaults():
          "base_url": "http://127.0.0.1:11434", "api_key": "", "enabled": True},
     ]
     default = "ollama"
-    remote_url = os.environ.get("HETU_HOST66_BASE_URL", "")
+    remote_url = os.environ.get("HETU_REMOTE_BASE_URL", "")
     if remote_url:
         providers.append(
             {"id": "remote", "name": "局域网 OpenAI 兼容", "kind": "openai",
              "base_url": remote_url,
-             "api_key": os.environ.get("HETU_HOST66_API_KEY", ""), "enabled": True})
+             "api_key": os.environ.get("HETU_REMOTE_API_KEY", ""), "enabled": True})
         default = "remote"
     return {"version": VERSION, "default": default, "providers": providers}
 

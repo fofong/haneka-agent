@@ -75,7 +75,7 @@ hasu 是 [Hermes Agent](https://github.com/NousResearch/hermes-agent)（Nous Res
   reconcile 崩溃对账（消失的树与死认领者转 orphan 可行使行，未登记的树只上报不删除）。
   门控 `agent.worktree_isolation` / `HERMES_WORKTREE_ISOLATION`，默认 off，门 off 时所有
   入口显式拒绝，上游行为零改动。与上游 `tools/subagent_worktree`（每子代理临时树）互补；
-  delegate 子代理执行槽位已被上游自带门控机制占用，接线留待后续裁决，本增量只交付内核模块。
+  delegate 子代理执行槽位已被上游自带门控机制占用，接线暂未启用，本增量只交付内核模块。
 
 ## 版本
 
@@ -127,7 +127,7 @@ Homebrew，可从 GitHub releases 取 `just-*-aarch64-apple-darwin.tar.gz` 放�
   hasu 新增命中即退出码 1）。**当前结果（2026-11-17 HEAD 实测）：hasu 新增 0 命中，
   exit 0**；上游原有命中为测试夹具中的假 key 与示例内网 IP（1697 条，仅记录不卡门）。
   旧报告 `evidence/b6/B6-OPENSOURCE.md` 是 2026-11-15 基线，不得引用为当前状态。
-- **公开品牌域名裁决（2026-11-17）**：品牌域名（反馈端点 `https://hongyun.dev/hasu/api/v1`、
+- **公开品牌域名口径（2026-11-17）**：品牌域名（反馈端点 `https://hongyun.dev/hasu/api/v1`、
   水印 `HongYun.Dev`）为公开资产，扫描器不再 gate；内部基建域名维持 gated。
   带理由的逐文件豁免见 `tools/leak-scan.py::ALLOWLIST`。
 - 内部运维/验收文档（control-api 部署、公网服务清单、设置验收）**不入发布树**，
@@ -189,9 +189,9 @@ Homebrew，可从 GitHub releases 取 `just-*-aarch64-apple-darwin.tar.gz` 放�
 2. **占位仓替换**：`fofong/haneka-agent`（canary-release.yml 守卫、
    package.json、docusaurus、SECURITY）发布前改为实际公开仓。
 3. `security@hongyun.dev` 邮箱实际开通（SECURITY.md 已引用）。
-4. Cargo.toml `authors` 仍为 Nous Research（署名口径待产品裁决）。
+4. Cargo.toml `authors` 仍为 Nous Research（署名口径后续统一）。
 5. installer 前端 UI 文案（progress/success/update.rs）残留 Hermes 措辞。
-6. `official-domains.md` 整页与 website「built by Nous Research」归属文案待品牌裁决。
+6. `official-domains.md` 整页与 website「built by Nous Research」归属文案后续统一。
 7. `scripts/generate_icons.py` 仍从旧 nous-girl 母版生成图标（repo-guards check-icons
    会对新资产报 diff），上游图标管线待改造。
 8. `.hasu-bootstrap-complete` 未加旧标记回退读：存量安装的旧标记不被识别（可
@@ -215,9 +215,9 @@ Homebrew，可从 GitHub releases 取 `just-*-aarch64-apple-darwin.tar.gz` 放�
 - **是什么**：桌面端 Settings → API Keys 的 DashScope 卡片在官方 docs 链接之外，
   额外展示一条**已披露**的阿里云云大使伙伴注册链接（`userCode=ze7afgqu` 标识 Haneka），
   附披露文案说明「经此注册如产生消费 Haneka 可获推广分成、用户价格不受影响」。
-- **为什么**：Haneka 发行版的推广回血渠道（阿里云云大使计划，新用户消费返佣上限 35%，
-  关联期 90 天，提现走绑定支付宝）。维护方 2026-11-16 拍板「透明披露式」，
-  拒绝暗链/静默追踪（违反社区规范与云大使条款的风险不可接受）。
+- **为什么**：Haneka 发行版的推广返佣渠道（阿里云云大使计划，新用户消费返佣上限 35%，
+  关联期 90 天，提现走绑定支付宝）。采用透明披露式，不使用暗链/静默追踪
+  （遵守社区规范与云大使条款）。
 - **落点**：
   - `apps/desktop/src/app/settings/constants.ts` — `DASHSCOPE_` 组 `affiliateUrl` 字段（唯一 URL 源）
   - `apps/desktop/src/app/settings/credential-key-ui.tsx` — `CredentialAffiliateLink` 组件（链接+披露文案，随卡片展开）

@@ -22,7 +22,7 @@
 ## [0.3.4] - 2026-11-18
 ### 身份系统提示词 + 思考程度档位对齐既有交互
 - 对话统一注入身份系统提示词（`hetu/model.py SYSTEM_PROMPT`）：助手自称 **Hetu super agent（河图超级智能体），由 HongYun 实验室开发维护**，不再暴露基座模型身份；内核 `model.reply()` 与桌面引擎 `request_reply` 双路径注入，调用方自带 system 时不重复注入；实测「你是谁」返回正确身份。
-- 思考程度档位参照前作扩展：`auto/off/minimal/low/medium/high/xhigh/max`（前作的 ultra 被 llama.cpp 服务端拒绝，实测仅支持 minimal|low|medium|high|xhigh|max|none，故不收）；GUI 设置下拉、taskctl `--effort`、传输层映射同步。
+- 思考程度档位参照既有交互扩展：`auto/off/minimal/low/medium/high/xhigh/max`（参考实现的 ultra 被 llama.cpp 服务端拒绝，实测仅支持 minimal|low|medium|high|xhigh|max|none，故不收）；GUI 设置下拉、taskctl `--effort`、传输层映射同步。
 - 测试：身份注入/不覆盖断言（stub sys=1/sys=0）、xhigh/max 档位注入；GUI 冒烟对话阶段新增 xhigh 端到端传播（远端回显 `eff=xhigh`）与身份系统提示词到达断言（夹具回显 `sys=1`）。全量 114/114。
 
 ## [0.3.3] - 2026-11-18

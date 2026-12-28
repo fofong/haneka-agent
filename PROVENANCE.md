@@ -1,6 +1,6 @@
 # PROVENANCE — 来源与独立性记录
 
-2026-11-18 桌面适配补充。早期桌面预览使用过 前作 `f8bcc5e5a6` 的 HongYun 共用图片，SHA-256 为 `cbcd8c242b7ad17b8740e47a0f1f97c06d5b8a82d5ee175c334867a5f09f4385`。当前构建使用 Hetu 字标。设置搜索排序、标签手势与布局缩略图直接改编自同一前作提交，由 [桌面移植目录](packaging/macos/hasu_port/SOURCE.md) 记录上游文件并随包保留原 LICENSE 和 NOTICE。早期洁净室记录与扫描结论覆盖原实现批次。
+2026-11-18 桌面适配补充。早期桌面预览使用过参考实现提交 `f8bcc5e5a6` 的共用图片，SHA-256 为 `cbcd8c242b7ad17b8740e47a0f1f97c06d5b8a82d5ee175c334867a5f09f4385`。当前构建使用 Hetu 字标。设置搜索排序、标签手势与布局缩略图直接改编自同一参考实现提交，由 [桌面移植目录](packaging/macos/hasu_port/SOURCE.md) 记录上游文件并随包保留原 LICENSE 和 NOTICE。早期洁净室记录与扫描结论覆盖原实现批次。
 
 本文件只记录**来源证据**，不宣称版权。
 

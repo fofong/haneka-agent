@@ -16,4 +16,4 @@ HETU_MODEL_EFFORT=auto
 HETU_REMOTE_BASE_URL=
 HETU_REMOTE_API_KEY=
 *** 状态目录隔离守卫（hetu.guard，fail-closed）：
-# HETU_HOME / HETU_DB 若被指向旧 旧产品（HongYun 前作） 产品树，Hetu 拒绝执行。保持默认即可。
+# HETU_HOME / HETU_DB 若被指向外部参考实现树，Hetu 拒绝执行。保持默认即可。

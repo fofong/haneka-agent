@@ -20,7 +20,7 @@ DEFAULT_MODEL = ""
 MAX_REPLY_CHARS = 50_000
 
 # 全局默认思考程度: auto 不下发参数(跟随服务默认), 其余映射为 OpenAI 兼容的
-# reasoning_effort 取值。档位参照前作（none/minimal/low/medium/high/xhigh/max）；
+# reasoning_effort 取值。档位参照既有交互（none/minimal/low/medium/high/xhigh/max）；
 # llama.cpp 实测支持 minimal|low|medium|high|xhigh|max|none，ultra 被拒故不收。
 EFFORTS = ("auto", "off", "minimal", "low", "medium", "high", "xhigh", "max")
 DEFAULT_EFFORT = "auto"

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""发布门检查: Hetu 代码与旧 旧产品（HongYun 前作） 的严格区别(机器执行, 不靠自觉)。
+"""发布门检查: Hetu 代码与外部参考实现的严格区别(机器执行, 不靠自觉)。
 
 检查项:
   C1 代码零引用: hetu/ scripts/ tests/ 内不得出现旧产品树路径片段或旧产品环境变量。
-  C2 命名自指: 包名/发行名/CLI 必须是 hetu/hetu-agent, 不得以前作自称。
+  C2 命名自指: 包名/发行名/CLI 必须是 hetu/hetu-agent, 不得以参考实现自称。
   C3 运行时守卫在位: hetu/db.py 必须调用 guard.assert_isolated。
   C4 包位置: hetu 包本体不得位于旧产品树内。
 docs/ 允许在「禁令/三线关系」语境中提到外部既有产品（人工评审）, 代码零容忍。

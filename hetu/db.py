@@ -7,7 +7,7 @@ from .guard import assert_isolated
 
 
 def connect(path: str) -> sqlite3.Connection:
-    assert_isolated(path)  # 与旧 旧产品（HongYun 前作） 树严格隔离: 违反即拒绝, 不静默
+    assert_isolated(path)  # 与外部参考实现树严格隔离: 违反即拒绝, 不静默
     con = sqlite3.connect(path, timeout=10.0, isolation_level=None)
     con.row_factory = sqlite3.Row
     try:

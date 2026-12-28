@@ -53,7 +53,7 @@ out = runner.run_task("task-1", plan=["fetch", "charge", "notify"], steps=[
 
 ## macOS 桌面预览
 
-桌面提供多标签会话、项目分组、全文搜索、置顶和摘要。模型来源有两个：本机 Ollama（端口 `11434`）与用户配置的 OpenAI 兼容服务（仓库不内置任何远端端点，通过「设置 → 模型」接入项或环境变量 `HETU_HOST66_BASE_URL` / `HETU_HOST66_API_KEY` 配置，见 `config.example`）。在「设置 → 模型」刷新列表、选择默认模型，并设置全局推理强度 `auto/off/minimal/low/medium/high/xhigh/max`；输入栏可为当前会话选择模型。聊天支持流式输出、停止、失败保留与恢复。记忆设置展示 MemoraX 本机记忆源，并可由用户手动开启 iCloud Drive / Google Drive 只追加同步（默认关闭）。任一模型来源可用即可对话；全部不可用时仍可保存草稿。右栏显示运行证据，底栏显示诊断输出。工具调用与任务交付仍待接入。参见 [桌面设计](DESIGN.md)。
+桌面提供多标签会话、项目分组、全文搜索、置顶和摘要。模型来源有两个：本机 Ollama（端口 `11434`）与用户配置的 OpenAI 兼容服务（仓库不内置任何远端端点，通过「设置 → 模型」接入项或环境变量 `HETU_REMOTE_BASE_URL` / `HETU_REMOTE_API_KEY` 配置，见 `config.example`）。在「设置 → 模型」刷新列表、选择默认模型，并设置全局推理强度 `auto/off/minimal/low/medium/high/xhigh/max`；输入栏可为当前会话选择模型。聊天支持流式输出、停止、失败保留与恢复。记忆设置展示 MemoraX 本机记忆源，并可由用户手动开启 iCloud Drive / Google Drive 只追加同步（默认关闭）。任一模型来源可用即可对话；全部不可用时仍可保存草稿。右栏显示运行证据，底栏显示诊断输出。工具调用与任务交付仍待接入。参见 [桌面设计](DESIGN.md)。
 
 在已安装 Xcode 的 macOS 上，用 PNG 图标构建至一个尚不存在的路径：
 

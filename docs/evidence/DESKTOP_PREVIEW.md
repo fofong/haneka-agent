@@ -1,6 +1,6 @@
 # Hetu Agent macOS 桌面预览验证
 
-前作移植版由 `bash packaging/macos/build_macos_app.sh <app>` 构建。包内 `hasu_port/LICENSE` 和 `NOTICE` 均经 `cmp` 验证与仓库记录一致。应用的 `--smoke` 验证了直接移植的搜索排序、标签关闭手势和缩略图，以及面板尺寸重载。输出为 `GUI-SMOKE-OK`。实机打开布局编辑器，看到三个预设和尺寸滑块。
+桌面移植版由 `bash packaging/macos/build_macos_app.sh <app>` 构建。包内 `hasu_port/LICENSE` 和 `NOTICE` 均经 `cmp` 验证与仓库记录一致。应用的 `--smoke` 验证了直接移植的搜索排序、标签关闭手势和缩略图，以及面板尺寸重载。输出为 `GUI-SMOKE-OK`。实机打开布局编辑器，看到三个预设和尺寸滑块。
 
 单行顶栏版验证覆盖布局预设、镜像、重载恢复、重置和设置搜索定位。新版验证另外覆盖 Hetu 文字字标、模型枚举、两轮上下文、失败时保留输入及会话重载。原生窗口的无模型状态、模型设置入口和离线草稿按钮已实机查看。
 
@@ -9,7 +9,7 @@
 | 声称 | 实测证据 | 判定 |
 | --- | --- | --- |
 | macOS 会话界面能使用并保存草稿 | `HetuAgent --smoke` 新建项目、提交目标草稿、验证搜索空结果、开启摘要、重新加载原生页面并重新打开草稿 | `GUI projects, session search, reload and settings OK` |
-| 桌面分区和设置已接线 | 实机对照前作 主窗口和设置浮层；原生冒烟新开标签、切换并恢复未保存目标，搜索设置，展开证据栏和诊断栏，核对两处收到真实运行结果 | `GUI tab isolation, settings search and workspace panes OK` |
+| 桌面分区和设置已接线 | 实机对照设计稿主窗口和设置浮层；原生冒烟新开标签、切换并恢复未保存目标，搜索设置，展开证据栏和诊断栏，核对两处收到真实运行结果 | `GUI tab isolation, settings search and workspace panes OK` |
 | 会话和项目行可直接操作 | 原生冒烟将会话移出并移回项目、改名后重新加载，检查未保存标签的取消关闭和明确丢弃；另实机查看了紧凑布局与标题栏 | `GUI session move, project rename and unsaved close protection OK` |
 | 原生桥接能传回真实结果 | `--smoke` 逐个点击自检、机制测试、M2 自基线、隔离检查；证据页逐项收到非空输出和退出码 0；检查 M2 同时写出 JSON 和 Markdown | `GUI-SMOKE-OK` |
 | 机制测试与隔离检查通过 | `/usr/bin/python3 -m unittest discover -s tests`：70 项通过；`/usr/bin/python3 scripts/isolation_check.py`：C1–C4 通过 | `OK` |

@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 UPSTREAM_ROOTS = [
     os.path.expanduser("~/" + "hermes-" + "runtime/src/" + "hermes-" + "agent"),
-    os.path.expanduser("~/deploy/" + "hasu-" + "agent-20261115/src/" + "hermes-" + "oss"),
+    os.path.expanduser("~/" + "hermes-" + "oss/src/" + "hermes-" + "oss"),
 ]
 EXCLUDE_PARTS = {"node_modules", ".venv", "venv", "site-packages", "__pycache__",
                  ".git", "build", "dist", "tests", "test"}

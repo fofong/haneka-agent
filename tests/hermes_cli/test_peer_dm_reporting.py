@@ -22,7 +22,7 @@ from hermes_cli.subcommands import peer as peer_mod
 SESSION = "20260916_bot_chat"
 
 
-def _run(monkeypatch, capsys, *, base="http://192.168.2.55:8642", raise_on_post=None, raise_on_session=None):
+def _run(monkeypatch, capsys, *, base="http://192.168.9.55:8642", raise_on_post=None, raise_on_session=None):
     def _ensure(base, key):
         if raise_on_session is not None:
             raise raise_on_session

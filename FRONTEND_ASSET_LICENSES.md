@@ -75,7 +75,7 @@ resources, asserted by R7 of the guard.
   still read "Nous Research" (`apps/desktop/electron/main.ts:1813`,
   `apps/desktop/product-identity.cjs:98`, `apps/desktop/scripts/set-exe-identity.mjs:91`).
   MIT permits the attribution, but a commercial hasu build should not present
-  another party as its author. Tracked in `HANEKA.md` 发布前待办; changing the
+  another party as its author. Tracked in the internal release checklist; changing the
   Windows publisher requires Haneka's own code-signing certificate.
 - **Package attribution**: the font check verifies the manifest and its local
   evidence. It does not resolve the outstanding package-specific attribution
